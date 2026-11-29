@@ -55,13 +55,18 @@ class MainActivity : Activity() {
         requestFineLocationIfNeeded()
     }
 
+
+    private fun launchShiftService() {
+        val intent = Intent(this, ShiftLocationService::class.java)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent) else startService(intent)
+    }
+
     private fun requestFineLocationIfNeeded() {
         val fine = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
         if (!fine && !permissionInFlight) { permissionInFlight = true; ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), permissionRequest) }
     }
 
     inner class NativeLocationBridge {
-        @JavascriptInterface
         @JavascriptInterface
         fun startShiftTracking() {
             runOnUiThread {
@@ -71,8 +76,7 @@ class MainActivity : Activity() {
                     ActivityCompat.requestPermissions(this@MainActivity, arrayOf(Manifest.permission.POST_NOTIFICATIONS), notificationPermissionRequest)
                     return@runOnUiThread
                 }
-                val intent = Intent(this@MainActivity, ShiftLocationService::class.java)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent) else startService(intent)
+                launchShiftService()
             }
         }
 
@@ -81,6 +85,17 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun getTrackSamples(callbackId: String) {
+            runOnUiThread {
+                if (!callbackId.matches(Regex("[A-Za-z0-9_-]{1,100}"))) return@runOnUiThread
+                val raw = getSharedPreferences("samruddhi_shift_gps", MODE_PRIVATE).getString(ShiftLocationService.KEY_RECENT, "[]") ?: "[]"
+                val safe = org.json.JSONObject.quote(raw)
+                web.evaluateJavascript("window.__nativeTrackCallbacks&&window.__nativeTrackCallbacks['" + callbackId + "']&&window.__nativeTrackCallbacks['" + callbackId + "'](" + safe + ");", null)
+            }
+        }
+
+
+        @JavascriptInterface
+        fun getPendingTrackSamples(callbackId: String) {
             runOnUiThread {
                 if (!callbackId.matches(Regex("[A-Za-z0-9_-]{1,100}"))) return@runOnUiThread
                 val raw = getSharedPreferences("samruddhi_shift_gps", MODE_PRIVATE).getString(ShiftLocationService.KEY_POINTS, "[]") ?: "[]"
@@ -92,7 +107,7 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun clearTrackSamples() {
             runOnUiThread {
-                getSharedPreferences("samruddhi_shift_gps", MODE_PRIVATE).edit().putString(ShiftLocationService.KEY_POINTS, "[]").apply()
+                getSharedPreferences("samruddhi_shift_gps", MODE_PRIVATE).edit().putString(ShiftLocationService.KEY_POINTS, "[]").putString(ShiftLocationService.KEY_RECENT, "[]").apply()
             }
         }
 
@@ -202,12 +217,19 @@ class MainActivity : Activity() {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == notificationPermissionRequest) {
             if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
-                val intent = Intent(this, ShiftLocationService::class.java)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent) else startService(intent)
+                pendingShiftStart = false
+                launchShiftService()
             }
         }
         if (requestCode == permissionRequest) {
             permissionInFlight = false
+            if (pendingShiftStart && grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                pendingShiftStart = false
+                if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                    pendingShiftStart = true
+                    ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), notificationPermissionRequest)
+                } else launchShiftService()
+            } else if (pendingShiftStart) pendingShiftStart = false
             val callback = pendingCallback
             pendingCallback = null
             if (callback != null) {
