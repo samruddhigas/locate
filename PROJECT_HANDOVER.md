@@ -411,8 +411,8 @@ If the Library copy is unavailable, search for the exact filename. Do not infer 
 - **Private mirror:** samruddhigas/SAMRUDDHI-DELIVERY-APP. Mirror synchronization was not independently checked during this audit; do not claim it is current without checking its latest workflow.
 - **Production Supabase:** only uggqsvgxjhvdfkddqzyh, ACTIVE_HEALTHY.
 - **Edge Functions:** lpg-api v56 ACTIVE; deliveryapp v3 ACTIVE. Version 56 was deployed after the initial read-only audit to add authenticated shift GPS batch ingestion.
-- **Dashboard:** build label v38; references production lpg-api v56.
-- **Standalone DeliveryApp:** service-worker cache samruddhi-delivery-v22. DeliveryApp uses recent stationary native GPS samples when available, and every delivery capture retains the movable entrance-pin map. The server-side <=30 m GPS evidence ceiling remains.
+- **Dashboard:** build label v39; references production lpg-api v56.
+- **Standalone DeliveryApp:** service-worker cache samruddhi-delivery-v23. DeliveryApp uses recent stationary native GPS samples when available, and every delivery capture retains the movable entrance-pin map. The server-side <=30 m GPS evidence ceiling remains.
 - **Native Android DeliveryApp wrapper:** version 1.0.2 / versionCode 3; adds a native foreground shift-location service, local offline sample queue, recent stop-sample buffer and WebView bridge. Cloud build and physical installation remain unconfirmed. GitHub Actions build and physical installation remain unconfirmed.
 - **Customer location page:** root index.html; requires a recent stable stationary GPS cluster before showing the movable entrance map; the raw GPS fix and final entrance pin remain separate. Uses browser geolocation in a customer browser/WebView; the native DeliveryApp wrapper does not load this customer page.
 - **WhatsApp GPS campaign:** secure create_links backend action and wa.me link generation are present in source. Production lpg_gps_links count is 0; no live customer link submission has been verified.
@@ -1179,3 +1179,11 @@ No production customer master, delivered-cylinder, pending-booking, or completio
 - Android build and validation workflow: https://github.com/samruddhigas/locate/actions/workflows/build-native-delivery-android.yml
 
 **Conversation sequence:** This remains Project Status Review 8. The next project conversation is Project Status Review 9.
+
+### 29 November 2026 — final audit corrections after initial Section 26 update
+- Corrected logout ordering: browser GPS watch and native sync timer remain active until pending native tracking samples and pending delivery/GPS completions have successfully synchronized. A failed logout leaves the user signed in and tracking/sync available rather than stopping the sync timer early.
+- Consumer stationary cluster now matches the delivery stop rule: at least three readings spanning at least 8 seconds, within 20 m of the latest reading, and drawn from the latest 30 seconds. The map remains draggable; raw GPS evidence and the entrance pin remain distinct.
+- Added explicit AndroidX Core KTX dependency for Android permission helpers and foreground-service notification support.
+- Updated dashboard build label to v39 / API v56 and DeliveryApp service-worker cache to v23.
+- Latest relevant commits: logout sync ordering `f61249d07dcd0013f29c1500e447357a2ce2fa13`; consumer latest stationary cluster `0d79f2b6accf0015ae45ac1b73d2100ac3e62624`; AndroidX Core dependency `7547da3cf3c165229d0cd299ffeb3f651b44b264`; DeliveryApp cache v23 `619fbef8e6052925e3a9f3dd822406904cf478b2`; dashboard v39/API v56 `b33bd373e4427954fb2e78f9d2ae8dee08174dc6`.
+- Live GitHub Pages could not be retrieved by the external page checker in this review. GitHub source is updated on main; hosted publication/rendering remains unconfirmed. The Android build workflow has no visible status result in the commit status API. Do not claim a successful APK build until a workflow run reports success.
