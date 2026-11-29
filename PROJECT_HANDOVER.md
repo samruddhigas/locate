@@ -1656,9 +1656,9 @@ Section 35's Google Maps app handoff was based on a misunderstanding and is supe
 
 ### Approved workflow
 - The office continues to own allocations and publishes one complete optimized stop sequence per delivery worker and date. No booking is split, transferred, or reassigned by batching.
-- DeliveryApp derives internal navigation segments from the single published GPS-approved stop sequence. Segments contain up to 9 new customer stops and share the previous segment's final stop as the next segment's origin. Example: Depot → 1–9; Stop 9 → 10–18; Stop 18 → 19–27; final segment → remaining stops → Depot.
+- DeliveryApp derives internal navigation segments from the single published GPS-approved stop sequence. Batch 1 is Depot → Stops 1–10. Subsequent batches share the previous batch's last stop as their origin and add up to 8 new stops (e.g. Stop 10 → Stops 11–18; Stop 18 → Stops 19–26), with the final batch returning to the depot in the optional link workflow only if such a link is later explicitly approved. Batches are informational only; the driver's in-app navigation remains one continuous stop sequence.
 - Batches are an implementation detail: the delivery worker sees one continuous numbered route, one active customer, and the existing Next Stop workflow. No batch selection or batch management is exposed.
-- Added an explicitly optional Google Maps fallback action for the current internal segment. Normal Start/Next navigation remains entirely inside DeliveryApp. The fallback uses a no-key Google Maps directions URL built from approved GPS pins and does not call paid Google APIs. Android/browser handling and waypoint support are device-dependent; this is not the primary navigation path.
+- Batch boundaries are shown inside the in-app navigation panel and advance automatically with Next Stop. No external maps app, Google Maps URL, or app switch is launched; all normal navigation remains inside DeliveryApp.
 - Batch boundaries are derived locally from stop order, so no database schema, route API, booking, allocation, GPS, or delivery-completion data is changed.
 
 ### Geocoding safeguards
