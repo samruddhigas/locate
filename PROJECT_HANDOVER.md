@@ -406,15 +406,15 @@ If the Library copy is unavailable, search for the exact filename. Do not infer 
 
 ## 14. Current handover baseline — concise snapshot
 
-**Current checked state: 29 November 2026**
+**Current checked state: 29 November 2026 — staged GPS acquisition update**
 - **Canonical repository:** samruddhigas/locate, branch main. Latest GPS audit documentation commit: 4fec7317a06e7f4058e999416b900086cdec89ec. Latest source commits and file paths are recorded in Section 25.
 - **Private mirror:** samruddhigas/SAMRUDDHI-DELIVERY-APP. Mirror synchronization was not independently checked during this audit; do not claim it is current without checking its latest workflow.
 - **Production Supabase:** only uggqsvgxjhvdfkddqzyh, ACTIVE_HEALTHY.
 - **Edge Functions:** lpg-api v54 ACTIVE; deliveryapp v3 ACTIVE. No Edge Function deployment was performed during the 29 November source-only audit.
 - **Dashboard:** build label v37; references production lpg-api v54.
-- **Standalone DeliveryApp:** service-worker cache samruddhi-delivery-v20. Fresh GPS acquisition can hand off a <=30 m fix after a five-second refinement window. Routine delivery visits do not require a manual entrance-map interaction; initial mapping and manual correction retain the map.
+- **Standalone DeliveryApp:** service-worker cache samruddhi-delivery-v21. GPS acquisition prioritizes <=7 m after 3 seconds, then <=10 m after 5 seconds, then <=30 m after 15 seconds. Routine delivery visits do not require a manual entrance-map interaction; initial mapping and manual correction retain the map.
 - **Native Android DeliveryApp wrapper:** version 1.0.1 / versionCode 2; uses Google Play Services Fused Location followed by Android GPS_PROVIDER and NETWORK_PROVIDER fallback. GitHub Actions build and physical installation remain unconfirmed.
-- **Customer location page:** root index.html; opens entrance map after a fresh <=30 m fix has been refined for five seconds. Uses browser geolocation in a customer browser/WebView; the native DeliveryApp wrapper does not load this customer page.
+- **Customer location page:** root index.html; opens entrance map after a fresh <=7 m fix (3 seconds), <=10 m fix (5 seconds), or <=30 m fix (15 seconds). Uses browser geolocation in a customer browser/WebView; the native DeliveryApp wrapper does not load this customer page.
 - **WhatsApp GPS campaign:** secure create_links backend action and wa.me link generation are present in source. Production lpg_gps_links count is 0; no live customer link submission has been verified.
 - **Location bank:** lpg_gps 0; lpg_gps_history 0; lpg_gps_temporary 0; lpg_delivery_location_observations 0; lpg_delivery_location_exceptions 0. Four existing delivery completions have gps_status=not_captured.
 - **GPS safeguards:** backend continues to enforce fresh, positive reported accuracy <=30 m for saved GPS evidence; approved consumer pins are protected; route planning uses approved or eligible temporary pins only. No 7 m guarantee is made.
@@ -1082,6 +1082,16 @@ No production customer master, delivered-cylinder, pending-booking, or completio
 - Public GitHub Pages URLs could not be independently fetched through the available web inspection channel. Treat Pages publication/cache refresh as not independently browser-verified.
 - GitHub combined status returned no check statuses for the latest Android build-triggering commit at audit time. The Android Actions build and APK artifact are therefore NOT YET CONFIRMED.
 - No physical Android handset was available to test GPS accuracy, permissions, fused/GPS/network fallback, WebView bridge callbacks, satellite tile rendering, touch pin movement, WhatsApp in-app browser permissions, offline sync or real consumer submissions.
+
+### 29 November 2026 staged accuracy follow-up (supersedes earlier five-second <=30 m handoff)
+- Standalone DeliveryApp app.js — commit 58a98abb2a156e052376123f3dea14b16d66658a: prioritizes <=7 m after 3 seconds, <=10 m after 5 seconds, and <=30 m after 15 seconds; routine delivery visit skips manual map confirmation.
+- Consumer root index.html — commit c0dc222c0264ee12dc5cedffb3473202649a4c5e: same staged <=7/<=10/<=30 m acquisition thresholds before showing the entrance pin map.
+- Dashboard-embedded DeliveryApp — commit 66e8c1552929c64deccb0ed922b7e965fd568eab: same staged thresholds as standalone app.
+- Native Android MainActivity.kt — commit 24ca1cb329c936dd6aa7a6a5397f66ac76afea0c: native Fused/GPS/Network acquisition uses the same staged 7/10/30 m thresholds.
+- DeliveryApp service worker — commit 1c179e444a9870f332bddb8b9c36bc946f846eb8; cache samruddhi-delivery-v21.
+- Android README — commit 9c2c5e9972a33149fe8ab8195b2014e225a500b4; staged accuracy behavior documented.
+- Dashboard build metadata — commit 388f1e613a0438541e124ad9deb772c5e44c4447; build v38.
+- These changes preserve the server-side <=30 m validation. The 7 m target is prioritized but not guaranteed by software; device/hardware and environment determine the actual reported accuracy.
 
 ### Release links
 - Office Dashboard: https://samruddhigas.github.io/locate/dashboard/
