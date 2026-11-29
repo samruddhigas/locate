@@ -227,8 +227,8 @@ function buildNavigationBatches(rows){
  // Directions URL within 9 intermediate waypoints on non-mobile clients.
  let startIndex=0,batchNumber=1;
  while(startIndex<rows.length){
-  const newStops=batchNumber===1?10:8;
-  const endIndex=Math.min(rows.length-1,startIndex+newStops-1);
+  const additionalStops=batchNumber===1?9:8;
+  const endIndex=Math.min(rows.length-1,startIndex+additionalStops);
   batches.push({number:batchNumber,startIndex,endIndex});
   if(endIndex>=rows.length-1)break;
   startIndex=endIndex;batchNumber++;
