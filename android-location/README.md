@@ -1,36 +1,36 @@
 # Samruddhi Native Android DeliveryApp
 
-This is an Android WebView shell for the existing DeliveryApp. It keeps the current authenticated web workflow and adds a native Android location source.
+This is the Android WebView shell for the canonical DeliveryApp. It keeps the authenticated web workflow and adds native, shift-scoped GPS collection.
 
-## Location method
+## Delivery shift GPS
 
-- First requests Google Play services `FusedLocationProviderClient.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, ...)`.
-- If the fused fix is missing or weaker than 10 m, also listens to Android `GPS_PROVIDER` and `NETWORK_PROVIDER` for up to 20 seconds, retaining the best fresh positive-accuracy fix.
-- Browser geolocation is no longer a prerequisite for the native bridge; the DeliveryApp can request native location even if the browser geolocation API is absent or denied.
-- Requests Android fine/precise location permission.
-- Returns latitude, longitude, reported accuracy and timestamp to the web app through a restricted JavaScript bridge.
-- The web app combines the native fix with browser `watchPosition` and `getCurrentPosition` readings.
-- The existing 1–30 m validation remains in force. The native provider does not bypass a poor accuracy estimate or fabricate a coordinate.
-- No Google Maps API key or Supabase secret is embedded in this Android project. The app loads the existing HTTPS DeliveryApp URL and uses its existing login/session flow.
+- Continuous tracking starts after a delivery user signs in and stops after successful logout.
+- Tracking runs in an Android location foreground service with a persistent notification. It is not intended to track staff outside their signed-in delivery shift.
+- Uses Google Play services Fused Location at a 5-second interval with high-accuracy priority; samples are buffered locally (up to 5,000) for poor-network/offline operation.
+- DeliveryApp synchronizes buffered samples through the authenticated `lpg-api` `delivery_track` action. The backend binds the employee identity to the signed session; client-supplied employee names are not trusted.
+- Shift samples are telemetry only. They are not customer GPS pins, are not route stops, and cannot overwrite approved customer locations. Server retention is limited to 30 days.
+- At a delivery stop, the app looks for at least three recent low-speed GPS samples spanning at least eight seconds and clustering within 20 metres. If the cluster is good (reported accuracy <=30 m), its best sample is used as GPS evidence; otherwise a fresh GPS request is made.
+- Every delivery and GPS-only mapping flow retains the movable entrance-pin map. The raw device GPS and the final entrance pin remain separate; the server continues to validate the GPS accuracy and pin offset.
+- If a worker uses the web app in a normal browser rather than the native Android app, browser GPS is foreground-only and cannot guarantee continuous tracking when the page is suspended.
 
-## Build
+## Permissions and privacy
 
-GitHub Actions workflow: `.github/workflows/build-native-delivery-android.yml`
+- Requires precise Android location permission for best results.
+- Declares Android location foreground-service permissions and a visible ongoing notification.
+- Notification permission is requested on Android 13+ where applicable.
+- Tracking begins only after delivery login and ends on logout. The app does not request all-day/background location permission.
+- If precise location is denied or only approximate location is granted, the system cannot promise 7 m or 30 m accuracy.
 
-The workflow builds a debug APK and uploads it as an Actions artifact. The APK is not considered production-ready until the workflow succeeds and the app is installed and tested on a physical Android phone.
+## Build and release
 
-## Important limitations
+- Android version: 1.0.2 (versionCode 3).
+- GitHub Actions workflow: `.github/workflows/build-native-delivery-android.yml`.
+- The workflow builds a debug APK and uploads it as an Actions artifact.
+- A successful cloud build is necessary but not sufficient: install and test on a physical Android phone before treating the feature as field-verified.
 
-- Fine/precise Android location permission must be granted. If the device is set to approximate location only, the system cannot promise a 30 m fix.
-- Google Play services must be available and functioning.
-- This is a first native bridge build; real-device permission, GPS, WebView, offline and delivery-completion tests are still required.
-- Do not distribute the APK as production until those tests pass.
+## Verification status
 
-
-## 29 November 2026 GPS responsiveness update
-
-- Native platform GPS prioritizes <=7 m after 3 seconds, then <=10 m after 5 seconds, then <=30 m after a 15-second refinement window. A fresh <=10 m fused fix can still return immediately.
-- The web DeliveryApp and consumer form open the entrance map after a fresh <=7 m fix (3 seconds), <=10 m fix (5 seconds), or <=30 m fix (15 seconds), rather than waiting for <=10 m or the full timeout.
-- Delivery visits use the fresh device GPS directly without requiring manual pin-map interaction on every routine delivery. Initial mapping and manual corrections retain the draggable entrance-pin map.
-- Server-side 1–30 m validation, booking ownership, approved-pin protection and office review remain unchanged.
-- Android version: 1.0.1 (versionCode 2). Physical device testing and the Actions APK build remain release gates.
+- Source files committed: yes.
+- Supabase production tracking table and authenticated batch endpoint deployed: yes.
+- JavaScript syntax and Kotlin compilation: pending automated build validation.
+- Physical Android background tracking, battery use, permission prompts, offline queue, stop-cluster accuracy and logout cleanup: not yet tested on a handset.
