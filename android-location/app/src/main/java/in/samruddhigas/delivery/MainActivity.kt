@@ -100,9 +100,9 @@ class MainActivity : Activity() {
                     val uri = android.net.Uri.parse(url)
                     if (uri.scheme != "https" || uri.host != "www.google.com" || !uri.path.orEmpty().startsWith("/maps/dir/")) return@runOnUiThread
                     val mapsIntent = Intent(Intent.ACTION_VIEW, uri).setPackage("com.google.android.apps.maps")
-                    if (mapsIntent.resolveActivity(packageManager) != null) {
+                    try {
                         startActivity(mapsIntent)
-                    } else {
+                    } catch (_: Exception) {
                         startActivity(Intent(Intent.ACTION_VIEW, uri))
                     }
                 } catch (_: Exception) { }
