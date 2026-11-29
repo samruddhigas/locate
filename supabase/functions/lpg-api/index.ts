@@ -1054,11 +1054,17 @@ Deno.serve(async (req) => {
         .filter((r:any)=>Number.isFinite(r.lat)&&r.lat>=-90&&r.lat<=90&&Number.isFinite(r.lng)&&r.lng>=-180&&r.lng<=180&&Number.isFinite(r.acc)&&r.acc>0&&r.acc<=30&&Number.isFinite(r.ts)&&r.ts<=nowMs+60*1000&&r.ts>=nowMs-gpsMaxAgeMs);
       if(cleanReadings.length<1) return Response.json({error:"At least one valid GPS reading is required within the allowed capture window"},{status:400,headers:cors});
       if(user.role==="delivery"&&captureMode.startsWith("delivery_")){
-        if(cleanReadings.length<3) return Response.json({error:"At least three stable GPS readings are required before confirming a delivery entrance pin"},{status:400,headers:cors});
-        const latestReading=cleanReadings.reduce((a:any,b:any)=>b.ts>a.ts?b:a);
-        const readingSpan=Math.max(...cleanReadings.map((r:any)=>r.ts))-Math.min(...cleanReadings.map((r:any)=>r.ts));
-        const clusterSpread=Math.max(...cleanReadings.map((r:any)=>Math.hypot((r.lat-latestReading.lat)*111320,(r.lng-latestReading.lng)*111320*Math.cos(latestReading.lat*Math.PI/180))));
-        if(readingSpan<8000||clusterSpread>20) return Response.json({error:"GPS readings are not a stable entrance cluster yet. Stay near the customer entrance and retry."},{status:400,headers:cors});
+        // Match the consumer-link rule: one genuinely precise <=7 m fix may proceed
+        // to the mandatory human-confirmed entrance pin. All other captures still
+        // require >=3 readings spanning >=8 seconds within a 20 m stationary cluster.
+        const preciseSingle=cleanReadings.length===1&&acc<=7&&cleanReadings[0].acc<=7;
+        if(!preciseSingle){
+          if(cleanReadings.length<3) return Response.json({error:"At least three stable GPS readings are required unless one fresh fix is within 7 metres"},{status:400,headers:cors});
+          const latestReading=cleanReadings.reduce((a:any,b:any)=>b.ts>a.ts?b:a);
+          const readingSpan=Math.max(...cleanReadings.map((r:any)=>r.ts))-Math.min(...cleanReadings.map((r:any)=>r.ts));
+          const clusterSpread=Math.max(...cleanReadings.map((r:any)=>Math.hypot((r.lat-latestReading.lat)*111320,(r.lng-latestReading.lng)*111320*Math.cos(latestReading.lat*Math.PI/180))));
+          if(readingSpan<8000||clusterSpread>20) return Response.json({error:"GPS readings are not a stable entrance cluster yet. Stay near the customer entrance and retry."},{status:400,headers:cors});
+        }
       }
       const capturedAtMs=Math.max(...cleanReadings.map((r:any)=>r.ts));
       const capturedAt=new Date(capturedAtMs).toISOString();
