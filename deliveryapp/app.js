@@ -318,6 +318,7 @@ function chooseGpsPin(r,best){
    const update=()=>{
     const p=marker.getLatLng(),offset=distance({lat:best.lat,lng:best.lng},{lat:p.lat,lng:p.lng});
     const accuracyOk=Number.isFinite(best.acc)&&best.acc>0&&best.acc<=30;
+    $('pinPickerManualLat').value=p.lat.toFixed(6);$('pinPickerManualLng').value=p.lng.toFixed(6);
     $('pinPickerCoords').textContent='Entrance pin offset: '+Math.round(offset)+' m from GPS'+(offset>500?' · Move within 500 m':'')+(!accuracyOk?' · GPS accuracy must be 30 m or better before saving':'');
     $('pinPickerCoords').classList.toggle('pin-too-far',offset>500||!accuracyOk);$('pinPickerConfirm').disabled=offset>500||!accuracyOk;
    };
@@ -326,6 +327,14 @@ function chooseGpsPin(r,best){
    $('pinPickerSatellite').onclick=()=>{if(layer!=='satellite'){map.removeLayer(street);satellite.addTo(map);layer='satellite';}};
    $('pinPickerClose').onclick=()=>finish(null);$('pinPickerCancel').onclick=()=>finish(null);
    $('pinPickerRetry').onclick=()=>finish({retry:true});
+   $('pinPickerApplyManual').onclick=()=>{
+    const latText=$('pinPickerManualLat').value.trim(),lngText=$('pinPickerManualLng').value.trim(),lat=Number(latText),lng=Number(lngText);
+    if(!latText||!lngText||!Number.isFinite(lat)||lat < -90||lat > 90||!Number.isFinite(lng)||lng < -180||lng > 180){
+     $('pinPickerCoords').textContent='Enter valid latitude (-90 to 90) and longitude (-180 to 180).';
+     $('pinPickerCoords').classList.add('pin-too-far');$('pinPickerConfirm').disabled=true;return;
+    }
+    marker.setLatLng([lat,lng]);map.setView([lat,lng],Math.max(19,map.getZoom()));update();
+   };
    $('pinPickerConfirm').onclick=()=>{const p=marker.getLatLng();finish({lat:p.lat,lng:p.lng});};
    update();setTimeout(()=>map&&map.invalidateSize(),180);
   }catch(e){finish(null);}
