@@ -1667,4 +1667,5 @@ Section 35's Google Maps app handoff was based on a misunderstanding and is supe
 
 ### Verification boundary
 - Source-level changes: DeliveryApp route batching helper, in-app batch indicator, release cache-bust v42, and persistent/throttled area geocoding.
+- Canonical `locate` repository is the source of truth. The private `SAMRUDDHI-DELIVERY-APP` mirror was synchronized for `app.js`, `index.html`, `app.css`, and `sw.js`; re-fetch parity must be verified after all commits settle.
 - Automated CI, GitHub Pages deployment, Android APK build, backend/API compatibility, and real-device tests must be checked against the final commit before declaring release complete. No physical Android GPS/navigation test is implied by this source change.
