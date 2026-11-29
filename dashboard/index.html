@@ -8,7 +8,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<title>Samruddhi Gas Agency (HP Gas) — Dashboard v47</title>
+<title>Samruddhi Gas Agency (HP Gas) — Dashboard v48</title>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
   :root {
@@ -972,7 +972,7 @@ body.delivery-restricted .logged-in-bar #loggedInRole { display:none !important;
 </style>
 </head>
 <body>
-<div style="padding:10px 16px;background:#fff3cd;color:#664d03;border-bottom:1px solid #ffecb5;font:600 13px system-ui">API-ONLY DASHBOARD · Build v40 · GPS requires a fresh <=7 m fix or stable 3-reading cluster; entrance map starts at zoom 18, caps native tile zooms and reports tile failures. Browser database requests use the authenticated lpg-api; no service-role key is stored here. PIN-based live login and database read/write testing are still required before production use. Backup/Restore and some advanced security controls are not available in the current deployment and are disabled below.</div>
+<div style="padding:10px 16px;background:#fff3cd;color:#664d03;border-bottom:1px solid #ffecb5;font:600 13px system-ui">API-ONLY DASHBOARD · Build v41 · GPS requires a fresh <=7 m fix or stable 3-reading cluster; entrance map starts at zoom 18, caps native tile zooms and reports tile failures. Browser database requests use the authenticated lpg-api; no service-role key is stored here. PIN-based live login and database read/write testing are still required before production use. Backup/Restore and some advanced security controls are not available in the current deployment and are disabled below.</div>
 
 <!-- ================================================================
      LOGIN OVERLAY
@@ -6406,7 +6406,7 @@ function undoDone(id) {
 // ================================================================
 // GPS SAVE & AVERAGING
 // ================================================================
-let _deliveryGpsWatch=null,_deliveryGpsSamples=[],_deliveryGpsBest=null,_deliveryGpsCurrent=null,_deliveryGpsCaptureMode='delivery_after_mark_delivered',_deliveryGpsMap=null,_deliveryGpsMarker=null,_deliveryGpsSatellite=null,_deliveryGpsStreet=null,_deliveryGpsLayer='satellite',_deliveryGpsPinResolve=null;
+let _deliveryGpsWatch=null,_deliveryGpsSamples=[],_deliveryGpsBest=null,_deliveryGpsCurrent=null,_deliveryGpsCaptureMode='delivery_after_mark_delivered',_deliveryGpsMap=null,_deliveryGpsMarker=null,_deliveryGpsSatellite=null,_deliveryGpsStreet=null,_deliveryGpsOsmFallback=null,_deliveryGpsStreetFailed=false,_deliveryGpsLayer='satellite',_deliveryGpsPinResolve=null;
 function deliveryGpsDistance(a,b,c,d){const R=6371000,x=(c-a)*Math.PI/180,y=(d-b)*Math.PI/180,h=Math.sin(x/2)**2+Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.sin(y/2)**2;return 2*R*Math.asin(Math.sqrt(h));}
 async function searchGpsOnlyConsumers(){
   const q=document.getElementById('gpsOnlySearch').value.trim(),box=document.getElementById('gpsOnlyResults');
