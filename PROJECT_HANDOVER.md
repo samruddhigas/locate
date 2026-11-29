@@ -1300,3 +1300,23 @@ No production customer master, delivered-cylinder, pending-booking, or completio
 ### Production database baseline before release
 - Consumer master rows: 10,988; delivered rows: 8,284; pending rows: 254; GPS registry rows: 0; GPS history rows: 0; active user accounts: 7.
 - No customer, delivery, pending, account, or GPS records were modified by this release.
+
+## GPS CAPTURE UPDATE — 29 NOVEMBER 2026
+
+### Finding from latest Android field screenshots
+- Firefox precise-location permission was shown enabled, but the browser reported GPS accuracy of 2,000 m and 100 m with only 2–5 callbacks and zero eligible readings.
+- The existing browser-only stable-stop gate cannot create a precise GNSS fix from coarse network-assisted readings. Repeated retry prompts are not a fix.
+- Do not lower the accuracy threshold or mark coarse coordinates as verified GPS.
+
+### Native Android implementation
+- A native Android WebView shell using Google Play Services Fused Location Provider has been added to the private source repository `samruddhigas/SAMRUDDHI-DELIVERY-APP`.
+- It exposes the existing `AndroidLocation.getCurrentLocation(callbackId)` bridge expected by the web app, requests high-accuracy fresh updates, keeps the best reading for a bounded window, and exposes recent samples.
+- Android project files: `settings.gradle`, `build.gradle`, `gradle.properties`, `app/build.gradle`, `app/src/main/AndroidManifest.xml`, `app/src/main/java/in/samruddhigas/delivery/MainActivity.kt`.
+- Build workflow: `.github/workflows/android-apk.yml`; artifact target: `Samruddhi-DeliveryApp-Android`.
+- Source commit for Android implementation: `721dc450978dd0d65cb737cbc04e543bfab0524c`; documentation commit: `cc35ee04117cc1f29daaadfc4b3b92d3fb70a594`.
+
+### Status — do not overstate
+- **Implemented in source:** native Android wrapper and Fused Location bridge.
+- **Not yet verified:** Android Gradle build, generated APK installation, runtime permission flow, native location callback on Samsung device, accuracy at customer entrance, and server-side GPS persistence.
+- **Unchanged:** Supabase project `uggqsvgxjhvdfkddqzyh`, `lpg-api`, database schema/data, office allocation rules, existing browser-hosted app, and consumer location capture page.
+- The browser-hosted app remains available as fallback. Do not describe the native GPS issue as resolved until APK build and physical-device tests pass.
