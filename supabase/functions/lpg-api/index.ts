@@ -726,7 +726,7 @@ Deno.serve(async (req) => {
         const lat=Number(gps?.pin_lat??gps?.lat??temporary?.lat),lng=Number(gps?.pin_lng??gps?.lng??temporary?.lng);
         if(!location||!Number.isFinite(lat)||lat < -90||lat>90||!Number.isFinite(lng)||lng < -180||lng>180)
           return Response.json({error:"Consumer "+stop.consumer_no+" has no office-approved or 3-delivery temporary GPS pin"}, {status:409,headers:cors});
-        const locationVerified=!!temporary || (gps?.status==="approved" && gps?.source!=="office_manual");
+        const locationVerified=!!temporary || gps?.status==="approved";
         routeStops.push({...stop,lat,lng,location_source:temporary?"temporary_3_delivery":(gps?.source==="office_manual"||gps?.source==="staff_pin"?"office_manual":"captured_gps"),location_verified:locationVerified});
       }
 
@@ -1277,10 +1277,11 @@ Deno.serve(async (req) => {
       if (["save","manual_save","approve"].includes(op)) {
         const lat=body.lat, lng=body.lng;
         const isManualSave=op === "manual_save";
-        const acc=isManualSave?null:Number(body.acc ?? 5);
-        if (!consumerNo || consumerNo.length>40 || !validCoords(lat,lng) || (!isManualSave && (!Number.isFinite(acc) || acc<=0 || acc>30)))
+        const isManualEvidence=isManualSave || body.source==="office_manual" || body.source==="staff_pin";
+        const acc=isManualEvidence?null:Number(body.acc ?? 5);
+        if (!consumerNo || consumerNo.length>40 || !validCoords(lat,lng) || (!isManualEvidence && (!Number.isFinite(acc) || acc<=0 || acc>30)))
           return Response.json({ error:"Invalid consumer number or GPS coordinates" }, { status:400, headers:cors });
-        const source=op === "approve" ? "approved" : (isManualSave ? "office_manual" : (["staff_pin","manual","approved"].includes(String(body.source)) ? String(body.source) : "staff_pin"));
+        const source=isManualEvidence ? "office_manual" : (op === "approve" ? "approved" : (["manual","approved"].includes(String(body.source)) ? String(body.source) : "delivery_app"));
         const locationStatus=op === "approve" ? "approved" : (isManualSave ? "unverified" : "approved");
         const now=new Date().toISOString();
         const rawLat=Number(body.raw_lat ?? lat), rawLng=Number(body.raw_lng ?? lng);
