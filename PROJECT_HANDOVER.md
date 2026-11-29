@@ -1698,3 +1698,6 @@ Section 35's Google Maps app handoff was based on a misunderstanding and is supe
 
 
 - Navigation batch segments now explicitly share the prior segment's last stop as the next segment's starting anchor while counting only nine new customers: Batch 1 Depot→1–9; Batch 2 Stop 9→10–18; Batch 3 Stop 18→19–27. The 27-customer regression fixture asserts both shared boundaries and displayed new-stop ranges.
+
+
+- Backend hardening: all office-manual evidence (including legacy `save` calls with `staff_pin` / `office_manual`) remains `unverified` unless the explicit `approve` operation is used. Selected new Supabase project `uggqsvgxjhvdfkddqzyh` Edge Function `lpg-api` deployed and active at version 64; deployed source was verified against the canonical repository source.
