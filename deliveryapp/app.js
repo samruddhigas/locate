@@ -220,24 +220,28 @@ function localDateKey(){const d=new Date();return d.getFullYear()+'-'+String(d.g
 let _publishedMap=null,_publishedMarkers=null,_publishedRoadLine=null,_publishedMapToken=0,_publishedTileLayer=null;
 // Internal navigation batches derive from the single office-published sequence.
 // The delivery worker never selects or manages a batch; adjacent segments share a boundary stop.
-function buildNavigationBatches(rows,maxNewStops=9){
+function buildNavigationBatches(rows){
  const batches=[];if(!Array.isArray(rows)||!rows.length)return batches;
- let startIndex=0;
+ // Batch 1: Depot -> Stops 1-10. Following batches: shared boundary stop
+ // -> 8 new stops (e.g. Stop 10 -> Stops 11-18). This keeps the Google
+ // Directions URL within 9 intermediate waypoints on non-mobile clients.
+ let startIndex=0,batchNumber=1;
  while(startIndex<rows.length){
-  const endIndex=Math.min(rows.length-1,startIndex+maxNewStops-1);
-  batches.push({number:batches.length+1,startIndex,endIndex});
+  const newStops=batchNumber===1?10:8;
+  const endIndex=Math.min(rows.length-1,startIndex+newStops-1);
+  batches.push({number:batchNumber,startIndex,endIndex});
   if(endIndex>=rows.length-1)break;
-  startIndex=endIndex;
+  startIndex=endIndex;batchNumber++;
  }
  return batches;
 }
 function currentNavigationBatchIndex(){
- const batches=buildNavigationBatches(rowsForNavigation(),9),progress=getRouteProgress();
+ const batches=buildNavigationBatches(rowsForNavigation()),progress=getRouteProgress();
  for(let i=0;i<batches.length;i++)if(progress<=batches[i].endIndex)return i;
  return Math.max(0,batches.length-1);
 }
 function openCurrentBatchInGoogleMaps(){
- const rows=rowsForNavigation(),batches=buildNavigationBatches(rows,9);
+ const rows=rowsForNavigation(),batches=buildNavigationBatches(rows);
  if(!batches.length){setNavStatus('No GPS-approved stops are available for Google Maps fallback.');return;}
  const batch=batches[currentNavigationBatchIndex()];
  const origin=batch.number===1?state.depot:rows[batch.startIndex];
