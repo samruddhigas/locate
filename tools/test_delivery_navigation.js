@@ -18,10 +18,10 @@ assert(html.includes('id="routeNavInstruction"')&&html.includes('id="routeNavNex
 assert(source.includes("watchPosition(onNavPosition")&&source.includes("requestNativeGps(onNavPosition"),"Navigation must use browser and native live GPS");
 assert(source.includes("steps=true")&&source.includes("ROUTING_BASE"),"Turn-by-turn road instructions are not requested");
 assert(source.includes("localStorage.setItem(routeProgressKey()"),"Route progress is not persisted");
-const names=["rowsForNavigation","routeProgressKey","getRouteProgress","setRouteProgress","navInstruction","inAppNavDistance","renderRouteNavigation"];
-const code=names.map(extract).join("\n")+"\nfunction startInAppNavigation(){} function stopInAppNavigation(){} function stopNavGps(){} function setNavStatus(){} function navigateToRouteStop(){} let _navRouteOrigin=null,_navSteps=[],_navStep=0,_navFollow=true,_navFix=null,_publishedMap=null; ;globalThis.testFns={rowsForNavigation,routeProgressKey,getRouteProgress,setRouteProgress,navInstruction,inAppNavDistance,renderRouteNavigation};";
+const names=["buildNavigationBatches","currentNavigationBatchIndex","currentNavigationBatchLabel","rowsForNavigation","routeProgressKey","getRouteProgress","setRouteProgress","navInstruction","inAppNavDistance","renderRouteNavigation"];
+const code=names.map(extract).join("\n")+"\nfunction startInAppNavigation(){} function stopInAppNavigation(){} function stopNavGps(){} function setNavStatus(){} function navigateToRouteStop(){} let _navRouteOrigin=null,_navSteps=[],_navStep=0,_navFollow=true,_navFix=null,_publishedMap=null; ;globalThis.testFns={buildNavigationBatches,currentNavigationBatchIndex,currentNavigationBatchLabel,rowsForNavigation,routeProgressKey,getRouteProgress,setRouteProgress,navInstruction,inAppNavDistance,renderRouteNavigation};";
 const storage=new Map(),els={};
-["publishedRouteNavigation","routeNavProgress","routeNavCustomer","routeNavMeta","routeNavProgressFill","publishedRouteStart","routeNavStop","routeNavNext","routeNavRestart","routeNavFollow","routeNavInstruction","routeNavInstructionDistance","routeNavVoice","routeNavStatus"].forEach(k=>els[k]={style:{},hidden:true,checked:false});
+["publishedRouteNavigation","routeNavProgress","routeNavBatch","routeNavCustomer","routeNavMeta","routeNavProgressFill","publishedRouteStart","routeNavStop","routeNavNext","routeNavRestart","routeNavFollow","routeNavInstruction","routeNavInstructionDistance","routeNavVoice","routeNavStatus"].forEach(k=>els[k]={style:{},hidden:true,checked:false});
 const ctx={state:{user:{name:"Driver A"},publishedRouteInfo:{route_date:"2026-11-29",route_version:41},publishedRoute:[
  {stop_order:3,booking_key:"B3",consumer_no:"C3",lat:21.2,lng:79.2},
  {stop_order:1,booking_key:"B1",consumer_no:"C1",lat:21,lng:79},
@@ -33,6 +33,19 @@ vm.createContext(ctx);vm.runInContext(code,ctx);
 const f=ctx.testFns;
 ctx.renderPublishedRouteMap=()=>f.renderRouteNavigation();
 assert.deepStrictEqual(Array.from(f.rowsForNavigation(),x=>x.booking_key),["B1","B2","B3"]);
+const batchRows=Array.from({length:26},(_,i)=>({stop_order:i+1,booking_key:"B"+(i+1),consumer_no:"C"+(i+1),lat:21+i/100,lng:79+i/100}));
+const batches=Array.from(f.buildNavigationBatches(batchRows));
+assert.deepStrictEqual(batches.map(b=>[b.startIndex,b.endIndex]),[[0,9],[9,17],[17,25]],"Batches must be Depot→1-10, Stop10→11-18, Stop18→19-26");
+ctx.state.publishedRoute=batchRows;
+assert.strictEqual(f.currentNavigationBatchLabel(),"BATCH 1/3 · STOPS 1–10");
+f.setRouteProgress(9);
+assert.strictEqual(f.currentNavigationBatchLabel(),"BATCH 1/3 · STOPS 1–10");
+f.setRouteProgress(10);
+assert.strictEqual(f.currentNavigationBatchLabel(),"BATCH 2/3 · STOPS 10–18");
+f.setRouteProgress(18);
+assert.strictEqual(f.currentNavigationBatchLabel(),"BATCH 3/3 · STOPS 18–26");
+ctx.state.publishedRoute=[{stop_order:1,booking_key:"B1",consumer_no:"C1",lat:21,lng:79},{stop_order:2,booking_key:"B2",consumer_no:"C2",lat:21.1,lng:79.1},{stop_order:3,booking_key:"B3",consumer_no:"C3",lat:21.2,lng:79.2}];
+f.setRouteProgress(0);
 assert.strictEqual(f.getRouteProgress(),0);
 f.renderRouteNavigation();
 assert.strictEqual(els.routeNavProgress.textContent,"STOP 1 OF 3");
@@ -48,4 +61,4 @@ assert.strictEqual(f.navInstruction({maneuver:{type:"turn",modifier:"left"},name
 assert.strictEqual(f.navInstruction({maneuver:{type:"arrive"}}),"You have reached the customer");
 assert.strictEqual(f.inAppNavDistance(1250),"1.3 km");
 assert(storage.size>0,"Progress must be stored locally");
-console.log("In-app navigation tests passed: no external app handoff, MapLibre/OpenFreeMap, live GPS hooks, turn instructions, sequential stops, persistent progress and restart.");
+assert(html.includes("id=\\"routeNavBatch\\""),"In-app batch indicator missing");\nassert(!html.includes("routeNavGoogleFallback")&&!source.includes("openCurrentBatchInGoogleMaps"),"External Google Maps fallback must not be present");\nconsole.log("In-app navigation tests passed: no external app handoff, MapLibre/OpenFreeMap, live GPS hooks, turn instructions, internal 10/8-stop batches, sequential stops, persistent progress and restart.");
