@@ -1112,7 +1112,7 @@ No production customer master, delivered-cylinder, pending-booking, or completio
 
 ### User-approved operating plan
 - Continuous location tracking is active only during a delivery user's signed-in shift in the native Android DeliveryApp. Successful logout stops the foreground service and clears the device-local shift GPS buffers. The foreground notification explains that shift tracking is active.
-- Tracking is not intended to run outside the signed-in shift. The native app does not request all-day/background location permission; it starts a location-type foreground service from the visible app after precise location permission is granted.
+- Tracking is not intended to run outside the signed-in shift. The native app does not request all-day/background location permission; it starts a location-type foreground service from the visible app after precise location permission is granted. Local queue samples are tagged to the authenticated employee and shift UUID to prevent cross-account attribution.
 - Moving GPS points are operational evidence only. They are never automatically treated as customer pins, route stops or proof of delivery.
 - When the delivery boy stops at a customer, the app examines recent low-speed samples and looks for a stable cluster. On Mark Done or GPS-only capture, the app still opens the movable entrance-pin map. The delivery boy can move the pin to the actual gate/entrance. Raw device GPS and selected entrance pin remain separate.
 - The consumer LocationCapture form uses the same stable-stationary-cluster principle while the customer is completing the form. It does not track a customer continuously in the background. The movable entrance pin remains mandatory and can be dragged to the entrance.
@@ -1140,9 +1140,9 @@ No production customer master, delivered-cylinder, pending-booking, or completio
 - Security advisor now reports 21 RLS-enabled/no-policy informational findings. The new tracking table is intentionally server-only with no direct client policies; do not add public or authenticated table policies.
 
 ### Source commits and release references
-- New foreground service: `84e06390b500c428acb85292970cc67edc0df0be`.
-- MainActivity native bridge/queue safety: latest `44d6375039d26620b402d35f4d249c8de4235e57`.
-- DeliveryApp stop cluster, sync and logout safeguards: latest `fd16701865f25dfb8e88acaa2f2e874fea0a7022`; pending/recent buffer separation was committed in `9d277df00ad216b3e9ebdf3078f3b374cbf0a466`.
+- New foreground service: latest `1ff782d75a9adf521620d3cc7fc898f858b44cb9`.
+- MainActivity native bridge/queue safety: latest `b663d057440f6c503f2f82902a139f4d456159a0`.
+- DeliveryApp stop cluster, sync, employee-bound shift session and logout safeguards: latest `84e1eb4a184fe2dca203d0cf293c89be390a89c9`; pending/recent buffer separation was committed in `9d277df00ad216b3e9ebdf3078f3b374cbf0a466`.
 - Consumer stable capture: `f4f667fef74579dde356d501adc1f159872b4a6e`.
 - Dashboard embedded capture: `1dd6241dd8fd69e4e009a15ed9120e8b548edf76`.
 - Manifest: `69fcc4d2c1769accbeabd5e746a14414ef85045e`; Android build version: `0a2f3e8635b11911ead2522fd3263d5788029b34`.
