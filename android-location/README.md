@@ -9,7 +9,10 @@ This is the Android WebView shell for the canonical DeliveryApp. It keeps the au
 - Uses Google Play services Fused Location at a 5-second interval with high-accuracy priority; samples are buffered locally (up to 5,000) for poor-network/offline operation.
 - DeliveryApp synchronizes buffered samples through the authenticated `lpg-api` `delivery_track` action. The backend binds the employee identity to the signed session; client-supplied employee names are not trusted.
 - Shift samples are telemetry only. They are not customer GPS pins, are not route stops, and cannot overwrite approved customer locations. Server retention is limited to 30 days.
-- At a delivery stop, the app looks for at least three recent low-speed GPS samples spanning at least eight seconds and clustering within 20 metres. If the cluster is good (reported accuracy <=30 m), its best sample is used as GPS evidence; otherwise a fresh GPS request is made.
+- At a routine delivery stop, the app requires at least three recent low-speed GPS samples spanning at least eight seconds and clustering within 20 metres. It polls until a stable cluster is available (up to 45 seconds); if no stable cluster or <=30 m fix is available, it does not mark the delivery done.
+- The best reported-accuracy sample in that cluster is retained with the cluster readings for server-side validation; coordinates are not averaged and accuracy is never artificially improved.
+- The same stop-cluster method is used in the customer location form while the customer is actively capturing. Both workflows then show a draggable street/satellite entrance pin and submit the raw GPS evidence separately from the selected entrance coordinate.
+- Browser-only DeliveryApp fallback also collects a bounded, owner/session-bound offline queue and syncs it separately from native samples; this does not provide guaranteed background tracking when the browser is suspended.
 - Every delivery and GPS-only mapping flow retains the movable entrance-pin map. The raw device GPS and the final entrance pin remain separate; the server continues to validate the GPS accuracy and pin offset.
 - If a worker uses the web app in a normal browser rather than the native Android app, browser GPS is foreground-only and cannot guarantee continuous tracking when the page is suspended.
 
@@ -23,7 +26,7 @@ This is the Android WebView shell for the canonical DeliveryApp. It keeps the au
 
 ## Build and release
 
-- Android version: 1.0.2 (versionCode 3).
+- Android version: 1.0.3 (versionCode 4).
 - GitHub Actions workflow: `.github/workflows/build-native-delivery-android.yml`.
 - The workflow builds a debug APK and uploads it as an Actions artifact.
 - A successful cloud build is necessary but not sufficient: install and test on a physical Android phone before treating the feature as field-verified.
@@ -32,5 +35,5 @@ This is the Android WebView shell for the canonical DeliveryApp. It keeps the au
 
 - Source files committed: yes.
 - Supabase production tracking table and authenticated batch endpoint deployed: yes.
-- JavaScript syntax and Kotlin compilation: pending automated build validation.
+- JavaScript syntax and Kotlin compilation: pending automated build validation after the 1.0.3 changes.
 - Physical Android background tracking, battery use, permission prompts, offline queue, stop-cluster accuracy and logout cleanup: not yet tested on a handset.
