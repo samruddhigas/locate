@@ -466,8 +466,16 @@ function onGPSReading(pos){
   _readings.push(fix);if(_readings.length>20)_readings.shift();
   if(!_bestFix||acc<_bestFix.acc)_bestFix=fix;
   updateAccMeter(_bestFix.acc);
-  // Prioritize a <=7 m fix, then <=10 m; use <=30 m only after a 15-second refinement window.
-  const elapsed=Date.now()-_captureStartedAt;if((_bestFix.acc<=7&&elapsed>=3000)||(_bestFix.acc<=10&&elapsed>=5000)||(_bestFix.acc<=30&&elapsed>=15000))showEntranceMap(_bestFix);
+  // Only reveal the entrance-pin map after the customer is stationary and a recent
+  // cluster agrees. A single transient point while walking is not a reliable entrance.
+  const recent=_readings.filter(r=>r.acc>0&&r.acc<=30&&Date.now()-r.ts<=30000).slice(-12);
+  if(recent.length<3)return;
+  const anchor=recent[Math.floor(recent.length/2)];
+  const cluster=recent.filter(r=>pointDistance(anchor.lat,anchor.lng,r.lat,r.lng)<=20);
+  if(cluster.length<3||cluster[cluster.length-1].ts-cluster[0].ts<5000)return;
+  const stableBest=cluster.reduce((a,b)=>b.acc<a.acc?b:a);
+  const elapsed=Date.now()-_captureStartedAt;
+  if((stableBest.acc<=7&&elapsed>=5000)||(stableBest.acc<=10&&elapsed>=8000)||(stableBest.acc<=30&&elapsed>=15000))showEntranceMap(stableBest);
 }
 function onGPSError(err){
   if(!_capturing)return;
