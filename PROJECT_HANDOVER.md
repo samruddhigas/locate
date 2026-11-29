@@ -1586,3 +1586,35 @@ Project: `uggqsvgxjhvdfkddqzyh` (`Samruddhi-LPG-Production`), active healthy.
 - Android debug APK build containing the native Google Maps intent bridge completed successfully: workflow run 46272674230, conclusion success. Artifact: `samruddhi-delivery-android-debug`, artifact ID 15314169863 (available until 27 February 2027).
 - GitHub Actions JavaScript validation completed successfully for v39.
 - These are cloud build/deployment checks. Real-device tap-through to Google Maps and route guidance remain field verification, not yet independently observable from GitHub Actions.
+
+
+## 35. 29 November 2026 — Sequential Google Maps stop-by-stop navigation (DeliveryApp v40)
+
+### Required field workflow
+- DeliveryApp shows the complete office-published route overview and ordered stop list.
+- “Navigate to Stop N” opens Google Maps turn-by-turn navigation to exactly one GPS destination. No multi-waypoint URL is generated; Google Maps uses the phone's current location as the navigation origin.
+- After physically reaching the stop, the delivery person taps “Reached — Next Stop”. DeliveryApp advances to the next office-approved GPS stop and opens Google Maps navigation for that one destination.
+- Individual stop “Navigate” buttons open that specific stop and update the active stop indicator.
+- The current stop is shown separately with stop number / total, customer name, consumer number, area/address and progress bar. Active stop is highlighted in the route map and ordered list.
+- “Restart route” resets only the local navigation cursor. Route progress is saved locally by delivery user + route date + route id/version/publish timestamp and survives app refresh/reopen.
+- Navigation progress never marks a booking delivered, never captures delivery proof, never changes allocations and never changes the office-published order. HPCL delivery records remain separate.
+- Route stops without valid GPS remain visible in the ordered list as “GPS NOT AVAILABLE” and cannot be navigated until the office corrects the approved pin.
+
+### Native Android navigation
+- Android WebView bridge validates Google Maps direction URLs and now explicitly tries the installed Google Maps app package \`com.google.android.apps.maps\`, falling back to the generic Android URL handler if the Maps app cannot open.
+- Native Kotlin change is in \`android-location/app/src/main/java/in/samruddhigas/delivery/MainActivity.kt\`.
+
+### Release and synchronization
+- DeliveryApp HTML script version: \`20261129-sequential-google-navigation-v40\`.
+- Service-worker cache: \`samruddhi-delivery-v40-sequential-google-navigation\`.
+- Canonical commits: app.js \`9bbb1b60a4a37bed338372677da3dcd44d9019bf\` then active-map sync fix \`d14959e0f5386802b5dd8e6f1dc78614607877a0\`; index.html \`ba49a88bfb344d93e6923746da38a917adbc60d2\`; app.css \`8f4b8beef3cc7c2b67b35d5ea8851fcc2ff91d50\`; sw.js \`755ab13f1d6b0a70429ba80c49d4bf19dc75c1a5\`.
+- Native Google Maps intent commit: \`07de96e22e6036b60bd5ab858a84bff1c4d79034\`.
+- CI navigation test and validation additions: test \`tools/test_delivery_navigation.js\` commit \`26e810be7166fd4f15924d358942e708db6f2268\`; validator runner \`8ea1cd5b468edaba951152160f1846ce33141bf8\`; coordinate expectation fix \`ab26156be8f16da68282d5ed9b9ecff98d275e37\`.
+- Private DeliveryApp mirror re-fetched and SHA parity confirmed for app.js \`58bf2102b32bc4557fd6151d1975a4b610ce032f\`, index.html \`b1c7fcf5885fb76305147ec0fd95f7a5ab98dc1b\`, app.css \`174640583ac5feb8f522115547f0951ace457949\`, sw.js \`35fa81522f7f74f83cd3c43e0852184f65c564c0\`.
+
+### Automated tests and acceptance boundary
+- Static CI on commit \`ab26156be8f16da68282d5ed9b9ecff98d275e37\` passed: 62/62 GPS source contracts; sequential navigation unit test; API contract tests; route optimizer tests; JavaScript/HTML static validation.
+- Sequential navigation unit test verifies published stop order, single-destination Google Maps URLs (no waypoints), next-stop progression, local progress persistence, restart, invalid GPS rejection and that navigation never marks deliveries complete.
+- Native Android build on commit \`d14959e0f5386802b5dd8e6f1dc78614607877a0\` succeeded; debug APK artifact run id \`46273119521\`, artifact id \`15314434612\`.
+- GitHub Pages deployment for the final source/document commit must be checked in Actions. Actual physical Android Google Maps handoff, live GPS current-location origin and route driving must still be confirmed on a device; CI cannot simulate installed Google Maps or road navigation.
+- Do not mark physical-device navigation as passed until Sandip's device opens Google Maps at Stop 1, returns to DeliveryApp, advances to Stop 2, and repeats through the final stop with progress retained after app restart.
