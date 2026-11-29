@@ -258,6 +258,13 @@ gps_checks = [
     ("entrance maps use native tile zoom limits and a lower initial zoom", "maxNativeZoom:19" in consumer_source and "maxNativeZoom:17" in consumer_source and "setView([c.lat,c.lng],18)" in consumer_source and "maxNativeZoom:19" in delivery_js_source and "maxNativeZoom:17" in delivery_js_source and "setView([best.lat,best.lng],18)" in delivery_js_source and "maxNativeZoom:19" in dashboard_source and "maxNativeZoom:17" in dashboard_source and "setView([best.lat,best.lng],18)" in dashboard_source),
     ("entrance map tile failures show a usable warning instead of silently appearing blank", "Using OpenStreetMap fallback for road details" in consumer_source and "Satellite imagery is unavailable" in consumer_source and "Using OpenStreetMap fallback for road details" in delivery_js_source and "Satellite imagery is unavailable" in delivery_js_source and "Using OpenStreetMap fallback for road details" in dashboard_source and "Satellite imagery is unavailable" in dashboard_source),
 ]
+gps_checks.extend([
+    ("DeliveryApp Google Maps navigation opens one approved destination per step", "function openGoogleMapsNavigation(stop)" in delivery_js_source and "dir_action:'navigate'" in delivery_js_source and "waypoints" not in delivery_js_source[delivery_js_source.find("function openGoogleMapsNavigation(stop)"):delivery_js_source.find("function navigateToRouteStop(index)")]),
+    ("DeliveryApp route progress persists by driver, date and published route version", "function routeProgressKey()" in delivery_js_source and "localStorage.getItem(routeProgressKey())" in delivery_js_source and "localStorage.setItem(routeProgressKey()" in delivery_js_source),
+    ("DeliveryApp provides sequential next-stop and restart controls", 'id="routeNavNext"' in delivery_html_source and 'id="routeNavRestart"' in delivery_html_source and "function navigateToRouteStop(index)" in delivery_js_source),
+    ("DeliveryApp highlights the active route stop and shows GPS-missing stops", "route-stop-active" in delivery_js_source and "GPS NOT AVAILABLE" in delivery_js_source and "route-map-marker active" in delivery_js_source),
+    ("Android bridge launches Google Maps directly with a safe web fallback", 'setPackage("com.google.android.apps.maps")' in native_android_source and "startActivity(Intent(Intent.ACTION_VIEW, uri))" in native_android_source),
+])
 for label, passed in gps_checks:
     if not passed:
         failures.append("GPS contract: " + label)
