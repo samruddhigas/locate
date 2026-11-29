@@ -1676,10 +1676,19 @@ Section 35's Google Maps app handoff was based on a misunderstanding and is supe
 - Physical Android GPS/map/zoom/route instructions and stop-boundary behaviour have not been tested on a real phone. No physical Android GPS/navigation test is implied by these source/CI results.
 
 
-## 38. 29 November 2026 — Unverified location routing and nine-stop batches (in progress)
+## 38. 29 November 2026 — Unverified location routing and nine-stop batches
 
 - Internal DeliveryApp batch display is defined as nine new customer stops per batch: 1–9, 10–18, 19–27. It does not duplicate or omit a customer stop and does not alter the continuous published sequence.
 - Office-entered coordinates use the dedicated `manual_save` operation and source `office_manual`; their status is `unverified`, not approved. Explicit office approval remains a separate operation.
 - Route planning/publishing may use valid non-rejected captured and office-entered coordinates. Each route stop carries `location_source` and `location_verified`; DeliveryApp displays an UNVERIFIED label when false.
 - This release requires migration `20261129130000_route_location_verification_metadata` to add the route-stop metadata columns. Existing records are preserved; no booking assignments, delivery completions, or GPS approvals are rewritten.
 - This section is a record of the intended code changes; production deployment and runtime verification must be separately confirmed.
+
+
+### Follow-up corrections and verification notes
+
+- Office coordinate form now accepts latitude/longitude directly, validates legal coordinate ranges, moves the draggable entrance pin, and saves through the office-only manual-save operation.
+- Manual office coordinates are stored with `acc = NULL` (not a fabricated GPS accuracy), source `office_manual`, status `unverified`; the history table permits NULL accuracy for this non-device evidence.
+- GPS sync retains NULL accuracy for manual pins; profile and map labels explicitly identify office-entered coordinates as unverified and not device GPS.
+- The 27-stop navigation regression fixture checks exact 9-stop batches: 1–9, 10–18, 19–27.
+- Route-stop metadata migration is applied to the selected new Supabase project and Edge Function `lpg-api` is deployed at version 62. Android hardware validation, production Pages completion and a fresh APK are not yet verified.
