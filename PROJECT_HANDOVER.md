@@ -1266,3 +1266,9 @@ No production customer master, delivered-cylinder, pending-booking, or completio
 6. Synchronize the Library reference copy after the master document update; previous attempts did not advance Library version 11, so do not claim synchronization until independently verified.
 
 **Status:** Foreground capture collection improved in source and committed. Real-device validation and successful production capture remain pending.
+
+
+### Review 9 follow-up — cache and Android documentation
+- DeliveryApp service worker cache namespace bumped from `samruddhi-delivery-v25` to `samruddhi-delivery-v26` in commit `5e3047f0c503fa5e12675ae4a5c7d629c48a8a95`, so the updated GPS capture release has a distinct cache generation. The worker also revalidates `app.js` on fetch.
+- `android-location/README.md` updated in commit `f234abdb89d794859028fd4633411bbb761fb2ca` to document dedicated foreground capture and its acceptance rules.
+- Supabase production `lpg-api` source rechecked: delivery capture still requires at least 3 valid readings, at least 8 seconds span, no more than 20 metres cluster spread, and each reading no worse than 30 metres. No server-side relaxation was made.
