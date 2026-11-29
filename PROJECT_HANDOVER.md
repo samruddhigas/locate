@@ -1566,3 +1566,15 @@ Project: `uggqsvgxjhvdfkddqzyh` (`Samruddhi-LPG-Production`), active healthy.
 - Canonical v38 app.js commit: `c81f0d385148923860f8f3cfa0df296ffa648175`; index.html commit: `844526de5bdb8359cef3cf88bcf3805081879303`; sw.js commit: `290601876ac8e17aa647f5eee3ff0d28602533a9`.
 - Private mirror synchronized: app.js `f0ef8a12619378762a95e166f6c2ada3291412f2`; index.html `6492f042049f42260dd6528d531dc63657272852`; app.css `2fc70004ae19246d9218e662db6f70fa78f40f0a`; sw.js `4509747d8cafa6b43b06f214ea6d7c7c0dbe3ca6`.
 - Static validation passed. GitHub Pages deployment and Android debug APK build were still running at handover update time; physical phone rendering remains unverified and must not be reported as passed until confirmed.
+
+
+## 35. 29 November 2026 — Google Maps route navigation (v39)
+
+- User confirmed the office-approved route map is now visible, but it lacked a Start/navigation action.
+- Added a prominent **Start route in Google Maps** control to the published route panel. It builds a driving directions URL using the ordered published GPS stops, the office depot as origin when configured, intermediate stops as ordered waypoints, and the final stop as destination. When no depot is configured, Google Maps uses the device's current location as origin.
+- Added a per-customer **Navigate** action beside every published stop. This opens turn-by-turn directions to that customer's GPS coordinates without changing the office-approved stop order.
+- Native Android WebView bridge now exposes a constrained `openNavigation` method. It accepts only HTTPS Google Maps directions URLs and launches them with Android ACTION_VIEW so the installed Google Maps app can handle the request. Browser/PWA fallback opens the Google Maps URL in a new tab.
+- No route allocation, booking assignment, customer GPS coordinate, or route sequence is modified by navigation controls.
+- Canonical commits: app.js `5c1fea12e99cd7da5a86df6ddb36c865c9001409`; index.html `c1c0fc32ba35bda0fdb2513c0f925849e5e219b3`; app.css `11530da38a349a83d1ea6954315e7b6899868345`; MainActivity.kt `ff10e681dbd3623b7166fd5686f90ac194a5e8b1`; release script `20261129-google-maps-navigation-v39`; service worker cache `samruddhi-delivery-v39-google-maps-navigation` (latest cache commit `59eab99ebaafcebddf9bf88ae9da9ddd3549f381`).
+- Private delivery app mirror synchronized for app.js, index.html, app.css and sw.js.
+- Static validation passed. Android APK build and Pages deployment were still running at the time of this handover entry. Physical Android tap-through and Google Maps app launch must be tested before marking end-to-end navigation verified.
