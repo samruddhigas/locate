@@ -7,7 +7,12 @@ let _gpsFix=null,_gpsWatchId=null,_trackSyncTimer=null,_trackSyncBusy=false;
 const trackSessionKey='samruddhi_delivery_track_session_v1';
 let _trackSessionId=localStorage.getItem(trackSessionKey)||'';
 function getTrackSessionId(){
- if(!_trackSessionId){_trackSessionId=(crypto.randomUUID?crypto.randomUUID():('xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)})));localStorage.setItem(trackSessionKey,_trackSessionId);}
+ const owner=state.user?.name||'';
+ if(!_trackSessionId||localStorage.getItem(trackOwnerKey)!==owner){
+  _trackSessionId=(crypto.randomUUID?crypto.randomUUID():('xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)})));
+  localStorage.setItem(trackSessionKey,_trackSessionId);
+  localStorage.setItem(trackOwnerKey,owner);
+ }
  return _trackSessionId;
 }
 function requestNativeTrackSamples(){
