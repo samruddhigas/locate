@@ -466,8 +466,10 @@ function onGPSReading(pos){
   _readings.push(fix);if(_readings.length>20)_readings.shift();
   if(!_bestFix||acc<_bestFix.acc)_bestFix=fix;
   updateAccMeter(_bestFix.acc);
-  // Only reveal the entrance-pin map after the customer is stationary and a recent
-  // cluster agrees. A single transient point while walking is not a reliable entrance.
+  // A single fresh <=7 m fix opens the same movable entrance-pin step used by DeliveryApp.
+  // The pin is still manually confirmed; this does not auto-approve or skip the map.
+  if(acc<=7){_stableReadings=[{lat,lng,acc,ts}];showEntranceMap(fix);return;}
+  // For fixes above 7 m, require a stationary cluster before showing the entrance pin.
   const recent=_readings.filter(r=>r.acc>0&&r.acc<=30&&Date.now()-r.ts<=30000).slice(-12);
   if(recent.length<3)return;
   const anchor=recent[recent.length-1];
