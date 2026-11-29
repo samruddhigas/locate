@@ -26,7 +26,8 @@ This is the Android WebView shell for the canonical DeliveryApp. It keeps the au
 
 ## Build and release
 
-- Android version: 1.0.4 (versionCode 5).
+- Android version: 1.0.5 (versionCode 6).
+- Android 13+ notification permission is optional for foreground GPS tracking; the service starts once precise location permission is granted.
 - Android namespace/application ID: `com.samruddhigas.delivery` (the previous `in.` package prefix was invalid Kotlin syntax and has been removed).
 - GitHub Actions workflow: `.github/workflows/build-native-delivery-android.yml`.
 - The workflow builds a debug APK and uploads it as an Actions artifact.
