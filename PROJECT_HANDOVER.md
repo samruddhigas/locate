@@ -1464,3 +1464,51 @@ Install the supplied version 1.0.4 debug APK on an Android phone and perform one
 - Esri World Street Map and OSM fallback must still be physically checked at the same Katol-area coordinate. A provider can return a placeholder tile without a transport-level tile error, so the OSM fallback only triggers on an actual tile error.
 - If Esri's street map has no data at this location or imagery remains too soft at close zoom, select and configure a licensed provider with suitable India coverage and a proper API key/account. Do not claim a Google Maps-equivalent experience until this is verified.
 - No Supabase data, customer coordinates, delivery status, bookings, route allocations or GPS history were changed by these map-only commits.
+## 31. Project Status Review 14 — 29 November 2026: In-app update and route GPS diagnostics
+
+### 31.1 User requirements
+
+- Add an in-app Force Update control so field staff do not have to locate/download an APK for normal hosted DeliveryApp web releases.
+- Route optimization must work with captured consumer pins while retaining office control, fixed booking allocations and no automatic booking transfers.
+
+### 31.2 Live production GPS audit (read-only)
+
+Project: `uggqsvgxjhvdfkddqzyh` (`Samruddhi-LPG-Production`), active healthy.
+
+- `lpg_gps`: exactly 3 current consumer rows, all `status='capturing'`, all source `DELIVERY_BOY_INITIAL_MAPPING`; latest capture timestamps 2026-11-29 13:11–13:13 UTC. Accuracy readings were 7.006 m, 15.257 m and 11.82 m.
+- All three captured consumers were found in `lpg_pending` with one pending booking each and were assigned to SANDIP. Areas returned were GANGALDOH, DIGRAS (BU), and SAWARGAON.
+- `lpg_gps_history`: 4 rows, all status `capturing` / source `DELIVERY_BOY_INITIAL_MAPPING` (one additional historical capture record).
+- `lpg_gps_temporary`: 0 rows. `lpg_delivery_routes`: 0 rows.
+- There are 2 configured `lpg_locations` rows; the read-only count query did not inspect their labels/default flag. Route publishing requires a shared `is_default=true` depot.
+- No database rows were modified by this audit.
+
+### 31.3 Why the three captured pins did not enter optimized GPS stops
+
+- The three records are `capturing`, not `approved` and not `temporary_approved`.
+- The route optimizer intentionally consumes only office-approved pins (`status='approved'` / office staff pin) or `lpg_gps_temporary.status='temporary_approved'` after the separate repeated-delivery verification rule.
+- These are three distinct consumers captured during initial mapping, not three separate delivery-day observations for one consumer. They do not satisfy the repeated-delivery auto-verification rule and must not be auto-approved solely because there are three different pins.
+- The office GPS approval workflow must review the entrance pin on the map and approve each correct pin before it becomes an exact route stop.
+
+### 31.4 Route optimizer improvement committed
+
+- `buildRouteOptimizer()` now calls `DB.syncGPS()` before planning, preventing newly captured cloud pins from being missed by stale dashboard memory.
+- It counts assigned-consumer GPS records awaiting office approval and appends a visible warning to the route status with a `Review GPS approvals` action.
+- Pending/capturing pins remain excluded from exact route stop input; area estimates remain clearly distinguished from exact entrance pins.
+- Fixed delivery-boy allocation remains untouched; optimization only reorders the stops.
+
+### 31.5 In-app Force Update implementation
+
+- DeliveryApp now has a visible `Force update` control in its own UI.
+- It registers the service worker with `updateViaCache:'none'`, calls `registration.update()` on demand and when the app returns to the foreground, uses `SKIP_WAITING`, and reloads once the new service worker controls the page.
+- Service-worker cache bumped to `samruddhi-delivery-v35-in-app-force-update`.
+- Canonical files changed: `deliveryapp/app.js`, `deliveryapp/index.html`, `deliveryapp/sw.js`; Dashboard changed: `dashboard/index.html`; contract tests updated in `tools/test_api_contract.js`.
+- Standalone DeliveryApp mirror files `app.js`, `index.html`, and `sw.js` were confirmed byte-for-byte equal to their canonical counterparts.
+- This updates hosted HTML/JS/CSS without manual APK download. Changes to native Android Kotlin/permissions/services still require a new signed Android package and Android's package-install/update approval. The app cannot silently replace its own native APK outside a managed Play Store in-app update flow.
+
+### 31.6 Verification still required
+
+- Run canonical GitHub validation and standalone mirror validation after these commits.
+- Confirm GitHub Pages deployment succeeds for the final canonical commit.
+- Physical Android verification remains required: open installed DeliveryApp, tap Force update, verify it checks/installs the current hosted release and reloads without leaving the app.
+- Office verification remains required: open GPS approvals, review/approve the three exact entrance pins, then run Optimize Routes and verify that the approved three are counted as GPS stops. Publish only after the correct delivery boy and shared default depot are selected.
+- Never mark these three pins approved automatically based only on this read-only audit.
