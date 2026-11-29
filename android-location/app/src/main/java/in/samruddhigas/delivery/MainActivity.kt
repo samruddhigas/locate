@@ -7,7 +7,10 @@ import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
+import org.json.JSONArray
 import android.os.Bundle
+import android.os.Build
+import android.content.Intent
 import android.os.Handler
 import android.os.Looper
 import android.webkit.GeolocationPermissions
@@ -26,6 +29,7 @@ class MainActivity : Activity() {
     private var pendingCallback: String? = null
     private var permissionInFlight = false
     private val permissionRequest = 7001
+    private val notificationPermissionRequest = 7002
     private val appUrl = "https://samruddhigas.github.io/locate/deliveryapp/"
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -56,6 +60,45 @@ class MainActivity : Activity() {
     }
 
     inner class NativeLocationBridge {
+        @JavascriptInterface
+        @JavascriptInterface
+        fun startShiftTracking() {
+            runOnUiThread {
+                val fine = ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                if (!fine) { requestFineLocationIfNeeded(); return@runOnUiThread }
+                if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                    ActivityCompat.requestPermissions(this@MainActivity, arrayOf(Manifest.permission.POST_NOTIFICATIONS), notificationPermissionRequest)
+                    return@runOnUiThread
+                }
+                val intent = Intent(this@MainActivity, ShiftLocationService::class.java)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent) else startService(intent)
+            }
+        }
+
+        @JavascriptInterface
+        fun stopShiftTracking() { runOnUiThread { stopService(Intent(this@MainActivity, ShiftLocationService::class.java)) } }
+
+        @JavascriptInterface
+        fun getTrackSamples(callbackId: String) {
+            runOnUiThread {
+                if (!callbackId.matches(Regex("[A-Za-z0-9_-]{1,100}"))) return@runOnUiThread
+                val raw = getSharedPreferences("samruddhi_shift_gps", MODE_PRIVATE).getString(ShiftLocationService.KEY_POINTS, "[]") ?: "[]"
+                val safe = org.json.JSONObject.quote(raw)
+                web.evaluateJavascript("window.__nativeTrackCallbacks&&window.__nativeTrackCallbacks['" + callbackId + "']&&window.__nativeTrackCallbacks['" + callbackId + "'](" + safe + ");", null)
+            }
+        }
+
+        @JavascriptInterface
+        fun ackTrackSamples(count: Int) {
+            runOnUiThread {
+                val prefs = getSharedPreferences("samruddhi_shift_gps", MODE_PRIVATE)
+                val points = try { JSONArray(prefs.getString(ShiftLocationService.KEY_POINTS, "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
+                val remaining = JSONArray()
+                for (i in count.coerceIn(0, points.length()) until points.length()) remaining.put(points.getJSONObject(i))
+                prefs.edit().putString(ShiftLocationService.KEY_POINTS, remaining.toString()).apply()
+            }
+        }
+
         @JavascriptInterface
         fun getCurrentLocation(callbackId: String) {
             runOnUiThread {
@@ -149,6 +192,12 @@ class MainActivity : Activity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == notificationPermissionRequest) {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
+                val intent = Intent(this, ShiftLocationService::class.java)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent) else startService(intent)
+            }
+        }
         if (requestCode == permissionRequest) {
             permissionInFlight = false
             val callback = pendingCallback
