@@ -1,6 +1,7 @@
 'use strict';
-const CACHE='samruddhi-delivery-v34-esri-street-osm-fallback';
+const CACHE='samruddhi-delivery-v35-in-app-force-update';
 const ASSETS=['./','./index.html','./app.css','./app.js','./manifest.json','./icon.svg'];
+self.addEventListener('message',event=>{if(event.data&&event.data.type==='SKIP_WAITING')self.skipWaiting();});
 self.addEventListener('install',event=>event.waitUntil((async()=>{const cache=await caches.open(CACHE);await cache.addAll(ASSETS);await self.skipWaiting()})()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{const keys=await caches.keys();await Promise.all(keys.filter(k=>k.startsWith('samruddhi-delivery-')&&k!==CACHE).map(k=>caches.delete(k)));await self.clients.claim()})()));
 self.addEventListener('fetch',event=>{
