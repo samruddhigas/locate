@@ -438,7 +438,7 @@ function startCapture(){
   const nativeGps=!!(window.AndroidLocation&&typeof window.AndroidLocation.getCurrentLocation==='function');
   if(!browserGps&&!nativeGps){showError('No location provider is available. Open this secure link in Chrome or the Samruddhi Android app.');return;}
   if(!_linkToken||!_consumerNo||!_apiKey){showError('Secure link verification is incomplete. Request a new link from the agency.');return;}
-  _capturing=true;_readings=[];_bestFix=null;_captureStartedAt=Date.now();
+  _capturing=true;_readings=[];_stableReadings=[];_bestFix=null;_captureStartedAt=Date.now();
   document.getElementById('shareBtn').disabled=true;
   document.getElementById('shareBtn').innerHTML='<span class="loading-spinner"></span><span>Finding your best GPS…<span class="btn-marathi">अचूक लोकेशन शोधत आहे…</span></span>';
   document.getElementById('successCard').style.display='none';document.getElementById('errorCard').style.display='none';
@@ -473,6 +473,7 @@ function onGPSReading(pos){
   const anchor=recent[recent.length-1];
   const cluster=recent.filter(r=>pointDistance(anchor.lat,anchor.lng,r.lat,r.lng)<=20&&anchor.ts-r.ts<=30000);
   if(cluster.length<3||cluster[cluster.length-1].ts-cluster[0].ts<8000)return;
+  _stableReadings=cluster.map(r=>({lat:r.lat,lng:r.lng,acc:r.acc,ts:r.ts}));
   const stableBest=cluster.reduce((a,b)=>b.acc<a.acc?b:a);
   const elapsed=Date.now()-_captureStartedAt;
   if((stableBest.acc<=7&&elapsed>=5000)||(stableBest.acc<=10&&elapsed>=8000)||(stableBest.acc<=30&&elapsed>=15000))showEntranceMap(stableBest);
@@ -548,7 +549,7 @@ function updateEntranceDistance(){
 }
 function retryConsumerGps(){
   if(_capturing)return;
-  _captureReady=false;_rawPosition=null;_entrancePosition=null;_bestFix=null;_readings=[];
+  _captureReady=false;_rawPosition=null;_entrancePosition=null;_bestFix=null;_readings=[];_stableReadings=[];
   document.getElementById('pinMapPanel').style.display='none';
   const share=document.getElementById('shareBtn');share.style.display='';share.disabled=false;
   startCapture();
@@ -560,7 +561,7 @@ async function submitLocation(){
   const btn=document.getElementById('confirmLocationBtn');
   btn.disabled=true;btn.innerHTML='<span class="loading-spinner"></span><span>Submitting…</span>';
   try{
-    const result=await lpgPublicPost({action:'gps_link_capture',link_token:_linkToken,raw_lat:best.lat,raw_lng:best.lng,pin_lat:_entrancePosition.lat,pin_lng:_entrancePosition.lng,acc:best.acc,readings:_readings.slice(-20)});
+    const result=await lpgPublicPost({action:'gps_link_capture',link_token:_linkToken,raw_lat:best.lat,raw_lng:best.lng,pin_lat:_entrancePosition.lat,pin_lng:_entrancePosition.lng,acc:best.acc,readings:_stableReadings.slice(-20)});
     document.querySelector('#successCard .status-title').textContent='Location Received — Verification Pending';
     document.getElementById('successDetail').textContent='Your location has been received and is awaiting agency verification. Thank you. · आपले लोकेशन मिळाले आहे. एजन्सीकडून पडताळणी केली जाईल.';
     if(result.history_saved===false)document.getElementById('successDetail').textContent+=' (Capture history could not be recorded; the location itself was saved.)';
