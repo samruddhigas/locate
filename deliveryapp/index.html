@@ -33,6 +33,11 @@
   <div id="pinPickerAccuracy" class="small"></div>
   <div class="pin-map-controls"><button id="pinPickerStreet" class="secondary" type="button">Road map</button><button id="pinPickerSatellite" class="secondary" type="button">Satellite</button></div>
   <div id="pinPickerMap" class="pin-map" aria-label="Map to select customer entrance"></div>
+  <div class="small" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:9px 0 6px">
+    <label>Manual latitude<input id="pinPickerManualLat" type="number" step="any" min="-90" max="90" inputmode="decimal" style="display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text)"></label>
+    <label>Manual longitude<input id="pinPickerManualLng" type="number" step="any" min="-180" max="180" inputmode="decimal" style="display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text)"></label>
+  </div>
+  <button id="pinPickerApplyManual" class="secondary" type="button" style="width:100%;margin-bottom:8px">Apply manual coordinates</button>
   <div id="pinPickerCoords" class="pin-map-coords"></div>
   <div class="pin-map-actions"><button id="pinPickerRetry" class="secondary" type="button">↻ Refresh GPS</button><button id="pinPickerCancel" class="secondary" type="button">Cancel</button><button id="pinPickerConfirm" class="primary" type="button">Confirm entrance pin</button></div>
 </div></dialog>
