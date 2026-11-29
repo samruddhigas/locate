@@ -90,6 +90,13 @@ class MainActivity : Activity() {
         }
 
         @JavascriptInterface
+        fun clearTrackSamples() {
+            runOnUiThread {
+                getSharedPreferences("samruddhi_shift_gps", MODE_PRIVATE).edit().putString(ShiftLocationService.KEY_POINTS, "[]").apply()
+            }
+        }
+
+        @JavascriptInterface
         fun ackTrackSamples(count: Int) {
             runOnUiThread {
                 val prefs = getSharedPreferences("samruddhi_shift_gps", MODE_PRIVATE)
