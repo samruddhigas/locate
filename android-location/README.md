@@ -26,7 +26,8 @@ This is the Android WebView shell for the canonical DeliveryApp. It keeps the au
 
 ## Build and release
 
-- Android version: 1.0.3 (versionCode 4).
+- Android version: 1.0.4 (versionCode 5).
+- Android namespace/application ID: `com.samruddhigas.delivery` (the previous `in.` package prefix was invalid Kotlin syntax and has been removed).
 - GitHub Actions workflow: `.github/workflows/build-native-delivery-android.yml`.
 - The workflow builds a debug APK and uploads it as an Actions artifact.
 - A successful cloud build is necessary but not sufficient: install and test on a physical Android phone before treating the feature as field-verified.
