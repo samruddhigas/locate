@@ -5422,7 +5422,7 @@ async function copyConsumerValue(cno,kind){
 function buildLocationSection(cno) {
   const g       = STATE.consumerGPS[cno];
   const pending  = STATE.gpsApprovals[cno];
-  const hasApproved = g && (g.status==='approved' || g.source==='approved') && g.source!=='office_manual';
+  const hasApproved = g && (g.status==='approved' || g.source==='approved');
   const hasPending  = !!pending;
 
   if (!g && !pending) return `
