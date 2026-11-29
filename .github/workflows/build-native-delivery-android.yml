@@ -4,6 +4,10 @@ on:
   push:
     paths:
       - "android-location/**"
+      - "deliveryapp/**"
+      - "dashboard/index.html"
+      - "index.html"
+      - "scripts/check_inline_js.py"
       - ".github/workflows/build-native-delivery-android.yml"
   workflow_dispatch:
 
@@ -21,6 +25,10 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+      - name: Validate web JavaScript
+        run: |
+          node --check deliveryapp/app.js
+          python scripts/check_inline_js.py index.html dashboard/index.html
       - name: Set up Gradle 8.9
         uses: gradle/actions/setup-gradle@v4
         with:
