@@ -8839,6 +8839,20 @@ async function buildRouteOptimizer() {
   const statusEl = document.getElementById('routeStatus');
   if (!STATE.pending.length) { statusEl.textContent = '⚠️ No pending deliveries loaded'; return; }
 
+  // Refresh cloud GPS before planning; otherwise newly captured pins may be absent
+  // from the office dashboard's in-memory state. Captures remain non-routeable
+  // until office approval or the independent three-visit verification rule.
+  let gpsSyncResult={autoApproved:0,queued:0,temporaryVerified:0};
+  try { gpsSyncResult=await DB.syncGPS(); }
+  catch(e) { console.warn('GPS refresh before route optimization failed:',e); }
+  const assignedConsumers=new Set(STATE.pending.map(p=>String(p.consumerNo||'').trim()).filter(Boolean));
+  const gpsAwaitingOfficeReview=Object.entries(STATE.gpsApprovals||{})
+    .filter(([cno])=>assignedConsumers.has(String(cno))).map(([cno])=>String(cno));
+  const routeReadyGpsCount=STATE.pending.filter(p=>{
+    const g=STATE.consumerGPS[p.consumerNo]||STATE.temporaryConsumerGPS?.[p.consumerNo];
+    return !!(g&&(g.status==='approved'||g.status==='temporary_approved'||g.source==='approved'||g.source==='staff_pin'||g.source==='temporary_auto_approved'));
+  }).length;
+
   let depot = null;
   // Prefer the shared Supabase default depot so all office devices use the same origin.
   try {
@@ -8939,6 +8953,17 @@ async function buildRouteOptimizer() {
   const roadRoutes=_routeData.filter(r=>r.routingMethod==='road_network_estimate').length;
   const straightRoutes=_routeData.length-roadRoutes;
   statusEl.textContent='✅ Routes prepared for '+_routeData.length+' delivery boys · '+totalGps+' measured/temporary GPS stops · '+totalManual+' office-manual pins · '+totalArea+' area estimates. Road-network optimized: '+roadRoutes+' · straight-line fallback: '+straightRoutes+'. Office allocation unchanged.';
+  if(gpsAwaitingOfficeReview.length){
+    const note=document.createElement('span');
+    note.textContent=' · '+gpsAwaitingOfficeReview.length+' captured customer pin(s) for assigned bookings are pending office approval and are excluded from exact GPS routing.';
+    note.style.color='var(--yellow)';
+    const review=document.createElement('button');
+    review.type='button';review.textContent='Review GPS approvals';review.className='btn';review.style.cssText='margin-left:8px;padding:4px 8px;font-size:10px;';
+    review.onclick=()=>showTab('approvals');
+    statusEl.append(note,review);
+  }else if(gpsSyncResult.error){
+    const note=document.createElement('span');note.textContent=' · Latest GPS refresh failed: '+gpsSyncResult.error;note.style.color='var(--yellow)';statusEl.append(note);
+  }
   renderRouteMap(depot);
   renderRouteSummaryCards();
   renderRouteTables();
