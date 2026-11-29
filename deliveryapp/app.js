@@ -445,5 +445,51 @@ async function captureGps(r,button,captureMode='delivery_initial_mapping',option
   return {saved:false,message:msg};
  }finally{button.disabled=false}
 }
-if('serviceWorker'in navigator&&location.protocol!=='file:'){navigator.serviceWorker.register('./sw.js').catch(()=>{})}
+
+// In-app web release updates: no APK download is required for hosted HTML/JS/CSS releases.
+// Native Android binary changes still require an Android package update.
+async function setupInAppUpdates(){
+ if(!('serviceWorker' in navigator)||location.protocol==='file:')return;
+ const bar=$('appUpdateBar'),status=$('appUpdateStatus'),button=$('appForceUpdate');
+ if(!bar||!status||!button)return;
+ bar.hidden=false;
+ let registration=null,reloading=false;
+ const setStatus=(message,available=false)=>{
+  status.textContent=message;
+  button.textContent=available?'Update now':'Force update';
+  button.disabled=false;
+ };
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{
+  if(reloading)return;reloading=true;
+  status.textContent='Update installed. Refreshing app…';
+  setTimeout(()=>location.reload(),250);
+ });
+ try{
+  registration=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});
+  await navigator.serviceWorker.ready;
+  registration.addEventListener('updatefound',()=>{
+   const worker=registration.installing;if(!worker)return;
+   worker.addEventListener('statechange',()=>{
+    if(worker.state==='installed'&&navigator.serviceWorker.controller){
+     setStatus('New app version downloaded. Applying update…',true);
+     if(registration.waiting)registration.waiting.postMessage({type:'SKIP_WAITING'});
+    }
+   });
+  });
+  if(registration.waiting){setStatus('An app update is ready to install.',true);}
+  else setStatus('App update check is available.');
+  button.addEventListener('click',async()=>{
+   button.disabled=true;status.textContent='Checking and downloading the latest app version…';
+   try{
+    await registration.update();
+    if(registration.waiting){registration.waiting.postMessage({type:'SKIP_WAITING'});status.textContent='Installing update…';}
+    else if(registration.installing){status.textContent='Downloading update… app will refresh automatically.';}
+    else setStatus('You are already using the latest app version.');
+   }catch(error){setStatus('Update check failed. Check internet and tap Force update again.');}
+  });
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')registration.update().catch(()=>{});});
+ }catch(error){setStatus('In-app update service unavailable. Check internet and reopen the app.');}
+}
+
+setupInAppUpdates();
 restore();
