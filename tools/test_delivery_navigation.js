@@ -12,7 +12,7 @@ function extract(name){
 }
 assert(!/google\.com\/maps|openGoogleMapsNavigation|AndroidLocation\.openNavigation|window\.open\(/i.test(source),"External map-app handoff remains");
 assert(!/fun openNavigation\s*\(/.test(native),"Native external navigation bridge remains");
-assert(html.includes("tiles.openfreemap.org/styles/liberty"),"OpenFreeMap vector style missing");
+assert(source.includes("tiles.openfreemap.org/styles/liberty"),"OpenFreeMap vector style missing");
 assert(html.includes("maplibre-gl.js")&&html.includes("leaflet-maplibre-gl.js"),"MapLibre/Leaflet adapter missing");
 assert(html.includes('id="routeNavInstruction"')&&html.includes('id="routeNavNext"')&&html.includes('id="routeNavFollow"'),"In-app navigation controls missing");
 assert(source.includes("watchPosition(onNavPosition")&&source.includes("requestNativeGps(onNavPosition"),"Navigation must use browser and native live GPS");
