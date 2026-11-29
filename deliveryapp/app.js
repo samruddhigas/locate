@@ -311,10 +311,13 @@ function chooseGpsPin(r,best){
   dlg.addEventListener('cancel',onCancel,{once:true});
   try{
    dlg.showModal();
-   map=L.map(mapEl,{zoomControl:true,scrollWheelZoom:false,zoomSnap:0.5}).setView([best.lat,best.lng],18);
-   street=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:22,maxNativeZoom:19,keepBuffer:3,updateWhenIdle:true,attribution:'© OpenStreetMap contributors'});
-   satellite=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:22,maxNativeZoom:17,keepBuffer:3,updateWhenIdle:true,attribution:'Tiles © Esri'});
-   street.on('tileerror',()=>{$('pinPickerCoords').textContent='Road map tiles are not loading. Check internet access; GPS and manual pin remain available.';});
+   map=L.map(mapEl,{zoomControl:true,scrollWheelZoom:false,zoomSnap:0.5,zoomDelta:1,maxZoom:22}).setView([best.lat,best.lng],18);
+   street=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:22,maxNativeZoom:19,keepBuffer:4,updateWhenIdle:true,attribution:'Tiles © Esri'});
+   const osmFallback=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:22,maxNativeZoom:19,keepBuffer:3,updateWhenIdle:true,attribution:'© OpenStreetMap contributors'});
+   let streetFailed=false;
+   street.on('tileerror',()=>{if(!streetFailed){streetFailed=true;map.removeLayer(street);osmFallback.addTo(map);} $('pinPickerCoords').textContent='Using OpenStreetMap fallback for road details.';});
+   street.on('load',()=>{streetFailed=false;});
+   satellite=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:22,maxNativeZoom:17,keepBuffer:4,updateWhenIdle:true,attribution:'Tiles © Esri'});
    satellite.on('tileerror',()=>{$('pinPickerCoords').textContent='Satellite imagery is unavailable at this zoom or network. Switch to Road map or zoom out.';});
    street.addTo(map);marker=L.marker([best.lat,best.lng],{draggable:true}).addTo(map);
    const update=()=>{
@@ -325,8 +328,8 @@ function chooseGpsPin(r,best){
     $('pinPickerCoords').classList.toggle('pin-too-far',offset>500||!accuracyOk);$('pinPickerConfirm').disabled=offset>500||!accuracyOk;
    };
    marker.on('dragend',update);map.on('click',e=>{marker.setLatLng(e.latlng);update();});
-   $('pinPickerStreet').onclick=()=>{if(layer!=='street'){map.removeLayer(satellite);street.addTo(map);layer='street';}};
-   $('pinPickerSatellite').onclick=()=>{if(layer!=='satellite'){map.removeLayer(street);satellite.addTo(map);layer='satellite';}};
+   $('pinPickerStreet').onclick=()=>{if(layer!=='street'){map.removeLayer(satellite);(streetFailed?osmFallback:street).addTo(map);layer='street';map.invalidateSize(true);}};
+   $('pinPickerSatellite').onclick=()=>{if(layer!=='satellite'){map.removeLayer(street);map.removeLayer(osmFallback);satellite.addTo(map);layer='satellite';map.invalidateSize(true);}};
    $('pinPickerClose').onclick=()=>finish(null);$('pinPickerCancel').onclick=()=>finish(null);
    $('pinPickerRetry').onclick=()=>finish({retry:true});
    $('pinPickerApplyManual').onclick=()=>{
