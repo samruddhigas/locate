@@ -7748,11 +7748,11 @@ async function savePinLocation() {
   const manualPinAccuracy=10000;
   const gpsRecord = {
     lat: pos.lat, lng: pos.lng, acc: manualPinAccuracy,
-    capturedAt: now, status: 'approved', source: 'staff_pin', locationMethod:'office_manual_pin'
+    capturedAt: now, status: 'unverified', source: 'office_manual', locationMethod:'office_manual_pin'
   };
 
   if (!DB._client || !DB._online) { showToastMain('⚠️ Connect to the LPG API before saving a location.'); return; }
-  try { await gpsApi('save', { consumer_no:_pinCno, lat:pos.lat, lng:pos.lng, acc:manualPinAccuracy, source:'staff_pin', capture_mode:'office_manual_pin' }); }
+  try { await gpsApi('manual_save', { consumer_no:_pinCno, lat:pos.lat, lng:pos.lng, acc:manualPinAccuracy, source:'office_manual', capture_mode:'office_manual_pin' }); }
   catch(e) { showToastMain('❌ GPS save failed: '+e.message); return; }
   STATE.consumerGPS[_pinCno] = gpsRecord;
   try { localStorage.setItem('lpg_gps', JSON.stringify(STATE.consumerGPS)); } catch(e){}
@@ -8896,13 +8896,13 @@ async function buildRouteOptimizer() {
     const gpsIsApproved = gps && (isTemporary || gps.status === 'approved' || gps.source === 'approved' || gps.source === 'staff_pin') &&
       Number.isFinite(Number(gps.lat)) && Number(gps.lat) >= -90 && Number(gps.lat) <= 90 &&
       Number.isFinite(Number(gps.lng)) && Number(gps.lng) >= -180 && Number(gps.lng) <= 180;
-    if (gpsIsApproved) {
+    if (gps && gps.status!=='rejected' && Number.isFinite(Number(gps.lat)) && Number.isFinite(Number(gps.lng)) && Number(gps.lat)>=-90 && Number(gps.lat)<=90 && Number(gps.lng)>=-180 && Number(gps.lng)<=180) {
       byDM.get(dm).push({
         area:p.area || 'GPS customer stop',
         consumers:[p],
         lat:Number(gps.lat), lng:Number(gps.lng),
         coords:{lat:Number(gps.lat),lng:Number(gps.lng)},
-        stopType:isTemporary ? 'temporary_consumer_gps' : (gps.source==='staff_pin'?'office_manual_pin':'approved_consumer_gps')
+        stopType:isTemporary ? 'temporary_consumer_gps' : ((gps.source==='staff_pin'||gps.source==='office_manual')?'office_manual_pin':(gps.status==='approved'?'approved_consumer_gps':'unverified_consumer_gps')), locationVerified:isTemporary || (gps.status==='approved'&&gps.source!=='office_manual')
       });
       if(gps.source==='staff_pin')manualPinCount++;else gpsStopCount++;
       return;
@@ -8949,7 +8949,7 @@ async function buildRouteOptimizer() {
       dm,optimized,dist:Number.isFinite(dist)?dist.toFixed(1):'0.0',driveMinutes,
       routingMethod,roadGeometry,totalOrders,totalQty,
       noCoords:areaStops.filter(stop=>!stop.coords).map(stop=>stop.area),
-      gpsStops:gpsStops.filter(stop=>stop.stopType==='approved_consumer_gps'||stop.stopType==='temporary_consumer_gps').length,
+      gpsStops:gpsStops.filter(stop=>stop.stopType==='approved_consumer_gps'||stop.stopType==='temporary_consumer_gps'||stop.stopType==='unverified_consumer_gps').length,
       manualPinStops:gpsStops.filter(stop=>stop.stopType==='office_manual_pin').length,
       areaEstimateStops:areaStops.filter(stop=>!!stop.coords).length
     });
@@ -8964,7 +8964,7 @@ async function buildRouteOptimizer() {
   statusEl.textContent='✅ Routes prepared for '+_routeData.length+' delivery boys · '+totalGps+' measured/temporary GPS stops · '+totalManual+' office-manual pins · '+totalArea+' area estimates. Road-network optimized: '+roadRoutes+' · straight-line fallback: '+straightRoutes+'. Office allocation unchanged.';
   if(gpsAwaitingOfficeReview.length){
     const note=document.createElement('span');
-    note.textContent=' · '+gpsAwaitingOfficeReview.length+' captured customer pin(s) for assigned bookings are pending office approval and are excluded from exact GPS routing.';
+    note.textContent=' · '+gpsAwaitingOfficeReview.length+' captured customer pin(s) for assigned bookings are unverified and included for planning only; verification remains pending.';
     note.style.color='var(--yellow)';
     const review=document.createElement('button');
     review.type='button';review.textContent='Review GPS approvals';review.className='btn';review.style.cssText='margin-left:8px;padding:4px 8px;font-size:10px;';
@@ -9060,14 +9060,14 @@ async function publishSelectedRoute() {
   if(!dm){statusEl.textContent='⚠️ Select one delivery boy before publishing.';return;}
   const route=_routeData.find(r=>r.dm===dm);
   if(!route){statusEl.textContent='⚠️ Optimize routes first.';return;}
-  const stops=route.optimized.filter(stop=>stop.stopType==='approved_consumer_gps'||stop.stopType==='temporary_consumer_gps'||stop.stopType==='office_manual_pin').map((stop,index)=>{
+  const stops=route.optimized.filter(stop=>stop.stopType==='approved_consumer_gps'||stop.stopType==='temporary_consumer_gps'||stop.stopType==='office_manual_pin'||stop.stopType==='unverified_consumer_gps').map((stop,index)=>{
     const c=stop.consumers[0]||{};
     return {booking_key:String(c.orderNo||c.id||''),consumer_no:String(c.consumerNo||''),stop_order:index+1};
   }).filter(x=>x.booking_key&&x.consumer_no);
-  if(!stops.length){statusEl.textContent='⚠️ No office-approved entrance pins are available for this delivery boy. Area estimates cannot be published as exact customer stops.';return;}
+  if(!stops.length){statusEl.textContent='⚠️ No located customer pins are available for this delivery boy. Area estimates cannot be published as exact customer stops.';return;}
   if(!AUTH?.token||!['admin','staff'].includes(AUTH.role)){statusEl.textContent='⚠️ Office admin/staff login is required to publish routes.';return;}
   const now=new Date(),routeDate=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
-  if(!confirm('Publish '+stops.length+' office-approved entrance pins (including any manually placed office pins) for '+dm+' on '+routeDate+'? Area estimates are excluded. This replaces the previous route for this delivery boy and date.'))return;
+  if(!confirm('Publish '+stops.length+' located customer pins (unverified pins will remain visibly labelled) for '+dm+' on '+routeDate+'? Area estimates are excluded. This replaces the previous route for this delivery boy and date.'))return;
   statusEl.textContent='⏳ Publishing office-controlled stop order… distance and travel time are estimates; use map navigation for live traffic.';
   try{
     const result=await newProjectApiPost({action:'route_manage',op:'publish',route_date:routeDate,delivery_man:dm,stops},AUTH.token);
