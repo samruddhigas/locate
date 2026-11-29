@@ -410,11 +410,11 @@ If the Library copy is unavailable, search for the exact filename. Do not infer 
 - **Canonical repository:** samruddhigas/locate, branch main. Latest handover update: 29 November 2026 continuous shift GPS changes (see Section 26). Source commits are listed in Sections 25–26.
 - **Private mirror:** samruddhigas/SAMRUDDHI-DELIVERY-APP. Mirror synchronization was not independently checked during this audit; do not claim it is current without checking its latest workflow.
 - **Production Supabase:** only uggqsvgxjhvdfkddqzyh, ACTIVE_HEALTHY.
-- **Edge Functions:** lpg-api v56 ACTIVE; deliveryapp v3 ACTIVE. Version 56 was deployed after the initial read-only audit to add authenticated shift GPS batch ingestion.
-- **Dashboard:** build label v39; references production lpg-api v56.
-- **Standalone DeliveryApp:** service-worker cache samruddhi-delivery-v23. DeliveryApp uses recent stationary native GPS samples when available, and every delivery capture retains the movable entrance-pin map. The server-side <=30 m GPS evidence ceiling remains.
-- **Native Android DeliveryApp wrapper:** version 1.0.2 / versionCode 3; adds a native foreground shift-location service, local offline sample queue, recent stop-sample buffer and WebView bridge. Cloud build and physical installation remain unconfirmed. GitHub Actions build and physical installation remain unconfirmed.
-- **Customer location page:** root index.html; requires a recent stable stationary GPS cluster before showing the movable entrance map; the raw GPS fix and final entrance pin remain separate. Uses browser geolocation in a customer browser/WebView; the native DeliveryApp wrapper does not load this customer page.
+- **Edge Functions:** lpg-api v58 ACTIVE; deliveryapp v3 ACTIVE. lpg-api v57 added server-side stable-cluster checks; v58 extends that same rule to every delivery-role GPS capture mode.
+- **Dashboard:** build label v41; references production lpg-api v58.
+- **Standalone DeliveryApp:** service-worker cache samruddhi-delivery-v25. Every delivery GPS capture mode now waits for a stable stop cluster and always opens the draggable entrance-pin map; the raw GPS evidence and selected pin remain separate.
+- **Native Android DeliveryApp wrapper:** version 1.0.3 / versionCode 4; native foreground shift tracking, offline sample queue, recent stop buffer and WebView bridge. Cloud build and physical installation remain unconfirmed.
+- **Customer location page:** root index.html; requires at least three recent GPS readings spanning at least eight seconds within 20 m of the latest reading before showing the draggable entrance map. The server enforces the same cluster requirement. Raw GPS and selected entrance pin remain separate.
 - **WhatsApp GPS campaign:** secure create_links backend action and wa.me link generation are present in source. Production lpg_gps_links count is 0; no live customer link submission has been verified.
 - **Location bank:** lpg_gps 0; lpg_gps_history 0; lpg_gps_temporary 0; lpg_delivery_location_observations 0; lpg_delivery_location_exceptions 0. Four existing delivery completions have gps_status=not_captured.
 - **GPS safeguards:** backend continues to enforce fresh, positive reported accuracy <=30 m for saved GPS evidence; approved consumer pins are protected; route planning uses approved or eligible temporary pins only. No 7 m guarantee is made.
@@ -1187,3 +1187,48 @@ No production customer master, delivered-cylinder, pending-booking, or completio
 - Updated dashboard build label to v39 / API v56 and DeliveryApp service-worker cache to v23.
 - Latest relevant commits: logout sync ordering `f61249d07dcd0013f29c1500e447357a2ce2fa13`; consumer latest stationary cluster `0d79f2b6accf0015ae45ac1b73d2100ac3e62624`; AndroidX Core dependency `7547da3cf3c165229d0cd299ffeb3f651b44b264`; DeliveryApp cache v23 `619fbef8e6052925e3a9f3dd822406904cf478b2`; dashboard v39/API v56 `b33bd373e4427954fb2e78f9d2ae8dee08174dc6`.
 - Live GitHub Pages could not be retrieved by the external page checker in this review. GitHub source is updated on main; hosted publication/rendering remains unconfirmed. The Android build workflow has no visible status result in the commit status API. Do not claim a successful APK build until a workflow run reports success.
+
+## 27. 29 November 2026 — common stable GPS capture, entrance-pin enforcement and final system audit
+
+### User's required operating rule
+- The movable pin at the actual customer entrance is mandatory for both delivery GPS capture and customer LocationCapture. GPS coordinates and the user-adjusted entrance pin are stored separately. Moving the pin does not change or falsify the device-reported GPS accuracy.
+- Continuous location samples are collected only during an authenticated delivery shift. Moving samples are telemetry, never customer pins, proof of delivery or automatic route stops. A stopped cluster must be associated with the active booking by the delivery action; a roadside stop alone is not a customer location.
+- Customer capture remains one-time foreground capture; customers are not continuously tracked.
+
+### Defects found and corrected
+- **DeliveryApp login/session defect:** `getTrackSessionId()` referenced `trackOwnerKey` without declaring it. This could throw after successful API login and show a misleading sign-in failure. Added the missing owner key and made the session UUID owner-specific.
+- **Browser fallback gap:** continuous tracking previously depended on the native bridge. Added a bounded browser geolocation queue for browser-only use, with owner and shift-session tags, local offline persistence and independent authenticated sync. Native and browser queues are synchronized separately; one does not block the other. Browser tracking remains foreground-only and cannot guarantee background collection when the browser is suspended.
+- **Delivery stop consistency:** every delivery capture mode (`delivery_after_mark_delivered`, initial mapping and manual GPS lookup) now waits up to 45 seconds for at least three recent low-speed readings spanning at least eight seconds and clustering within 20 m of the latest sample. If a stable cluster is unavailable, the capture fails safely; Mark Done is not allowed to proceed without the required GPS evidence.
+- **Customer capture consistency:** consumer LocationCapture now selects and submits only the confirmed stable cluster (at least three readings, at least eight seconds, within 20 m of the latest sample). The weak single-fix timeout fallback was removed. The draggable entrance pin remains mandatory.
+- **Server-side enforcement:** lpg-api validates the same cluster independently for consumer WhatsApp capture and all delivery-role GPS capture modes: at least three valid readings, an eight-second span and no more than 20 m cluster spread. The existing reported-accuracy ceiling remains <=30 m and entrance-pin offset remains <=500 m. A client cannot bypass this rule by submitting a single point.
+- **Logout protection:** browser and native GPS buffers and pending delivery queues must sync before logout. The sync timer remains active until queues are drained; failed sync leaves the employee signed in. Browser fallback samples are tagged to the correct employee/session to prevent cross-account attribution.
+- **Release metadata:** dashboard build v41 / API v58; DeliveryApp cache v25; Android app 1.0.3 / versionCode 4. Android README updated.
+
+### Production Supabase audit — only project uggqsvgxjhvdfkddqzyh
+- Project is ACTIVE_HEALTHY. lpg-api v58 ACTIVE; deliveryapp v3 ACTIVE. The function retains custom session-token authentication (`verify_jwt=false` is the existing configuration; public actions validate their own secure tokens and delivery actions validate the custom session).
+- The shift telemetry migration was already applied (migration version `20261129093548`); no new table/schema change was needed in this iteration. The existing table is RLS-enabled, with direct SELECT denied to both anon and authenticated roles and service_role access retained. No browser client accesses the table directly.
+- Current read-only counts: lpg_masters 10,988; lpg_gps 0; lpg_gps_history 0; lpg_gps_links 0; lpg_gps_temporary 0; lpg_delivery_track_points 0; lpg_delivery_completions 4; lpg_delivery_location_observations 0; lpg_delivery_location_exceptions 0. The four completion rows are the pre-existing records; no customer, booking, cylinder, completion, approved-pin or route data was modified in this release.
+- Security advisor reports 21 informational RLS-enabled/no-policy findings. The inspected sensitive location/telemetry tables have RLS enabled, anon SELECT=false, authenticated SELECT=false and service_role SELECT=true. This server-mediated access design is intentional; do not add direct client policies to make the warnings disappear.
+- Performance advisor reports unused-index informational findings; no indexes were dropped. Health advisor returned no findings.
+
+### GitHub main changes and validation
+- DeliveryApp tracking/session/browser fallback and queue synchronization: latest relevant commits `d824871d609748e8751b5088c39603e51fb157fd`, `6ae219aa22a7fb5abf001e1f1a9ee4ab8d129d99`, `5b7e12a6c763698f6e8a4914a7ff0c91bd9cdf59`.
+- Consumer stable cluster and submission: `2ab470cf7026f0ceab9c87e6bac05b2584f873d9`; DeliveryApp service-worker cache v25: `0d46aa4e856e07cae9a01a05af5a4484fac9cde8`; dashboard build v41: `2a0518bba623d55a7ef263d92c0bdd3d99d8be48`; Android README update: `458b37ca2a7c6e6d3d8bb1dbf55a7caab1694cb0`.
+- JavaScript syntax validation passed by compiling the current DeliveryApp app.js, service worker, consumer inline script and both dashboard inline scripts. Current Android Gradle configuration re-fetched: versionCode 4 / versionName 1.0.3 / AndroidX Core KTX 1.15.0 / Play Services Location 21.3.0.
+- lpg-api v58 was re-fetched after deployment; source contains both the consumer and delivery stable-cluster validations. Supabase read-only count and RLS privilege checks passed.
+- GitHub combined commit status returned no status entries; no successful Android APK build result was available through the connected status endpoint. Kotlin compilation/APK artifact therefore remains unconfirmed.
+- The three GitHub Pages URLs could not be retrieved by the external page checker in this review. Source files are committed to main, but live Pages publication/rendering is not independently confirmed.
+
+### Completed / not yet verified / pending
+- **Completed and verified remotely:** source commits present on canonical main; JavaScript syntax checks pass; lpg-api v58 ACTIVE; existing shift telemetry table and migration present; RLS and table privileges verified; production counts unchanged; all delivery/customer capture paths retain movable entrance-pin confirmation; server-side stable-cluster checks deployed.
+- **Implemented but not yet verified on hardware:** native foreground tracking, browser-only fallback queue, stop detection, map drag/tap behavior, offline queue recovery, and logout cleanup. No actual handset test has been performed in this review.
+- **Pending acceptance gates:** successful GitHub Actions Android build and APK artifact; installation on an Android phone; test with screen off and battery saver; verify precise-location permission behavior; test stop detection at actual customer gates; drag the pin to the entrance; complete one real delivery and one WhatsApp/customer capture; verify actual rows in lpg_delivery_track_points, lpg_gps, lpg_gps_history and delivery completion/location-check tables. Live Pages publication and private mirror synchronization also remain unconfirmed.
+- **Known limits:** no software can guarantee <=7 m; device, sky view, building obstruction and OS settings determine actual accuracy. The strict <=30 m server rule remains. A 20 m stationary cluster does not prove the entrance by itself; human pin confirmation is the final entrance selection. Browser-only tracking cannot guarantee background continuity.
+
+### Current release links
+- Office Dashboard: https://samruddhigas.github.io/locate/dashboard/
+- DeliveryApp: https://samruddhigas.github.io/locate/deliveryapp/
+- Customer LocationCapture: https://samruddhigas.github.io/locate/
+- Android build workflow: https://github.com/samruddhigas/locate/actions/workflows/build-native-delivery-android.yml
+
+**Conversation sequence:** this is Project Status Review 8. Next is Project Status Review 9.
