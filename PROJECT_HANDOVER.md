@@ -1281,3 +1281,22 @@ No production customer master, delivered-cylinder, pending-booking, or completio
 - Added diagnostic collection to `deliveryapp/app.js` in commit `a915dcc2c573df5339ab5d133b82678da17958aa`: records whether browser/native providers are present, browser geolocation permission state, callback count, best reported accuracy, eligible readings, accuracy/speed rejections, and last provider error. Failure now reports these details instead of the same generic message. This is diagnostic instrumentation, not proof that GPS now works.
 - Service worker cache namespace bumped to `samruddhi-delivery-v27` in commit `d454014a8addca95e320e786ee58e1d8199259e8`.
 - Pending: confirm hosted Pages serves this revision; obtain the next diagnostic result; then fix the specific provider/permission/callback cause. No GPS accuracy ceiling or server-side cluster validation was weakened. No production delivery or customer records were changed.
+
+
+## Project Status Review 10 — unified entrance-pin capture release (29 November 2026)
+
+### Implemented in source and deployed
+- Unified the evidence rule across consumer LocationCapture, standalone DeliveryApp, and the Dashboard-embedded DeliveryApp: a single fresh fix with reported accuracy <=7 m may open the entrance-pin map immediately; fixes above 7 m retain the existing minimum of 3 readings over at least 8 seconds, within a 20 m cluster, each no worse than 30 m.
+- The movable entrance pin remains mandatory in every path. The person at the property must drag/tap the pin onto the actual main entrance. The raw GPS coordinate and selected entrance pin remain separate; this change does not auto-approve pins or change office approval rules.
+- Server-side `gps_link_capture` and `gps_capture` enforce the same <=7 m single-fix exception; the existing 30 m ceiling and stationary-cluster rules remain for all other captures.
+- Delivery assignment checks, booking-specific GPS-history proof, office-approved pin protection, temporary-location verification, deviation exceptions, and office-controlled allocation/route publishing are unchanged.
+- DeliveryApp service-worker cache bumped to v28.
+
+### Release verification
+- Source-level patch assertions passed before writes; exact insertion points matched once in each target file.
+- GitHub source updates and Supabase deployment results are recorded below after the release.
+- A real Android handset GPS capture and successful production observation cannot be simulated by repository/database tools. Do not label field GPS accuracy or real device operation as verified until an actual handset produces a saved observation.
+
+### Production database baseline before release
+- Consumer master rows: 10,988; delivered rows: 8,284; pending rows: 254; GPS registry rows: 0; GPS history rows: 0; active user accounts: 7.
+- No customer, delivery, pending, account, or GPS records were modified by this release.
