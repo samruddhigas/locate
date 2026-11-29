@@ -1507,8 +1507,8 @@ Project: `uggqsvgxjhvdfkddqzyh` (`Samruddhi-LPG-Production`), active healthy.
 
 ### 31.6 Verification still required
 
-- Run canonical GitHub validation and standalone mirror validation after these commits.
-- Confirm GitHub Pages deployment succeeds for the final canonical commit.
+- Canonical GitHub validation passed for `ada29943` (run `46267566451`); standalone DeliveryApp mirror validation passed for `5d968649` (run `46267589745`).
+- GitHub Pages deployment succeeded for canonical commit `ada29943` (run `46267566385`).
 - Physical Android verification remains required: open installed DeliveryApp, tap Force update, verify it checks/installs the current hosted release and reloads without leaving the app.
 - Office verification remains required: open GPS approvals, review/approve the three exact entrance pins, then run Optimize Routes and verify that the approved three are counted as GPS stops. Publish only after the correct delivery boy and shared default depot are selected.
 - Never mark these three pins approved automatically based only on this read-only audit.
