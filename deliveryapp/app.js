@@ -143,7 +143,7 @@ async function getStableStopFix(){
  const cluster=usable.filter(p=>distance(anchor,p)<=20&&anchor.ts-p.ts<=30000);
  if(cluster.length<3||cluster[cluster.length-1].ts-cluster[0].ts<8000)return null;
  const best=cluster.reduce((a,b)=>b.acc<a.acc?b:a);
- return {lat:best.lat,lng:best.lng,acc:best.acc,ts:best.ts,source:'stationary_shift_cluster',sampleCount:cluster.length};
+ return {lat:best.lat,lng:best.lng,acc:best.acc,ts:best.ts,source:'stationary_shift_cluster',sampleCount:cluster.length,samples:cluster.map(p=>({lat:p.lat,lng:p.lng,acc:p.acc,ts:p.ts}))};
 }
 async function waitForStableStopFix(timeoutMs=45000){
  const deadline=Date.now()+timeoutMs;
@@ -344,7 +344,7 @@ async function captureGps(r,button,captureMode='delivery_initial_mapping',option
   pin=selected;
   const payload={booking_key:String(r.booking||''),consumer_no:r.consumer,raw_lat:best.lat,raw_lng:best.lng,pin_lat:pin.lat,pin_lng:pin.lng,lat:pin.lat,lng:pin.lng,acc:accuracy,
    // Keep the device GPS fix separate from the entrance pin selected on the map.
-   readings:[{lat:best.lat,lng:best.lng,acc:accuracy,ts:best.ts}],capture_mode:captureMode};
+   readings:(best.samples||[{lat:best.lat,lng:best.lng,acc:accuracy,ts:best.ts}]),capture_mode:captureMode};
   try{
    const result=await api({action:'gps_capture',...payload});
    if(!r.manualGpsLookup)state.gpsCaptured.add(completionKey(r,state.rows.indexOf(r)));
