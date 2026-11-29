@@ -326,6 +326,15 @@
       <button type="button" class="secondary-map-btn" onclick="setConsumerMapLayer('satellite')">Satellite</button>
     </div>
     <div id="consumerPinMap" style="height:290px;border-radius:12px;border:1px solid var(--border);overflow:hidden;background:#eee"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 6px">
+      <label style="font-size:11px;color:var(--text2)">Manual latitude
+        <input id="manualEntranceLat" type="number" step="any" min="-90" max="90" inputmode="decimal" placeholder="Latitude" style="display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:9px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text)">
+      </label>
+      <label style="font-size:11px;color:var(--text2)">Manual longitude
+        <input id="manualEntranceLng" type="number" step="any" min="-180" max="180" inputmode="decimal" placeholder="Longitude" style="display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:9px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text)">
+      </label>
+    </div>
+    <button type="button" class="secondary-map-btn" style="width:100%;margin:0 0 8px" onclick="applyManualEntrancePin()">Apply manual coordinates</button>
     <div id="pinDistance" style="font-size:12px;text-align:center;margin:9px 0 12px;color:var(--text2)">Checking entrance pin…</div>
     <button type="button" class="secondary-map-btn" style="width:100%;margin-bottom:8px" onclick="retryConsumerGps()">↻ Refresh GPS reading
       <span class="btn-marathi">पुन्हा GPS शोधा</span>
