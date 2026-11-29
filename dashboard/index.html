@@ -6493,7 +6493,7 @@ function showDeliveryGpsPin(d,best){
   document.getElementById('deliveryGpsPinConsumer').textContent=(d.consumerName||'Customer')+' · '+d.consumerNo;
   document.getElementById('deliveryGpsPinAccuracy').textContent='±'+best.acc.toFixed(1)+' m';
   document.getElementById('deliveryGpsPinOverlay').classList.add('open');
-  if(!_deliveryGpsMap){_deliveryGpsMap=L.map('deliveryGpsPinMap',{zoomControl:true}).setView([best.lat,best.lng],20);_deliveryGpsStreet=L.tileLayer('https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',{maxZoom:22,attribution:'© OpenStreetMap contributors © CARTO'});_deliveryGpsSatellite=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:20,attribution:'Tiles © Esri'});_deliveryGpsStreet.addTo(_deliveryGpsMap);_deliveryGpsLayer='street';}else _deliveryGpsMap.setView([best.lat,best.lng],20);
+  if(!_deliveryGpsMap){_deliveryGpsMap=L.map('deliveryGpsPinMap',{zoomControl:true}).setView([best.lat,best.lng],20);_deliveryGpsStreet=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:22,attribution:'© OpenStreetMap contributors'});_deliveryGpsSatellite=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:20,attribution:'Tiles © Esri'});_deliveryGpsStreet.addTo(_deliveryGpsMap);_deliveryGpsLayer='street';}else _deliveryGpsMap.setView([best.lat,best.lng],20);
   if(_deliveryGpsMarker)_deliveryGpsMarker.remove();_deliveryGpsMarker=L.marker([best.lat,best.lng],{draggable:true}).addTo(_deliveryGpsMap);
   const updatePin=()=>{const p=_deliveryGpsMarker.getLatLng(),offset=deliveryGpsDistance(best.lat,best.lng,p.lat,p.lng),accuracyOk=Number.isFinite(best.acc)&&best.acc>0&&best.acc<=30;document.getElementById('deliveryGpsPinCoords').textContent='Entrance pin offset: '+Math.round(offset)+' m from GPS'+(offset>500?' · Move within 500 m':'')+(!accuracyOk?' · GPS accuracy must be 30 m or better before saving':'');document.getElementById('deliveryGpsPinSave').disabled=offset>500||!accuracyOk;};
   _deliveryGpsMarker.on('dragend',updatePin);_deliveryGpsMap.off('click');_deliveryGpsMap.on('click',e=>{_deliveryGpsMarker.setLatLng(e.latlng);updatePin();});
@@ -7662,7 +7662,7 @@ function openPinMap(cno) {
   // Init map once
   if (!_adminMap) {
     _adminMap = L.map('adminPinMap', { zoomControl:true, attributionControl:false });
-    _adminStreetLayer=L.tileLayer('https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',{maxZoom:22,attribution:'© OpenStreetMap contributors © CARTO'});
+    _adminStreetLayer=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:22,attribution:'© OpenStreetMap contributors'});
     _adminSatelliteLayer=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:20,attribution:'Tiles © Esri'});
     (_adminPinLayer==='satellite'?_adminSatelliteLayer:_adminStreetLayer).addTo(_adminMap);
   }
@@ -8595,7 +8595,7 @@ function openDepotPinDrop() {
   setTimeout(() => {
     if (!_depotPinMap) {
       _depotPinMap = L.map('depotPinMapEl').setView(center, 16);
-      _depotStreetLayer=L.tileLayer('https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',{attribution:'Tiles © Esri',maxZoom:19});
+      _depotStreetLayer=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'Tiles © Esri',maxZoom:19});
       _depotSatelliteLayer=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{attribution:'Imagery © Esri',maxZoom:19});
       (_depotBaseLayer==='satellite'?_depotSatelliteLayer:_depotStreetLayer).addTo(_depotPinMap);
     } else {
@@ -8935,7 +8935,7 @@ function renderRouteMap(depot) {
   if (!mapEl) return;
   if (!window.L) { mapEl.textContent = 'Map library unavailable. Area summary and route tables remain available below.'; return; }
   _routeMap = L.map('routeMap').setView([depot.lat, depot.lng], 13);
-  L.tileLayer('https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png', {
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     attribution: '© OpenStreetMap contributors', maxZoom: 18
   }).addTo(_routeMap);
 
@@ -9390,7 +9390,7 @@ function renderApprovalMap() {
   setTimeout(() => {
     if (!_apprvMap) {
       _apprvMap = L.map('apprvMap').setView([20.9371, 78.5988], 13);
-      L.tileLayer('https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png', { maxZoom:19, attribution:'OSM' }).addTo(_apprvMap);
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom:19, attribution:'OSM' }).addTo(_apprvMap);
     }
     _apprvMap.eachLayer(l => { if (l instanceof L.Marker) _apprvMap.removeLayer(l); });
 
@@ -9567,7 +9567,7 @@ function openApprovalDetail(cno, isApproved) {
     if (!_adMap) {
       _adMap = L.map('adMap').setView(center, 19);
       L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom:22, attribution:'ESRI' }).addTo(_adMap);
-      L.tileLayer('https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png', { opacity:0.3, maxZoom:22 }).addTo(_adMap);
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { opacity:0.3, maxZoom:22 }).addTo(_adMap);
     } else { _adMap.setView(center, 19); }
 
     if (_adMarker) _adMap.removeLayer(_adMarker);
