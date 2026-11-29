@@ -42,10 +42,29 @@ class ShiftLocationService : Service() {
             .build()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
         else startForeground(NOTIFICATION_ID, notification)
-        beginUpdates()
     }
 
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        val owner = intent?.getStringExtra("delivery_man")
+        val session = intent?.getStringExtra("track_session_id")
+        synchronized(QUEUE_LOCK) {
+            val oldOwner = prefs.getString(KEY_OWNER, null)
+            val oldSession = prefs.getString(KEY_SESSION, null)
+            if (owner != null && session != null) {
+                if (oldOwner != owner || oldSession != session) {
+                    prefs.edit().putString(KEY_POINTS, "[]").putString(KEY_RECENT, "[]").apply()
+                }
+                prefs.edit().putString(KEY_OWNER, owner).putString(KEY_SESSION, session).putBoolean(KEY_ACTIVE, true).apply()
+            } else if (oldOwner.isNullOrBlank() || oldSession.isNullOrBlank()) {
+                stopSelf()
+                return START_NOT_STICKY
+            } else {
+                prefs.edit().putBoolean(KEY_ACTIVE, true).apply()
+            }
+        }
+        if (callback == null) beginUpdates()
+        return START_STICKY
+    }
 
     @Suppress("MissingPermission")
     private fun beginUpdates() {
@@ -62,6 +81,7 @@ class ShiftLocationService : Service() {
 
     private fun savePoint(location: Location) {
         synchronized(QUEUE_LOCK) {
+        if (!prefs.getBoolean(KEY_ACTIVE, false)) return
         val now = System.currentTimeMillis()
         if (now - lastSavedAt < 5000L) return
         val lat=location.latitude; val lng=location.longitude; val accuracy=location.accuracy.toDouble()
@@ -85,8 +105,9 @@ class ShiftLocationService : Service() {
 
     override fun onDestroy() {
         callback?.let { fused.removeLocationUpdates(it) }; callback=null
+        synchronized(QUEUE_LOCK) { prefs.edit().putBoolean(KEY_ACTIVE, false).apply() }
         stopForeground(STOP_FOREGROUND_REMOVE); super.onDestroy()
     }
     override fun onBind(intent: Intent?): IBinder? = null
-    companion object { const val CHANNEL_ID="samruddhi_delivery_shift_location"; const val NOTIFICATION_ID=4107; const val KEY_POINTS="buffered_points"; const val KEY_RECENT="recent_points"; const val MAX_POINTS=5000; const val MAX_RECENT=60; val QUEUE_LOCK=Any() }
+    companion object { const val CHANNEL_ID="samruddhi_delivery_shift_location"; const val NOTIFICATION_ID=4107; const val KEY_POINTS="buffered_points"; const val KEY_RECENT="recent_points"; const val KEY_OWNER="delivery_owner"; const val KEY_SESSION="track_session"; const val KEY_ACTIVE="tracking_active"; const val MAX_POINTS=5000; const val MAX_RECENT=60; val QUEUE_LOCK=Any() }
 }
