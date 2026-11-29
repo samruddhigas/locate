@@ -252,7 +252,7 @@ function navigateToRouteStop(index){
  const rows=rowsForNavigation(),target=rows[index];
  if(!target)throw new Error('There are no more GPS stops in this published route.');
  setRouteProgress(index);
- renderRouteNavigation();
+ renderPublishedRouteMap();
  openGoogleMapsNavigation(target);
 }
 function renderRouteNavigation(){
@@ -275,10 +275,8 @@ function renderRouteNavigation(){
  next.textContent=index>=rows.length-1?'Last stop reached':'Reached — Next Stop →';
  next.onclick=()=>{
   if(index>=rows.length-1)return;
-  const nextIndex=setRouteProgress(index+1);
-  renderPublishedRouteMap();
-  $('routeNavStatus').textContent='Stop '+(index+1)+' acknowledged for navigation progress only. Delivery status was not changed.';
-  try{navigateToRouteStop(nextIndex);}catch(e){$('routeNavStatus').textContent=e.message||'Could not open next stop navigation.';}
+  const nextIndex=index+1;
+  try{navigateToRouteStop(nextIndex);$('routeNavStatus').textContent='Stop '+index+' acknowledged for navigation progress only. Delivery status was not changed.';}catch(e){$('routeNavStatus').textContent=e.message||'Could not open next stop navigation.';}
  };
  $('routeNavRestart').onclick=()=>{
   setRouteProgress(0);renderPublishedRouteMap();
