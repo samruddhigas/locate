@@ -108,8 +108,8 @@ async function getStableStopFix(){
   .filter(p=>Number.isFinite(p.lat)&&p.lat>=-90&&p.lat<=90&&Number.isFinite(p.lng)&&p.lng>=-180&&p.lng<=180&&p.acc>0&&p.acc<=30&&p.ts<=now+5000&&now-p.ts<=90000&&(p.speed===null||p.speed<=2.5))
   .sort((a,b)=>a.ts-b.ts).slice(-12);
  if(usable.length<3||usable[usable.length-1].ts-usable[0].ts<8000)return null;
- const anchor=usable[Math.floor(usable.length/2)];
- const cluster=usable.filter(p=>distance(anchor,p)<=20);
+ const anchor=usable[usable.length-1];
+ const cluster=usable.filter(p=>distance(anchor,p)<=20&&anchor.ts-p.ts<=30000);
  if(cluster.length<3||cluster[cluster.length-1].ts-cluster[0].ts<8000)return null;
  const best=cluster.reduce((a,b)=>b.acc<a.acc?b:a);
  return {lat:best.lat,lng:best.lng,acc:best.acc,ts:best.ts,source:'stationary_shift_cluster',sampleCount:cluster.length};
