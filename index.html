@@ -452,7 +452,7 @@ function startCapture(){
     try{navigator.geolocation.getCurrentPosition(onGPSReading,onGPSError,{enableHighAccuracy:false,timeout:15000,maximumAge:0});}catch(_){ }
   }
   if(!nativeRequested&&!browserGps){_capturing=false;showError('No supported location provider is available on this device.');resetBtn();return;}
-  _captureTimer=setTimeout(()=>{if(_capturing){if(_bestFix)showEntranceMap(_bestFix,true);else{_capturing=false;stopWatch();document.getElementById('accMeter').classList.remove('visible');showError('No location reading received within 45 seconds. Check Android Location and precise permission, move outdoors, then retry.');resetBtn();}}},45000);
+  _captureTimer=setTimeout(()=>{if(_capturing){_capturing=false;stopWatch();document.getElementById('accMeter').classList.remove('visible');showError('A stable entrance GPS cluster was not available within 45 seconds. Keep Location enabled, stay near the entrance, move to an open area if possible, then retry. No location was submitted.');resetBtn();}},45000);
 }
 function readingCentre(a){return{lat:a.reduce((s,r)=>s+r.lat,0)/a.length,lng:a.reduce((s,r)=>s+r.lng,0)/a.length};}
 function pointDistance(a,b,c,d){const R=6371000,x=Math.sin((c-a)*Math.PI/360)**2+Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.sin((d-b)*Math.PI/360)**2;return 2*R*Math.asin(Math.sqrt(x));}
