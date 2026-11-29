@@ -1525,3 +1525,31 @@ Project: `uggqsvgxjhvdfkddqzyh` (`Samruddhi-LPG-Production`), active healthy.
 - Private DeliveryApp mirror synchronized: app.js `f7cd1c16fb14f8397ae2fa2f14f8567fdb51af0e`; index.html `fa91f9fa3a6dc432a476946655b7eb3607905d4b`; sw.js `bf6f4c85103a10f136ced7458aa0f10f7bfc33cc`.
 - Source parity was re-fetched for app.js, index.html and sw.js. Physical Android activation and route-order verification remain pending; do not describe this as phone-tested until verified on Sandip's device.
 - No Supabase route, booking, customer, GPS, completion or allocation data was modified by this source fix. No APK download is required for the hosted web release; use the in-app Force update control.
+
+
+## 33. 29 November 2026 — DeliveryApp visible optimized route map (v37)
+
+### Confirmed production route data
+- Supabase production project remains `uggqsvgxjhvdfkddqzyh`; no production database rows were changed for this UI release.
+- SANDIP's published route for 2026-11-29 is present and active with 3 ordered stops: booking 590887 / consumer 600126; booking 590806 / consumer 600270; booking 589579 / consumer 600609. Published route distance field is 10.83 km. Earlier route versions are superseded; the active route remains the newest published version.
+- The prior DeliveryApp route fix only loaded/applied stop order; there was no visible route-map panel in the standalone DeliveryApp. This was the reason the user still saw no optimized map.
+
+### Implemented in canonical standalone DeliveryApp
+- Added an always-visible-when-published route panel above the GPS-only search section. It displays a Leaflet map with the depot marker (when configured), numbered GPS stop markers, and a stop list with consumer number and customer name.
+- The map follows the exact office-published stop order; it does not independently reassign or reorder bookings. The office remains the authority for optimization and publishing.
+- Requests a road-network route from OSRM for depot -> ordered stops (and back to depot when depot coordinates are available), draws the returned road geometry, and displays road distance / estimated driving time. If the routing service is unavailable, it draws a dashed straight-line sequence and explicitly labels it as a guide rather than claiming it is a road route.
+- Uses OpenStreetMap tiles for the route overview. GPS capture entrance-pin map behavior is unchanged.
+- The published map only uses route stops that match the signed-in delivery account's assigned booking key AND consumer number. Other assigned bookings remain in their original allocation and are not transferred.
+- Added route map CSS, script version `20261129-optimized-route-map-v37`, and service-worker cache `samruddhi-delivery-v37-optimized-route-map` so Force update refreshes the release.
+
+### GitHub commits
+- Canonical app.js: `8e05aa15bfd74fc45b05aaea4f847e99420153de`.
+- Canonical index.html: `4edec356853a074a8f18acd3c5cfaeeb4029cd4e`.
+- Canonical app.css: `87e0038586c501aaa207f20facc3256ec3fd0b10`.
+- Canonical sw.js: `f8915d0b0460dc8e1680ebda3fa796f617225166`.
+- Private mirror app.js: `fc90e6e87c6fcf1ecfb6efccb0ea40083ff2e564`; index.html: `64e6f85dd4e799bd58dab560bed0167e39f37923`; app.css: `3641604633090bed8b2b0dd4511e835208cbd30b`; sw.js: `7cb04dd2746c2e13e21a230b683ddd9929807245`.
+
+### Verification and remaining acceptance
+- Re-fetched canonical source and confirmed map function, render invocation, map panel, Leaflet markers, OSRM request, v37 script/cache identifiers, Force update control, and assigned-booking matching logic are present.
+- Re-fetched private mirror source and verified app.js, index.html, app.css, and sw.js content hashes match canonical files.
+- No live Android browser/handset was available to confirm tile rendering or road-route service response. GitHub Pages deployment completion and actual Sandip-device map rendering remain pending external runtime verification. Do not mark the physical-device test as passed until the map visibly shows the depot (if configured), three numbered stops, and connected road route after Force update.
