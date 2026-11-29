@@ -1618,3 +1618,35 @@ Project: `uggqsvgxjhvdfkddqzyh` (`Samruddhi-LPG-Production`), active healthy.
 - Native Android build on commit \`d14959e0f5386802b5dd8e6f1dc78614607877a0\` succeeded; debug APK artifact run id \`46273119521\`, artifact id \`15314434612\`.
 - GitHub Pages deployment for the final source/document commit must be checked in Actions. Actual physical Android Google Maps handoff, live GPS current-location origin and route driving must still be confirmed on a device; CI cannot simulate installed Google Maps or road navigation.
 - Do not mark physical-device navigation as passed until Sandip's device opens Google Maps at Stop 1, returns to DeliveryApp, advances to Stop 2, and repeats through the final stop with progress retained after app restart.
+
+
+## 36. 29 November 2026 — Corrected requirement: fully in-app map navigation (v41)
+
+### Supersedes section 35
+Section 35's Google Maps app handoff was based on a misunderstanding and is superseded. Delivery workers must not be sent to Google Maps, browser maps, or another navigation app. All navigation must stay inside Samruddhi DeliveryApp.
+
+### Implemented in canonical repository
+- Replaced the route-map raster base with MapLibre GL + Leaflet adapter and OpenFreeMap Liberty vector style. Public OpenFreeMap is free for commercial use, requires no API key or registration, and currently publishes no map-view/request quota; it is an as-is service without an SLA. Required map attribution is supplied by the map style/renderer.
+- Kept the existing office-published stop list and numbered map markers. The active stop is highlighted.
+- Added an in-app navigation panel with current stop number, customer/consumer details, GPS accuracy, next-turn instruction, distance to the next manoeuvre, route distance/time estimate, follow-location control, optional spoken instructions, pause, restart and Next Stop.
+- Navigation uses browser geolocation and the existing Android Fused Location callback. The blue live-position marker and accuracy circle update on the same in-app map; map follows the driver unless Follow is paused.
+- Road directions are requested from the driver's current GPS position to only the currently selected office-approved stop. OSRM response geometry is drawn inside the map and its manoeuvre steps populate the in-app instruction card. Next Stop changes the active destination without leaving the app.
+- Stop progress is persisted locally per delivery user + route date + published route version. Navigation does not mark delivery complete, does not change office allocation, and does not reorder the published route.
+- Customer detail no longer includes an external Google Maps link. It offers navigation only when that booking is in today's office-published route; it closes the detail dialog and selects the in-app route stop.
+- Removed the native Android Google Maps intent bridge. Native Android remains responsible for fused GPS; no map/navigation intent is launched.
+- Updated service worker cache to \`samruddhi-delivery-v41-inapp-openfreemap-navigation\`; the app script cache-bust version is \`20261129-inapp-openfreemap-navigation-v41\`.
+
+### Open map/routing components and operational limits
+- Map renderer: MapLibre GL JS + Leaflet integration, both open-source; map tiles/styles from OpenFreeMap (https://openfreemap.org). Its published terms allow commercial use and its public instance requires no API key, but it is provided as-is without an SLA.
+- Map data: OpenStreetMap / OpenMapTiles, with visible attribution. OpenStreetMap data is open; the Foundation's own raster tile server is not a production commercial tile service. The app therefore uses OpenFreeMap instead of \`tile.openstreetmap.org\` for the route map.
+- Road routing: current implementation calls the FOSSGIS OSRM public route endpoint at \`routing.openstreetmap.de/routed-car\`, throttled to at most one route request per 1.1 seconds and recalculated after 100 m movement or 75 seconds. Public routing servers are best-effort and have usage restrictions; they are not a guaranteed production SLA. OSRM itself is free/open-source software. For a reliable long-term agency deployment, self-host OSRM with an India OSM extract (no per-request API fee; requires a continuously running host and storage). Do not increase request frequency or bulk-query public routing services.
+- Online map tiles and fresh road directions require internet. The existing offline booking/delivery queue remains separate; offline map tiles and offline turn-by-turn routing are not claimed as implemented in this release.
+
+### Automated validation and release status
+- Static validation passed on commit \`ed329302b5b84013368f86d9ece525add47aedd7\`: GPS source contracts 62/62, in-app navigation tests, API contract tests, route optimizer tests and HTML/JavaScript checks.
+- In-app navigation tests assert: no external map app handoff, OpenFreeMap/MapLibre wiring, browser + Android GPS hooks, turn instruction generation, one-by-one stop progression, persisted route progress and restart.
+- The latest customer-detail dialog close fix is commit \`445f443933cb72fee0c7d6b676b0642f02d2496d\`; rerun CI against the final commit before release.
+- Final canonical source SHAs at this entry: app.js \`b67498765f98c323feeaaf7f86e63168ca8c5332\`; index.html \`62bf76d13c1fb669f7bc0172ee29574a210055a1\`; app.css \`cb6564c3a2df406e1326b1f54764c0ca1d29b177\`; sw.js \`17c08538b3da5a65544d69eca175e3d0e6842c3d\`; Android MainActivity.kt \`734e54f457f6a9efbbd1f8445aa8ec92ebba078c\`.
+- Private DeliveryApp mirror must match the four web files above.
+- Device acceptance is still required: on an Android phone, confirm that the map renders, current GPS dot follows movement, road route/instructions load, Stop 1 → Next Stop → Stop 2 works without leaving the app, progress survives closing/reopening, and the final stop disables Next. Also verify the app remains usable if the routing endpoint is temporarily unavailable.
+- Do not mark physical-device navigation as completed until this field test has been performed. Do not claim voice instructions, background GPS turn-by-turn, offline maps or self-hosted routing are fully tested in this release.
