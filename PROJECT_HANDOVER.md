@@ -1479,7 +1479,7 @@ Project: `uggqsvgxjhvdfkddqzyh` (`Samruddhi-LPG-Production`), active healthy.
 - All three captured consumers were found in `lpg_pending` with one pending booking each and were assigned to SANDIP. Areas returned were GANGALDOH, DIGRAS (BU), and SAWARGAON.
 - `lpg_gps_history`: 4 rows, all status `capturing` / source `DELIVERY_BOY_INITIAL_MAPPING` (one additional historical capture record).
 - `lpg_gps_temporary`: 0 rows. `lpg_delivery_routes`: 0 rows.
-- There are 2 configured `lpg_locations` rows; the read-only count query did not inspect their labels/default flag. Route publishing requires a shared `is_default=true` depot.
+- There are 2 configured active `lpg_locations` rows. Main Depot is the shared default (`is_default=true`, 21.2835, 78.5793); Godown is secondary (`is_default=false`, 21.3065386157009, 78.5352793936111). The shared depot prerequisite is present.
 - No database rows were modified by this audit.
 
 ### 31.3 Why the three captured pins did not enter optimized GPS stops
