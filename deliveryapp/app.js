@@ -222,11 +222,14 @@ let _publishedMap=null,_publishedMarkers=null,_publishedRoadLine=null,_published
 // The delivery worker never selects or manages a batch; adjacent segments share a boundary stop.
 function buildNavigationBatches(rows){
  const batches=[];if(!Array.isArray(rows)||!rows.length)return batches;
- // Nine customer stops per internal batch. Batches are display segments only;
- // the full published route remains continuous and no stop is duplicated.
- for(let startIndex=0,batchNumber=1;startIndex<rows.length;startIndex+=9,batchNumber++){
-  const endIndex=Math.min(rows.length-1,startIndex+8);
-  batches.push({number:batchNumber,startIndex,endIndex});
+ // Each segment has nine new customer stops. The previous segment's final stop
+ // is repeated as the next segment's start/anchor, but is never counted twice.
+ let firstNewIndex=0,startIndex=0;
+ while(firstNewIndex<rows.length){
+  const endIndex=Math.min(rows.length-1,firstNewIndex+8);
+  batches.push({number:batches.length+1,startIndex,firstNewIndex,endIndex});
+  startIndex=endIndex;
+  firstNewIndex=endIndex+1;
  }
  return batches;
 }
@@ -239,7 +242,7 @@ function currentNavigationBatchLabel(){
  const rows=rowsForNavigation(),batches=buildNavigationBatches(rows);
  if(!batches.length)return 'NO ROUTE BATCH';
  const b=batches[currentNavigationBatchIndex()];
- return 'BATCH '+b.number+'/'+batches.length+' · STOPS '+(b.startIndex+1)+'–'+(b.endIndex+1);
+ return 'BATCH '+b.number+'/'+batches.length+' · STOPS '+(b.firstNewIndex+1)+'–'+(b.endIndex+1);
 }
 function rowsForNavigation(){
  return state.publishedRoute.filter(s=>Number.isFinite(Number(s.lat))&&Number.isFinite(Number(s.lng)))
