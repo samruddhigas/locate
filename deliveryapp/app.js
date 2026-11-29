@@ -248,8 +248,12 @@ function openCurrentBatchInGoogleMaps(){
  const segmentStops=rows.slice(batch.startIndex,batch.endIndex+1);
  const destinations=batch.number===1?segmentStops:segmentStops.slice(1);
  const finalBatch=batch.endIndex===rows.length-1;
- const destination=finalBatch&&state.depot?state.depot:destinations[destinations.length-1];
- const waypoints=finalBatch&&state.depot?destinations:destinations.slice(0,-1);
+ // The first URL ends at Stop 10; when the entire route has <=10 stops,
+ // do not add a return-to-depot waypoint set that would exceed the URL limit.
+ // Later final segments use the depot as destination (e.g. Stop 10 -> 11-18 -> Depot).
+ const returnToDepot=finalBatch&&batch.number>1&&!!state.depot;
+ const destination=returnToDepot?state.depot:destinations[destinations.length-1];
+ const waypoints=returnToDepot?destinations:destinations.slice(0,-1);
  const point=p=>Number.isFinite(Number(p?.lat))&&Number.isFinite(Number(p?.lng))?Number(p.lat).toFixed(6)+','+Number(p.lng).toFixed(6):'';
  const originText=point(origin)||point(_navFix),destinationText=point(destination);
  if(!originText||!destinationText){setNavStatus('Google Maps fallback needs a valid origin and destination pin. In-app navigation remains available.');return;}
