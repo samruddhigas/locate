@@ -407,10 +407,10 @@ If the Library copy is unavailable, search for the exact filename. Do not infer 
 ## 14. Current handover baseline — concise snapshot
 
 **Current checked state: 29 November 2026 — continuous shift tracking and stationary entrance-pin capture update**
-- **Canonical repository:** samruddhigas/locate, branch main. Latest GPS audit documentation commit: 4fec7317a06e7f4058e999416b900086cdec89ec. Latest source commits and file paths are recorded in Section 25.
+- **Canonical repository:** samruddhigas/locate, branch main. Latest handover update: 29 November 2026 continuous shift GPS changes (see Section 26). Source commits are listed in Sections 25–26.
 - **Private mirror:** samruddhigas/SAMRUDDHI-DELIVERY-APP. Mirror synchronization was not independently checked during this audit; do not claim it is current without checking its latest workflow.
 - **Production Supabase:** only uggqsvgxjhvdfkddqzyh, ACTIVE_HEALTHY.
-- **Edge Functions:** lpg-api v56 ACTIVE; deliveryapp v3 ACTIVE. No Edge Function deployment was performed during the 29 November source-only audit.
+- **Edge Functions:** lpg-api v56 ACTIVE; deliveryapp v3 ACTIVE. Version 56 was deployed after the initial read-only audit to add authenticated shift GPS batch ingestion.
 - **Dashboard:** build label v38; references production lpg-api v56.
 - **Standalone DeliveryApp:** service-worker cache samruddhi-delivery-v22. DeliveryApp uses recent stationary native GPS samples when available, and every delivery capture retains the movable entrance-pin map. The server-side <=30 m GPS evidence ceiling remains.
 - **Native Android DeliveryApp wrapper:** version 1.0.2 / versionCode 3; adds a native foreground shift-location service, local offline sample queue, recent stop-sample buffer and WebView bridge. Cloud build and physical installation remain unconfirmed. GitHub Actions build and physical installation remain unconfirmed.
@@ -418,8 +418,8 @@ If the Library copy is unavailable, search for the exact filename. Do not infer 
 - **WhatsApp GPS campaign:** secure create_links backend action and wa.me link generation are present in source. Production lpg_gps_links count is 0; no live customer link submission has been verified.
 - **Location bank:** lpg_gps 0; lpg_gps_history 0; lpg_gps_temporary 0; lpg_delivery_location_observations 0; lpg_delivery_location_exceptions 0. Four existing delivery completions have gps_status=not_captured.
 - **GPS safeguards:** backend continues to enforce fresh, positive reported accuracy <=30 m for saved GPS evidence; approved consumer pins are protected; route planning uses approved or eligible temporary pins only. No 7 m guarantee is made.
-- **Validation:** JavaScript syntax passed for standalone DeliveryApp, consumer page scripts, Dashboard scripts and service worker. Public GitHub Pages live retrieval, Android APK build, WhatsApp end-to-end capture, and real Android field tests remain unverified.
-- **Data safety:** the audit used read-only production SQL. No production consumer, booking, delivered-cylinder, completion, GPS or route rows were modified.
+- **Validation:** Source re-fetch confirms expected code paths and security settings. A GitHub Actions workflow now checks web JavaScript syntax and builds the APK; its latest run result was not available during this review. Do not claim a successful syntax workflow, APK build, live Pages deployment or real-device test yet.
+- **Data safety:** production change was limited to creating the empty shift-telemetry table and deploying the authenticated API action. No consumer, booking, delivered-cylinder, completion, approved GPS pin or route rows were modified.
 
 ---
 
