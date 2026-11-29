@@ -1320,3 +1320,14 @@ No production customer master, delivered-cylinder, pending-booking, or completio
 - **Not yet verified:** Android Gradle build, generated APK installation, runtime permission flow, native location callback on Samsung device, accuracy at customer entrance, and server-side GPS persistence.
 - **Unchanged:** Supabase project `uggqsvgxjhvdfkddqzyh`, `lpg-api`, database schema/data, office allocation rules, existing browser-hosted app, and consumer location capture page.
 - The browser-hosted app remains available as fallback. Do not describe the native GPS issue as resolved until APK build and physical-device tests pass.
+
+## MAP TILE FIX — 29 NOVEMBER 2026
+- Field screenshots from the native Android APK showed a movable entrance marker over blank tiles and the explicit CARTO "API KEY REQUIRED" watermark.
+- Root cause confirmed: the road layer used CARTO Voyager raster tiles without the mandatory API key. CARTO's current documentation states that requests without a key return the watermark; keys must be requested by the account owner and appended as `?key=...`. Source: https://carto.com/basemaps/apikey/
+- To avoid blocking the agency on a third-party key request, replaced CARTO Voyager with standard OpenStreetMap raster tiles at `https://tile.openstreetmap.org/{z}/{x}/{y}.png`, preserving visible OpenStreetMap attribution.
+- Kept the existing Esri World Imagery satellite layer and Leaflet movable marker/entrance coordinate logic unchanged.
+- Updated: `deliveryapp/app.js`, `dashboard/index.html`, `index.html` (consumer location form). Also synchronized `samruddhigas/SAMRUDDHI-DELIVERY-APP/app.js` with the hosted DeliveryApp map fix.
+- Verified repository HTML/JS scan: no remaining CARTO basemap tile URL references in the public `locate` repository at time of check.
+- Commits: DeliveryApp `0b40bbdd166c600967bf888e6b99c8541de489f1`; dashboard `3f5f11f3548e4ebacd333f9abdb006b03eb90ca8`; consumer form `1d2f630fca6250c6bfdaa31d94a624ba34be944a`; consumer root `1d2f630fca6250c6bfdaa31d94a624ba34be944a` (same root consumer page update).
+- GPS capture, native Fused Location bridge, entrance marker movement, coordinate validation, and Supabase persistence code were not changed by this map-provider repair.
+- **Verification status:** source updated and repository scan clean. Live GitHub Pages tile rendering on the user's device still requires field confirmation; do not claim device rendering tested from source inspection alone.
