@@ -8562,7 +8562,8 @@ function exportDMTable() {
 // ================================================================
 const CITY = 'Katol, Maharashtra';
 let _routeMap = null;
-let _areaCoords = {}; // cache: { 'Adajan': {lat, lng} }
+let _areaCoords = (()=>{try{return JSON.parse(localStorage.getItem('samruddhi_area_geocode_cache_v1')||'{}')||{};}catch(_){return {};}})();
+let _areaLookupDone = new Set(Object.keys(_areaCoords));
 let _routeData = []; // built route per DM
 
 function initRouteTab() {
@@ -8692,20 +8693,28 @@ function selectCentralLocation(id,fromLoad){
 }
 // Geocode a single area name via Nominatim (OpenStreetMap) — free, no key
 async function geocodeArea(area) {
-  if (_areaCoords[area]) return _areaCoords[area];
-  const query = encodeURIComponent(area + ', ' + CITY);
+  const key=String(area||'').trim();
+  if(!key)return null;
+  if(_areaLookupDone.has(key))return _areaCoords[key]||null;
+  // Public Nominatim policy permits at most 4 requests/minute for the application.
+  // Persist both successful and no-match lookups and throttle requests conservatively.
+  const last=Number(localStorage.getItem('samruddhi_nominatim_last_request_v1')||0);
+  const wait=Math.max(0,15100-(Date.now()-last));
+  if(wait)await new Promise(resolve=>setTimeout(resolve,wait));
+  const query=encodeURIComponent(key+', '+CITY);
   try {
-    const res = await fetch(`https://nominatim.openstreetmap.org/search?q=${query}&format=json&limit=1`, {
-      headers: { 'Accept-Language': 'en' }
-    });
-    const data = await res.json();
-    if (data && data[0]) {
-      const coords = { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon), name: data[0].display_name };
-      _areaCoords[area] = coords;
-      return coords;
+    localStorage.setItem('samruddhi_nominatim_last_request_v1',String(Date.now()));
+    const res=await fetch('https://nominatim.openstreetmap.org/search?q='+query+'&format=json&limit=1',{headers:{'Accept-Language':'en'}});
+    if(!res.ok)throw new Error('Nominatim HTTP '+res.status);
+    const data=await res.json();
+    if(data&&data[0]){
+      const coords={lat:parseFloat(data[0].lat),lng:parseFloat(data[0].lon),name:data[0].display_name};
+      if(Number.isFinite(coords.lat)&&Number.isFinite(coords.lng))_areaCoords[key]=coords;
     }
-  } catch(e) { console.warn('Geocode failed for', area, e); }
-  return null;
+    _areaLookupDone.add(key);
+    localStorage.setItem('samruddhi_area_geocode_cache_v1',JSON.stringify(_areaCoords));
+    return _areaCoords[key]||null;
+  }catch(e){console.warn('Area geocode failed for',key,e);return null;}
 }
 
 // Haversine distance in km
