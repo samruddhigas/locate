@@ -254,6 +254,7 @@ gps_checks = [
     ("consumer capture validates manual entrance latitude and longitude", 'id="manualEntranceLat"' in consumer_source and 'id="manualEntranceLng"' in consumer_source and "function applyManualEntrancePin()" in consumer_source and "lat < -90" in consumer_source and "lng < -180" in consumer_source),
     ("standalone DeliveryApp validates and applies manual entrance coordinates", 'id="pinPickerManualLat"' in delivery_html_source and 'id="pinPickerManualLng"' in delivery_html_source and "$('pinPickerApplyManual').onclick" in delivery_js_source and "marker.setLatLng([lat,lng])" in delivery_js_source),
     ("embedded Dashboard DeliveryApp validates and applies manual entrance coordinates", 'id="deliveryGpsPinManualLat"' in dashboard_source and 'id="deliveryGpsPinManualLng"' in dashboard_source and "deliveryGpsPinApplyManual" in dashboard_source and "_deliveryGpsMarker.setLatLng([lat,lng])" in dashboard_source),
+    ("all entrance maps use OSM road and Esri satellite tiles without CARTO key placeholders", "tile.openstreetmap.org" in consumer_source and "world_imagery" in consumer_source.lower() and "tile.openstreetmap.org" in delivery_js_source and "world_imagery" in delivery_js_source.lower() and "tile.openstreetmap.org" in dashboard_source and "world_imagery" in dashboard_source.lower() and "carto" not in consumer_source.lower() and "carto" not in delivery_js_source.lower() and "carto" not in dashboard_source.lower()),
 ]
 for label, passed in gps_checks:
     if not passed:
