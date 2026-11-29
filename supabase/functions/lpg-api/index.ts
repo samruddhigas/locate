@@ -667,7 +667,7 @@ Deno.serve(async (req) => {
         const routeRow=routes?.[0]||null;
         if (!routeRow) return Response.json({route:null,stops:[]},{headers:cors});
         const {data:stops,error:stopsError}=await db.from("lpg_delivery_route_stops")
-          .select("booking_key,consumer_no,stop_order,lat,lng,dist_from_prev_km")
+          .select("booking_key,consumer_no,stop_order,lat,lng,dist_from_prev_km,location_source,location_verified")
           .eq("route_id",routeRow.id).order("stop_order",{ascending:true});
         if (stopsError) return Response.json({error:"Could not load route stops"}, {status:503,headers:cors});
         return Response.json({route:routeRow,stops:stops||[]},{headers:cors});
@@ -679,7 +679,7 @@ Deno.serve(async (req) => {
       const deliveryMan=String(body.delivery_man||"").trim();
       const inputStops=Array.isArray(body.stops)?body.stops:[];
       if (!deliveryMan || deliveryMan.length>100 || inputStops.length<1 || inputStops.length>500)
-        return Response.json({error:"Choose a delivery boy and provide 1–500 approved GPS stops"}, {status:400,headers:cors});
+        return Response.json({error:"Choose a delivery boy and provide 1–500 located customer stops"}, {status:400,headers:cors});
       const {data:deliveryUser,error:deliveryUserError}=await db.from("lpg_users")
         .select("name").eq("name",deliveryMan).eq("role","delivery").eq("active",true).maybeSingle();
       if (deliveryUserError) return Response.json({error:"Could not verify delivery account"}, {status:503,headers:cors});
@@ -713,7 +713,7 @@ Deno.serve(async (req) => {
         .select("consumer_no,lat,lng,status,confirmation_count")
         .in("consumer_no",consumerNos).eq("status","temporary_approved");
       if (temporaryError) return Response.json({error:"Could not verify temporary delivery-location pins"}, {status:503,headers:cors});
-      const gpsByConsumer=new Map((gpsRows||[]).filter((g:any)=>g.status==="approved"||g.source==="staff_pin").map((g:any)=>[String(g.consumer_no),g]));
+      const gpsByConsumer=new Map((gpsRows||[]).filter((g:any)=>g.status!=="rejected" && Number.isFinite(Number(g.pin_lat??g.lat)) && Number.isFinite(Number(g.pin_lng??g.lng))).map((g:any)=>[String(g.consumer_no),g]));
       const temporaryByConsumer=new Map((temporaryRows||[]).map((g:any)=>[String(g.consumer_no),g]));
       const routeStops:any[]=[];
       for(const stop of requested){
@@ -726,7 +726,8 @@ Deno.serve(async (req) => {
         const lat=Number(gps?.pin_lat??gps?.lat??temporary?.lat),lng=Number(gps?.pin_lng??gps?.lng??temporary?.lng);
         if(!location||!Number.isFinite(lat)||lat < -90||lat>90||!Number.isFinite(lng)||lng < -180||lng>180)
           return Response.json({error:"Consumer "+stop.consumer_no+" has no office-approved or 3-delivery temporary GPS pin"}, {status:409,headers:cors});
-        routeStops.push({...stop,lat,lng,location_source:gps?(gps.source==="staff_pin"?"office_manual_pin":"office_approved"):"temporary_3_delivery"});
+        const locationVerified=!!temporary || (gps?.status==="approved" && gps?.source!=="office_manual");
+        routeStops.push({...stop,lat,lng,location_source:temporary?"temporary_3_delivery":(gps?.source==="office_manual"||gps?.source==="staff_pin"?"office_manual":"captured_gps"),location_verified:locationVerified});
       }
 
       const {data:depot,error:depotError}=await db.from("lpg_locations")
@@ -738,7 +739,7 @@ Deno.serve(async (req) => {
         return 6371*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));};
       let previous={lat:Number(depot.lat),lng:Number(depot.lng)},total=0;
       const stopRows=routeStops.map((stop:any)=>{const distance=km(previous,stop);previous={lat:stop.lat,lng:stop.lng};total+=distance;
-        return {booking_key:stop.booking_key,consumer_no:stop.consumer_no,stop_order:stop.stop_order,lat:stop.lat,lng:stop.lng,dist_from_prev_km:Number(distance.toFixed(3))};});
+        return {booking_key:stop.booking_key,consumer_no:stop.consumer_no,stop_order:stop.stop_order,lat:stop.lat,lng:stop.lng,dist_from_prev_km:Number(distance.toFixed(3)),location_source:stop.location_source,location_verified:stop.location_verified};});
       total+=km(previous,{lat:Number(depot.lat),lng:Number(depot.lng)});
       const routeVersion=crypto.randomUUID();
       const {data:newRoute,error:createRouteError}=await db.from("lpg_delivery_routes").insert({
@@ -1273,11 +1274,13 @@ Deno.serve(async (req) => {
         if(error) return Response.json({error:error.message},{status:400,headers:cors});
         return Response.json({data:data||[]},{headers:cors});
       }
-      if (["save","approve"].includes(op)) {
+      if (["save","manual_save","approve"].includes(op)) {
         const lat=body.lat, lng=body.lng, acc=Number(body.acc ?? 5);
         if (!consumerNo || consumerNo.length>40 || !validCoords(lat,lng) || !Number.isFinite(acc) || acc<0 || acc>10000)
           return Response.json({ error:"Invalid consumer number or GPS coordinates" }, { status:400, headers:cors });
-        const source=op === "approve" ? "approved" : (["staff_pin","manual","approved"].includes(String(body.source)) ? String(body.source) : "staff_pin");
+        const isManualSave=op === "manual_save";
+        const source=op === "approve" ? "approved" : (isManualSave ? "office_manual" : (["staff_pin","manual","approved"].includes(String(body.source)) ? String(body.source) : "staff_pin"));
+        const locationStatus=op === "approve" ? "approved" : (isManualSave ? "unverified" : "approved");
         const now=new Date().toISOString();
         const rawLat=Number(body.raw_lat ?? lat), rawLng=Number(body.raw_lng ?? lng);
         const validRawLat=Number.isFinite(rawLat)&&rawLat>=-90&&rawLat<=90?rawLat:null;
@@ -1286,10 +1289,10 @@ Deno.serve(async (req) => {
         const { data, error } = await db.from("lpg_gps").upsert({
           consumer_no:consumerNo, lat, lng, acc, pin_lat:lat, pin_lng:lng,
           raw_lat:validRawLat, raw_lng:validRawLng, capture_mode:captureMode,
-          status:"approved", source, captured_at:now, dm_name:user.name, count:Math.max(1,Number(body.count)||1),
+          status:locationStatus, source, captured_at:now, dm_name:user.name, count:Math.max(1,Number(body.count)||1),
         }, { onConflict:"consumer_no" }).select("consumer_no,lat,lng,acc,count,status,source,captured_at,dm_name,raw_lat,raw_lng,pin_lat,pin_lng,capture_mode").single();
         if (error) return Response.json({ error:error.message }, { status:400, headers:cors });
-        const {error:historyErr}=await db.from("lpg_gps_history").insert({consumer_no:consumerNo,raw_lat:validRawLat,raw_lng:validRawLng,pin_lat:lat,pin_lng:lng,acc,reading_count:Math.max(1,Number(body.count)||1),readings:[],pin_offset_m:validRawLat!==null&&validRawLng!==null?Number(Math.hypot((lat-validRawLat)*111320,(lng-validRawLng)*111320*Math.cos(validRawLat*Math.PI/180)).toFixed(2)):null,source:"OFFICE_REVIEW",capture_mode:captureMode,captured_by:user.name,status:"approved",captured_at:now});
+        const {error:historyErr}=await db.from("lpg_gps_history").insert({consumer_no:consumerNo,raw_lat:validRawLat,raw_lng:validRawLng,pin_lat:lat,pin_lng:lng,acc,reading_count:Math.max(1,Number(body.count)||1),readings:[],pin_offset_m:validRawLat!==null&&validRawLng!==null?Number(Math.hypot((lat-validRawLat)*111320,(lng-validRawLng)*111320*Math.cos(validRawLat*Math.PI/180)).toFixed(2)):null,source:isManualSave?"OFFICE_MANUAL":"OFFICE_REVIEW",capture_mode:captureMode,captured_by:user.name,status:locationStatus,captured_at:now});
         return Response.json({ data, history_saved:!historyErr, history_error:historyErr?.message||null }, { headers:cors });
       }
       if (op === "reject") {
