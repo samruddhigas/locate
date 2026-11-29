@@ -1272,3 +1272,12 @@ No production customer master, delivered-cylinder, pending-booking, or completio
 - DeliveryApp service worker cache namespace bumped from `samruddhi-delivery-v25` to `samruddhi-delivery-v26` in commit `5e3047f0c503fa5e12675ae4a5c7d629c48a8a95`, so the updated GPS capture release has a distinct cache generation. The worker also revalidates `app.js` on fetch.
 - `android-location/README.md` updated in commit `f234abdb89d794859028fd4633411bbb761fb2ca` to document dedicated foreground capture and its acceptance rules.
 - Supabase production `lpg-api` source rechecked: delivery capture still requires at least 3 valid readings, at least 8 seconds span, no more than 20 metres cluster spread, and each reading no worse than 30 metres. No server-side relaxation was made.
+
+
+### Review 9 second failure — browser-only GPS diagnostic release
+- Owner reported the same stable-cluster timeout again after the prior foreground-capture patch.
+- Supabase logs for the phone show Android Firefox user agent (`Firefox/160.0`) and normal app/API reads, but no `gps_capture` submission corresponding to the failed attempt. This places the observed failure before the server-side GPS save path. The screenshot/browser context is not the native Android WebView wrapper, so the native bridge is unavailable in that browser session.
+- Inspected native wrapper source: bridge methods exist, but they only apply when using the native wrapper. Firefox must rely on browser Geolocation API and Android app-level location permission for Firefox.
+- Added diagnostic collection to `deliveryapp/app.js` in commit `a915dcc2c573df5339ab5d133b82678da17958aa`: records whether browser/native providers are present, browser geolocation permission state, callback count, best reported accuracy, eligible readings, accuracy/speed rejections, and last provider error. Failure now reports these details instead of the same generic message. This is diagnostic instrumentation, not proof that GPS now works.
+- Service worker cache namespace bumped to `samruddhi-delivery-v27` in commit `d454014a8addca95e320e786ee58e1d8199259e8`.
+- Pending: confirm hosted Pages serves this revision; obtain the next diagnostic result; then fix the specific provider/permission/callback cause. No GPS accuracy ceiling or server-side cluster validation was weakened. No production delivery or customer records were changed.
