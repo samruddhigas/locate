@@ -6440,52 +6440,50 @@ function requestDeliveryNativeGps(onPosition,onError){
  try{window.AndroidLocation.getCurrentLocation(id);setTimeout(()=>{delete window.__nativeGpsCallbacks[id]},35000);return true;}
  catch(e){delete window.__nativeGpsCallbacks[id];onError({code:2,message:e.message||'Native Android GPS request failed'});return false;}
 }
-async function getStableNativeDeliveryStopFix(){
- if(!window.AndroidLocation||typeof window.AndroidLocation.getTrackSamples!=='function')return null;
- const samples=await new Promise(resolve=>{
+async function getStableDashboardStopFix(timeoutMs=45000){
+ const started=Date.now(),deadline=started+timeoutMs,browserSamples=[];
+ const distance=(a,b)=>{const rad=x=>x*Math.PI/180,R=6371000,dLat=rad(b.lat-a.lat),dLng=rad(b.lng-a.lng),x=Math.sin(dLat/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLng/2)**2;return 2*R*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));};
+ const findCluster=raw=>{
+  const now=Date.now(),usable=(raw||[]).map(p=>({lat:Number(p.lat),lng:Number(p.lng),acc:Number(p.accuracy_m??p.acc),ts:Number(p.captured_at??p.ts),speed:p.speed_mps==null?null:Number(p.speed_mps)}))
+   .filter(p=>Number.isFinite(p.lat)&&p.lat>=-90&&p.lat<=90&&Number.isFinite(p.lng)&&p.lng>=-180&&p.lng<=180&&p.acc>0&&p.acc<=30&&p.ts<=now+5000&&now-p.ts<=90000&&(p.speed===null||p.speed<=2.5))
+   .sort((a,b)=>a.ts-b.ts).slice(-20);
+  if(usable.length<3||usable[usable.length-1].ts-usable[0].ts<8000)return null;
+  const anchor=usable[usable.length-1],cluster=usable.filter(p=>distance(anchor,p)<=20&&anchor.ts-p.ts<=30000);
+  if(cluster.length<3||cluster[cluster.length-1].ts-cluster[0].ts<8000)return null;
+  const best=cluster.reduce((a,b)=>b.acc<a.acc?b:a);
+  return {lat:best.lat,lng:best.lng,acc:best.acc,ts:best.ts,samples:cluster.map(p=>({lat:p.lat,lng:p.lng,acc:p.acc,ts:p.ts}))};
+ };
+ const nativeSamples=()=>new Promise(resolve=>{
+  if(!window.AndroidLocation||typeof window.AndroidLocation.getTrackSamples!=='function'){resolve([]);return;}
   const id='dashtrack_'+Date.now()+'_'+Math.random().toString(36).slice(2,8);
   window.__nativeTrackCallbacks=window.__nativeTrackCallbacks||{};
-  window.__nativeTrackCallbacks[id]=raw=>{delete window.__nativeTrackCallbacks[id];try{resolve(JSON.parse(raw||'[]'));}catch(_){resolve([]);}};
-  try{window.AndroidLocation.getTrackSamples(id);setTimeout(()=>{if(window.__nativeTrackCallbacks[id]){delete window.__nativeTrackCallbacks[id];resolve([]);}},2500);}catch(_){delete window.__nativeTrackCallbacks[id];resolve([]);}
+  let settled=false;const done=v=>{if(settled)return;settled=true;delete window.__nativeTrackCallbacks[id];resolve(v);};
+  window.__nativeTrackCallbacks[id]=raw=>{try{done(JSON.parse(raw||'[]'));}catch(_){done([]);}};
+  try{window.AndroidLocation.getTrackSamples(id);setTimeout(()=>done([]),1800);}catch(_){done([]);}
  });
- const now=Date.now(),usable=samples.map(p=>({lat:Number(p.lat),lng:Number(p.lng),acc:Number(p.accuracy_m),ts:Number(p.captured_at),speed:p.speed_mps==null?null:Number(p.speed_mps)}))
-  .filter(p=>Number.isFinite(p.lat)&&p.lat>=-90&&p.lat<=90&&Number.isFinite(p.lng)&&p.lng>=-180&&p.lng<=180&&p.acc>0&&p.acc<=30&&p.ts<=now+5000&&now-p.ts<=90000&&(p.speed===null||p.speed<=2.5)).sort((a,b)=>a.ts-b.ts).slice(-12);
- if(usable.length<3||usable[usable.length-1].ts-usable[0].ts<8000)return null;
- const anchor=usable[usable.length-1],dist=(a,b)=>{const rad=x=>x*Math.PI/180,R=6371000,dLat=rad(b.lat-a.lat),dLng=rad(b.lng-a.lng),x=Math.sin(dLat/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLng/2)**2;return 2*R*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));},cluster=usable.filter(p=>dist(anchor,p)<=20&&anchor.ts-p.ts<=30000);
- if(cluster.length<3||cluster[cluster.length-1].ts-cluster[0].ts<8000)return null;
- const best=cluster.reduce((a,b)=>b.acc<a.acc?b:a);return {lat:best.lat,lng:best.lng,acc:best.acc,ts:best.ts};
+ let watch=null,timer=null,poll=null,settled=false;
+ return await new Promise(resolve=>{
+  const finish=value=>{if(settled)return;settled=true;if(watch!==null&&navigator.geolocation)navigator.geolocation.clearWatch(watch);clearTimeout(timer);clearInterval(poll);resolve(value);};
+  const check=async()=>{if(settled)return;const native=await nativeSamples();const result=findCluster(native)||findCluster(browserSamples);if(result)finish(result);else if(Date.now()>=deadline)finish(null);};
+  timer=setTimeout(()=>finish(null),timeoutMs);poll=setInterval(check,2000);
+  if(navigator.geolocation){try{watch=navigator.geolocation.watchPosition(pos=>{const c=pos.coords,acc=Number(c.accuracy),ts=Number(pos.timestamp)||Date.now();if(!Number.isFinite(acc)||acc<=0||acc>30||!Number.isFinite(Number(c.latitude))||!Number.isFinite(Number(c.longitude))||ts>Date.now()+5000||Date.now()-ts>10000)return;browserSamples.push({lat:Number(c.latitude),lng:Number(c.longitude),accuracy_m:acc,captured_at:ts,speed_mps:c.speed==null?null:Number(c.speed)});if(browserSamples.length>40)browserSamples.shift();check();},()=>{}, {enableHighAccuracy:true,maximumAge:0,timeout:12000});}catch(_){watch=null;}}
+  check();
+ });
 }
 async function captureDeliveryGPS(d, captureMode='delivery_after_mark_delivered') {
-  const browserGps=!!navigator.geolocation;
-  const nativeGps=!!(window.AndroidLocation&&typeof window.AndroidLocation.getCurrentLocation==='function');
-  if ((!browserGps&&!nativeGps) || !d?.consumerNo) { toast('⚠️ No supported location provider or consumer identity','#b45309'); return false; }
-  toast('📍 Finding best GPS fix…','#2563eb');
-  try {
-    const stopFix=captureMode==='delivery_after_mark_delivered'?await getStableNativeDeliveryStopFix():null;
-    const warmFix=stopFix||(_gps&&Number.isFinite(Number(_gps.lat))&&Number(_gps.lat)>=-90&&Number(_gps.lat)<=90&&Number.isFinite(Number(_gps.lng))&&Number(_gps.lng)>=-180&&Number(_gps.lng)<=180&&Number(_gps.acc)>0&&Number(_gps.acc)<=10&&Date.now()-Number(_gps.ts||0)<=5000?{lat:Number(_gps.lat),lng:Number(_gps.lng),acc:Number(_gps.acc),ts:Number(_gps.ts)}:null);
-    const best=warmFix||await new Promise((resolve,reject)=>{
-      let watch=null,timer=null,bestFix=null,finished=false,startedAt=Date.now();
-      const finish=err=>{if(finished)return;finished=true;if(watch!==null&&navigator.geolocation)navigator.geolocation.clearWatch(watch);if(timer!==null)clearTimeout(timer);if(err)reject(err);else resolve(bestFix);};
-      timer=setTimeout(()=>finish(bestFix&&bestFix.acc>0&&bestFix.acc<=1000?null:new Error('No valid location fix received within 40 seconds. Delivery was NOT marked done. Check Android Location, precise permission and retry outdoors.')),40000);
-      const acceptPosition=pos=>{if(finished)return;const c=pos.coords,acc=Number(c.accuracy);if(!Number.isFinite(acc)||acc<=0||acc>1000)return;const fix={lat:Number(c.latitude),lng:Number(c.longitude),acc,ts:Number(pos.timestamp)||Date.now()};if(!Number.isFinite(fix.lat)||fix.lat < -90||fix.lat > 90||!Number.isFinite(fix.lng)||fix.lng < -180||fix.lng > 180||fix.ts>Date.now()+5000||Date.now()-fix.ts>10000)return;if(!bestFix||fix.acc<bestFix.acc)bestFix=fix;if(((bestFix.acc<=7&&Date.now()-startedAt>=3000)||(bestFix.acc<=10&&Date.now()-startedAt>=5000)||(bestFix.acc<=30&&Date.now()-startedAt>=15000)))finish();};
-      let nativeRequested=false;
-      const acceptError=err=>{if(err.code===1&&!nativeRequested)finish(new Error('Browser location permission denied. Allow precise location or use the Samruddhi Android app.'));};
-      try{nativeRequested=requestDeliveryNativeGps(acceptPosition,()=>{});}catch(_){nativeRequested=false;}
-      if(browserGps){
-        try{watch=navigator.geolocation.watchPosition(acceptPosition,acceptError,{enableHighAccuracy:true,maximumAge:0,timeout:25000});}catch(_){watch=null;}
-        try{navigator.geolocation.getCurrentPosition(acceptPosition,acceptError,{enableHighAccuracy:true,maximumAge:0,timeout:20000});}catch(_){ }
-        // Coarse network-assisted fix is an extra candidate only; <=30 m remains mandatory.
-        try{navigator.geolocation.getCurrentPosition(acceptPosition,acceptError,{enableHighAccuracy:false,maximumAge:0,timeout:15000});}catch(_){ }
-      }
-      if(!nativeRequested&&!browserGps)finish(new Error('No supported location provider is available on this device.'));
-    });
-    if(!best||!Number.isFinite(best.acc)||best.acc<=0||best.acc>1000)throw new Error('No valid GPS coordinates received. Keep Location enabled and retry.');
-    _deliveryGpsCurrent=d;_deliveryGpsBest=best;_deliveryGpsSamples=[best];_deliveryGpsCaptureMode=captureMode;
-    const pinConfirmed=await new Promise(resolve=>{_deliveryGpsPinResolve=resolve;showDeliveryGpsPin(d,best);});
-    if(pinConfirmed==='retry')return await captureDeliveryGPS(d,captureMode);
-    if(!pinConfirmed){if(d.gpsAt!=='queued')toast('⚠️ Location not saved · confirm a pin with GPS accuracy <=30 m','#b45309');return false;}
-    return true;
-  } catch(e) { toast('⚠️ GPS not captured · '+(e.message||'try again'),'#b45309'); return false; }
+ const browserGps=!!navigator.geolocation,nativeGps=!!(window.AndroidLocation&&typeof window.AndroidLocation.getCurrentLocation==='function');
+ if((!browserGps&&!nativeGps)||!d?.consumerNo){toast('⚠️ No supported location provider or consumer identity','#b45309');return false;}
+ toast('📍 Waiting for stable GPS readings…','#2563eb');
+ try{
+  const best=await getStableDashboardStopFix(45000);
+  if(!best)throw new Error('No stable GPS cluster (3 readings over 8 seconds within 20 m) was available. No location was saved. Keep Location enabled near the entrance and retry.');
+  if(best.acc>30)throw new Error('GPS accuracy must be 30 m or better. No location was saved.');
+  _deliveryGpsCurrent=d;_deliveryGpsBest=best;_deliveryGpsSamples=best.samples;_deliveryGpsCaptureMode=captureMode;
+  const pinConfirmed=await new Promise(resolve=>{_deliveryGpsPinResolve=resolve;showDeliveryGpsPin(d,best);});
+  if(pinConfirmed==='retry')return await captureDeliveryGPS(d,captureMode);
+  if(!pinConfirmed){if(d.gpsAt!=='queued')toast('⚠️ Location not saved · confirm the entrance pin','#b45309');return false;}
+  return true;
+ }catch(e){toast('⚠️ GPS not captured · '+(e.message||'try again'),'#b45309');return false;}
 }
 function showDeliveryGpsPin(d,best){
   if(!window.L){toast('⚠️ Map unavailable · GPS not submitted','#b45309');const done=_deliveryGpsPinResolve;_deliveryGpsPinResolve=null;if(done)done(false);return;}
@@ -6505,7 +6503,6 @@ async function saveDeliveryGpsPin(){
   const offset=deliveryGpsDistance(best.lat,best.lng,p.lat,p.lng);
   if(!Number.isFinite(best.acc)||best.acc<=0||best.acc>30||offset>500){btn.disabled=true;toast('⚠️ Cannot save · GPS accuracy must be <=30 m and pin within 500 m','#b45309');return;}
   btn.disabled=true;btn.textContent='Saving…';
-  const offset=deliveryGpsDistance(best.lat,best.lng,p.lat,p.lng);
   if(!Number.isFinite(best.acc)||best.acc<=0||best.acc>30||offset>500){btn.disabled=false;btn.textContent='Confirm & Save';toast('⚠️ Cannot save · GPS must be <=30 m and entrance pin within 500 m','#b45309');return;}
   const payload={booking_key:String(d.orderNo||d.id||''),consumer_no:String(d.consumerNo),raw_lat:best.lat,raw_lng:best.lng,pin_lat:p.lat,pin_lng:p.lng,lat:p.lat,lng:p.lng,acc:best.acc,readings:_deliveryGpsSamples.slice(-5),capture_mode:_deliveryGpsCaptureMode};
   try{
