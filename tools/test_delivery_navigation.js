@@ -28,7 +28,7 @@ const ctx={state:{user:{name:"Driver A"},publishedRouteInfo:{route_date:"2026-11
  {stop_order:2,booking_key:"B2",consumer_no:"C2",lat:21.1,lng:79.1}],
  rows:[{booking:"B1",name:"Customer 1",consumer:"C1"},{booking:"B2",name:"Customer 2",consumer:"C2"},{booking:"B3",name:"Customer 3",consumer:"C3"}]},
  localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,String(v))},
- $:id=>els[id],localDateKey:()=>"2026-11-29",renderPublishedRouteMap:()=>{},window:{},navigator:{}};
+ $:id=>els[id],localDateKey:()=>"2026-11-29",renderPublishedRouteMap:()=>{},_navActive:false,window:{},navigator:{}};
 vm.createContext(ctx);vm.runInContext(code,ctx);
 const f=ctx.testFns;
 assert.deepStrictEqual(Array.from(f.rowsForNavigation(),x=>x.booking_key),["B1","B2","B3"]);
