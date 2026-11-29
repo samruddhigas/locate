@@ -41,19 +41,25 @@ async function syncNativeTrackSamples(){
  if(_trackSyncBusy||!state.token)return;
  _trackSyncBusy=true;
  try{
+  const sessionId=getTrackSessionId(),owner=state.user?.name||'';
   const nativeAvailable=!!(window.AndroidLocation&&typeof window.AndroidLocation.getPendingTrackSamples==='function');
-  const nativeSamples=nativeAvailable?await requestNativePendingSamples():[];
-  const activeBrowserQueue=_browserTrackSamples.filter(p=>p.owner===(state.user?.name||'')&&p.track_session_id===getTrackSessionId());
-  const browserSamples=activeBrowserQueue.slice(0,100);
-  const useNative=nativeSamples.length>0;
-  const batch=(useNative?nativeSamples:browserSamples).slice(0,100);
-  if(!batch.length)return;
-  const points=batch.map(p=>({lat:Number(p.lat),lng:Number(p.lng),accuracy_m:Number(p.accuracy_m),captured_at:new Date(Number(p.captured_at)).toISOString(),
-   speed_mps:p.speed_mps==null?null:Number(p.speed_mps),bearing_deg:p.bearing_deg==null?null:Number(p.bearing_deg),provider:String(p.provider||'fused')}));
-  const result=await api({action:'delivery_track',op:'append',track_session_id:getTrackSessionId(),source:useNative?'android_foreground':'browser_watch',points});
-  if(result.success){
-   if(useNative&&typeof window.AndroidLocation.ackTrackSamples==='function')window.AndroidLocation.ackTrackSamples(batch.length);
-   else{const sent=new Set(batch.map(p=>String(p.captured_at)));_browserTrackSamples=_browserTrackSamples.filter(p=>!(p.owner===(state.user?.name||'')&&p.track_session_id===getTrackSessionId()&&sent.has(String(p.captured_at))));try{localStorage.setItem(browserTrackQueueKey,JSON.stringify(_browserTrackSamples));}catch(_){}}
+  const nativeSamples=nativeAvailable?(await requestNativePendingSamples()).slice(0,80):[];
+  if(nativeSamples.length){
+   const points=nativeSamples.map(p=>({lat:Number(p.lat),lng:Number(p.lng),accuracy_m:Number(p.accuracy_m),captured_at:new Date(Number(p.captured_at)).toISOString(),
+    speed_mps:p.speed_mps==null?null:Number(p.speed_mps),bearing_deg:p.bearing_deg==null?null:Number(p.bearing_deg),provider:String(p.provider||'fused')}));
+   const result=await api({action:'delivery_track',op:'append',track_session_id:sessionId,source:'android_foreground',points});
+   if(result.success&&typeof window.AndroidLocation.ackTrackSamples==='function')window.AndroidLocation.ackTrackSamples(nativeSamples.length);
+  }
+  const browserSamples=_browserTrackSamples.filter(p=>p.owner===owner&&p.track_session_id===sessionId).slice(0,100);
+  if(browserSamples.length){
+   const points=browserSamples.map(p=>({lat:Number(p.lat),lng:Number(p.lng),accuracy_m:Number(p.accuracy_m),captured_at:new Date(Number(p.captured_at)).toISOString(),
+    speed_mps:p.speed_mps==null?null:Number(p.speed_mps),bearing_deg:p.bearing_deg==null?null:Number(p.bearing_deg),provider:String(p.provider||'browser_geolocation')}));
+   const result=await api({action:'delivery_track',op:'append',track_session_id:sessionId,source:'browser_watch',points});
+   if(result.success){
+    const sent=new Set(browserSamples.map(p=>String(p.captured_at)));
+    _browserTrackSamples=_browserTrackSamples.filter(p=>!(p.owner===owner&&p.track_session_id===sessionId&&sent.has(String(p.captured_at))));
+    try{localStorage.setItem(browserTrackQueueKey,JSON.stringify(_browserTrackSamples));}catch(_){}
+   }
   }
  }catch(err){console.warn('Shift GPS sync will retry:',err.message||err);}
  finally{_trackSyncBusy=false;}
