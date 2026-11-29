@@ -558,8 +558,13 @@ Deno.serve(async (req) => {
       const readings = Array.isArray(body.readings) ? body.readings.slice(-20) : [];
       const cleanReadings = readings.map((r:any) => ({lat:Number(r?.lat),lng:Number(r?.lng),acc:Number(r?.acc),ts:Number(r?.ts)}))
         .filter((r:any) => validCoord(r.lat,r.lng) && Number.isFinite(r.acc) && r.acc > 0 && r.acc <= 30 && Number.isFinite(r.ts) && Math.abs(Date.now()-r.ts) <= 5*60*1000);
-      if (cleanReadings.length < 1)
-        return Response.json({error:"At least one recent GPS fix is required"},{status:400,headers:cors});
+      if (cleanReadings.length < 3)
+        return Response.json({error:"At least three stable GPS readings are required before confirming the entrance pin"},{status:400,headers:cors});
+      const latestReading=cleanReadings.reduce((a:any,b:any)=>b.ts>a.ts?b:a);
+      const readingSpan=Math.max(...cleanReadings.map((r:any)=>r.ts))-Math.min(...cleanReadings.map((r:any)=>r.ts));
+      const clusterSpread=Math.max(...cleanReadings.map((r:any)=>Math.hypot((r.lat-latestReading.lat)*111320,(r.lng-latestReading.lng)*111320*Math.cos(latestReading.lat*Math.PI/180))));
+      if(readingSpan<8000||clusterSpread>20)
+        return Response.json({error:"GPS readings are not a stable entrance cluster yet. Stay near the entrance and retry."},{status:400,headers:cors});
       if (cleanReadings.some((r:any) => r.acc > 30))
         return Response.json({error:"GPS reading accuracy exceeds 30 metres"},{status:400,headers:cors});
       const pinOffset=Math.hypot((pinLat-rawLat)*111320,(pinLng-rawLng)*111320*Math.cos(rawLat*Math.PI/180));
@@ -596,6 +601,48 @@ Deno.serve(async (req) => {
         { error: "Session expired or invalid" },
         { status: 401, headers: cors },
       );
+    }
+
+    // Privacy-bounded delivery-shift GPS evidence. The client can append only
+    // points for the authenticated delivery identity; no client-supplied employee
+    // name is trusted. Track points are never customer pins and are not route stops.
+    if (action === "delivery_track") {
+      if (user.role !== "delivery")
+        return Response.json({error:"Only delivery accounts can submit shift tracking"}, {status:403,headers:cors});
+      const op=String(body.op||"");
+      if(op!=="append") return Response.json({error:"Unsupported tracking operation"},{status:400,headers:cors});
+      const sessionId=String(body.track_session_id||"");
+      if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(sessionId))
+        return Response.json({error:"Invalid tracking session"},{status:400,headers:cors});
+      if(!Array.isArray(body.points)||body.points.length<1||body.points.length>100)
+        return Response.json({error:"Submit 1–100 location samples per batch"},{status:400,headers:cors});
+      const now=Date.now();
+      const rows:any[]=[];
+      for(const p of body.points){
+        const lat=Number(p?.lat),lng=Number(p?.lng),accuracy=Number(p?.accuracy_m);
+        const capturedAt=new Date(String(p?.captured_at||""));
+        const speed=p?.speed_mps==null?null:Number(p.speed_mps);
+        const bearing=p?.bearing_deg==null?null:Number(p.bearing_deg);
+        if(!Number.isFinite(lat)||lat < -90||lat>90||!Number.isFinite(lng)||lng < -180||lng>180||
+          !Number.isFinite(accuracy)||accuracy<=0||accuracy>1000||Number.isNaN(capturedAt.getTime())||
+          capturedAt.getTime()>now+60000||capturedAt.getTime()<now-7*24*60*60*1000||
+          (speed!==null&&(!Number.isFinite(speed)||speed<0||speed>100))||
+          (bearing!==null&&(!Number.isFinite(bearing)||bearing<0||bearing>=360)))
+          return Response.json({error:"A tracking sample contains invalid or stale location data"},{status:400,headers:cors});
+        rows.push({delivery_man:user.name,track_session_id:sessionId,captured_at:capturedAt.toISOString(),
+          lat,lng,accuracy_m:accuracy,speed_mps:speed,bearing_deg:bearing,
+          provider:String(p?.provider||"unknown").slice(0,40),
+          source:["android_foreground","browser_watch"].includes(String(body.source))?String(body.source):"unknown"});
+      }
+      const unique=new Map<string,any>();
+      for(const row of rows) unique.set(row.captured_at,row);
+      const {data,error}=await db.from("lpg_delivery_track_points")
+        .upsert([...unique.values()],{onConflict:"delivery_man,track_session_id,captured_at",ignoreDuplicates:true})
+        .select("id");
+      if(error) return Response.json({error:"Could not save shift tracking samples"},{status:503,headers:cors});
+      // Retain shift telemetry for 30 days only; it is operational evidence, not a permanent employee trail.
+      await db.from("lpg_delivery_track_points").delete().lt("captured_at",new Date(Date.now()-30*24*60*60*1000).toISOString());
+      return Response.json({success:true,saved:(data||[]).length,received:rows.length},{headers:cors});
     }
 
     // Office-published, date-specific route sequences. Only approved customer GPS pins
@@ -1006,6 +1053,13 @@ Deno.serve(async (req) => {
       const cleanReadings = readings.map((r:any)=>({lat:Number(r?.lat),lng:Number(r?.lng),acc:Number(r?.acc),ts:Number(r?.ts)}))
         .filter((r:any)=>Number.isFinite(r.lat)&&r.lat>=-90&&r.lat<=90&&Number.isFinite(r.lng)&&r.lng>=-180&&r.lng<=180&&Number.isFinite(r.acc)&&r.acc>0&&r.acc<=30&&Number.isFinite(r.ts)&&r.ts<=nowMs+60*1000&&r.ts>=nowMs-gpsMaxAgeMs);
       if(cleanReadings.length<1) return Response.json({error:"At least one valid GPS reading is required within the allowed capture window"},{status:400,headers:cors});
+      if(user.role==="delivery"&&captureMode.startsWith("delivery_")){
+        if(cleanReadings.length<3) return Response.json({error:"At least three stable GPS readings are required before confirming a delivery entrance pin"},{status:400,headers:cors});
+        const latestReading=cleanReadings.reduce((a:any,b:any)=>b.ts>a.ts?b:a);
+        const readingSpan=Math.max(...cleanReadings.map((r:any)=>r.ts))-Math.min(...cleanReadings.map((r:any)=>r.ts));
+        const clusterSpread=Math.max(...cleanReadings.map((r:any)=>Math.hypot((r.lat-latestReading.lat)*111320,(r.lng-latestReading.lng)*111320*Math.cos(latestReading.lat*Math.PI/180))));
+        if(readingSpan<8000||clusterSpread>20) return Response.json({error:"GPS readings are not a stable entrance cluster yet. Stay near the customer entrance and retry."},{status:400,headers:cors});
+      }
       const capturedAtMs=Math.max(...cleanReadings.map((r:any)=>r.ts));
       const capturedAt=new Date(capturedAtMs).toISOString();
       if(user.role==="delivery"&&captureMode==="delivery_after_mark_delivered"&&(!bookingKey||bookingKey.length>120))
