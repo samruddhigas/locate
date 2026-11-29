@@ -62,7 +62,7 @@ class ShiftLocationService : Service() {
 
     private fun savePoint(location: Location) {
         val now = System.currentTimeMillis()
-        if (now - lastSavedAt < 3500L) return
+        if (now - lastSavedAt < 5000L) return
         val lat=location.latitude; val lng=location.longitude; val accuracy=location.accuracy.toDouble()
         if (!lat.isFinite() || lat !in -90.0..90.0 || !lng.isFinite() || lng !in -180.0..180.0 || !accuracy.isFinite() || accuracy<=0.0 || accuracy>1000.0) return
         val points=try { JSONArray(prefs.getString(KEY_POINTS,"[]") ?: "[]") } catch (_:Exception) { JSONArray() }
@@ -81,5 +81,5 @@ class ShiftLocationService : Service() {
         stopForeground(STOP_FOREGROUND_REMOVE); super.onDestroy()
     }
     override fun onBind(intent: Intent?): IBinder? = null
-    companion object { const val CHANNEL_ID="samruddhi_delivery_shift_location"; const val NOTIFICATION_ID=4107; const val KEY_POINTS="buffered_points"; const val MAX_POINTS=500 }
+    companion object { const val CHANNEL_ID="samruddhi_delivery_shift_location"; const val NOTIFICATION_ID=4107; const val KEY_POINTS="buffered_points"; const val MAX_POINTS=5000 }
 }
