@@ -400,26 +400,26 @@ Start a new chat and say:
 
 If the Library copy is unavailable, search for the exact filename. Do not infer current status from older chat messages or the private repository's status document. The GitHub PROJECT_HANDOVER.md is the master record; the private SAMRUDDHI-DELIVERY-APP repository is an automated mirror, not a second source of truth.
 
+**Chat sequence:** The current development conversation is Project Status Review 8. The next project conversation must be Project Status Review 9, followed by 10, 11, and so on without restarting the sequence. Keep unrelated AI Agent and ERP discussions outside this project sequence.
+
 ---
 
 ## 14. Current handover baseline — concise snapshot
 
-**Current checked state: 26 November 2026**
-- **Canonical repository:** samruddhigas/locate, branch main; latest GPS/offline-queue source SHA: 4f2de4c6fda2969075d574612ff67dce2bf38f07 (later documentation commits supersede it).
-- **Private mirror:** samruddhigas/SAMRUDDHI-DELIVERY-APP; automated 5-minute sync workflow installed, with manual source copy made. Check the latest sync workflow and validation runs before claiming the mirror is current.
+**Current checked state: 29 November 2026**
+- **Canonical repository:** samruddhigas/locate, branch main. Latest GPS audit documentation commit: 4fec7317a06e7f4058e999416b900086cdec89ec. Latest source commits and file paths are recorded in Section 25.
+- **Private mirror:** samruddhigas/SAMRUDDHI-DELIVERY-APP. Mirror synchronization was not independently checked during this audit; do not claim it is current without checking its latest workflow.
 - **Production Supabase:** only uggqsvgxjhvdfkddqzyh, ACTIVE_HEALTHY.
-- **Edge Functions:** lpg-api v52 ACTIVE; deliveryapp v3 ACTIVE.
-- **Dashboard:** build label v36. Delivery Mark Done reuses a fresh high-quality warm GPS fix or watches for at most 3 seconds for a better fix, then proceeds without falsely claiming GPS capture if no acceptable fix is available.
-- **Standalone DeliveryApp:** service-worker cache samruddhi-delivery-v17; fresh warm fix at or better than 10 m is reused immediately, otherwise a short 3-second improvement window is used. Actual reported accuracy is retained.
-- **Customer location page:** root index.html is canonical; it accepts a 10 m fix immediately or the best fresh fix up to 30 m after a 3-second bounded window, then provides road/satellite layers and draggable/tap-to-place entrance pin.
-- **Maps:** CARTO/OpenStreetMap road tiles and Esri satellite tiles; Google Maps links are used for navigation. These are not Google Maps JavaScript tiles.
-- **Temporary-location verification:** first valid visit = candidate; second consistent visit on a different India-local day = provisional; third consistent visit on a different day = temporary-approved and eligible for route optimization. Same-day repeat bookings do not increase the count. Temporary pins never overwrite office-approved permanent pins.
-- **Deviation handling:** against an office-approved pin, up to 30 m is matched, 30–50 m creates a warning exception, and over 50 m creates a deviation exception. More than 20 m from a temporary cluster creates an outlier exception. Office staff can review/resolve exceptions with a note.
-- **Database baseline checked:** 10,988 masters; 8,284 delivered rows; 254 pending rows. GPS and location-observation tables were empty at the previous read-only count; synthetic verification tests were rolled back and retained no test records.
-- **Backend verification:** lpg-api v52 ACTIVE; production function deployed from checked-in source. Synthetic SQL transaction tests confirmed candidate → provisional → temporary_approved, same-day repeat deduplication, and 111.19 m deviation exception creation.
-- **CI:** public static validation passed for the 26 November GPS responsiveness source commits. Check GitHub Pages deployment for the latest source commit separately.
-- **Not verified:** actual GPS capture, tile rendering, touch dragging, offline queue recovery, or WhatsApp customer capture on a physical Android phone. No physical handset was attached to this session.
-- **Data safety:** no production consumer, pending, delivered, completion or approved GPS rows were altered by the synthetic SQL tests. Do not run test inserts outside rollback transactions.
+- **Edge Functions:** lpg-api v54 ACTIVE; deliveryapp v3 ACTIVE. No Edge Function deployment was performed during the 29 November source-only audit.
+- **Dashboard:** build label v37; references production lpg-api v54.
+- **Standalone DeliveryApp:** service-worker cache samruddhi-delivery-v20. Fresh GPS acquisition can hand off a <=30 m fix after a five-second refinement window. Routine delivery visits do not require a manual entrance-map interaction; initial mapping and manual correction retain the map.
+- **Native Android DeliveryApp wrapper:** version 1.0.1 / versionCode 2; uses Google Play Services Fused Location followed by Android GPS_PROVIDER and NETWORK_PROVIDER fallback. GitHub Actions build and physical installation remain unconfirmed.
+- **Customer location page:** root index.html; opens entrance map after a fresh <=30 m fix has been refined for five seconds. Uses browser geolocation in a customer browser/WebView; the native DeliveryApp wrapper does not load this customer page.
+- **WhatsApp GPS campaign:** secure create_links backend action and wa.me link generation are present in source. Production lpg_gps_links count is 0; no live customer link submission has been verified.
+- **Location bank:** lpg_gps 0; lpg_gps_history 0; lpg_gps_temporary 0; lpg_delivery_location_observations 0; lpg_delivery_location_exceptions 0. Four existing delivery completions have gps_status=not_captured.
+- **GPS safeguards:** backend continues to enforce fresh, positive reported accuracy <=30 m for saved GPS evidence; approved consumer pins are protected; route planning uses approved or eligible temporary pins only. No 7 m guarantee is made.
+- **Validation:** JavaScript syntax passed for standalone DeliveryApp, consumer page scripts, Dashboard scripts and service worker. Public GitHub Pages live retrieval, Android APK build, WhatsApp end-to-end capture, and real Android field tests remain unverified.
+- **Data safety:** the audit used read-only production SQL. No production consumer, booking, delivered-cylinder, completion, GPS or route rows were modified.
 
 ---
 
