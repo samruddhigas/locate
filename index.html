@@ -468,7 +468,7 @@ function onGPSReading(pos){
   updateAccMeter(_bestFix.acc);
   // Give the receiver a few seconds to refine a good first fix instead of
   // stopping at the first transient reading that happens to report <=10 m.
-  if(_bestFix.acc<=10&&Date.now()-_captureStartedAt>=5000)showEntranceMap(_bestFix);
+  if(_bestFix.acc<=30&&Date.now()-_captureStartedAt>=5000)showEntranceMap(_bestFix);
 }
 function onGPSError(err){
   if(!_capturing)return;
