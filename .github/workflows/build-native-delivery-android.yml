@@ -42,3 +42,32 @@ jobs:
           name: samruddhi-delivery-android-debug
           path: android-location/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
+  emulator-smoke:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download the exact APK built above
+        uses: actions/download-artifact@v4
+        with:
+          name: samruddhi-delivery-android-debug
+          path: ./artifact
+      - name: Install and launch on Android 15 emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: |
+            set -euo pipefail
+            adb logcat -c
+            adb install -r ./artifact/app-debug.apk
+            adb shell am start -n com.samruddhigas.delivery/.MainActivity
+            sleep 12
+            test -n "$(adb shell pidof com.samruddhigas.delivery)"
+            if adb logcat -d -t 2000 | grep -q "FATAL EXCEPTION"; then
+              adb logcat -d -t 2000
+              exit 1
+            fi
+            echo "APK installed, MainActivity launched, and no fatal app crash was detected."
