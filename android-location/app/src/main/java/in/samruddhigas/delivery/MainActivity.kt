@@ -29,6 +29,8 @@ class MainActivity : Activity() {
     private var pendingCallback: String? = null
     private var permissionInFlight = false
     private var pendingShiftStart = false
+    private var pendingShiftUser: String? = null
+    private var pendingShiftSession: String? = null
     private val permissionRequest = 7001
     private val notificationPermissionRequest = 7002
     private val appUrl = "https://samruddhigas.github.io/locate/deliveryapp/"
@@ -57,8 +59,15 @@ class MainActivity : Activity() {
 
 
     private fun launchShiftService() {
+        val user = pendingShiftUser ?: return
+        val session = pendingShiftSession ?: return
         val intent = Intent(this, ShiftLocationService::class.java)
+            .putExtra("delivery_man", user)
+            .putExtra("track_session_id", session)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent) else startService(intent)
+        pendingShiftStart = false
+        pendingShiftUser = null
+        pendingShiftSession = null
     }
 
     private fun requestFineLocationIfNeeded() {
@@ -68,8 +77,11 @@ class MainActivity : Activity() {
 
     inner class NativeLocationBridge {
         @JavascriptInterface
-        fun startShiftTracking() {
+        fun startShiftTracking(userName: String, trackSessionId: String) {
             runOnUiThread {
+                if (userName.isBlank() || userName.length > 100 || !trackSessionId.matches(Regex("[0-9a-fA-F-]{36}"))) return@runOnUiThread
+                pendingShiftUser = userName
+                pendingShiftSession = trackSessionId
                 val fine = ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
                 if (!fine) { pendingShiftStart = true; requestFineLocationIfNeeded(); return@runOnUiThread }
                 if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
