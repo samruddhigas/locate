@@ -218,34 +218,109 @@ function getCoords(r){const rawLat=pick(r,['lat','latitude','gps_lat','location_
 function localDateKey(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 
 let _publishedMap=null,_publishedMarkers=null,_publishedRoadLine=null,_publishedMapToken=0,_publishedTileLayer=null;
-function openGoogleMapsNavigation(points,origin){if(!Array.isArray(points)||!points.length)throw new Error('No GPS destinations are available for navigation.');const valid=points.filter(p=>Number.isFinite(Number(p.lat))&&Number.isFinite(Number(p.lng)));if(!valid.length)throw new Error('No valid GPS destinations are available.');const last=valid[valid.length-1],params=new URLSearchParams({api:'1',destination:Number(last.lat)+','+Number(last.lng),travelmode:'driving',dir_action:'navigate'});if(origin&&Number.isFinite(Number(origin.lat))&&Number.isFinite(Number(origin.lng)))params.set('origin',Number(origin.lat)+','+Number(origin.lng));const via=valid.slice(0,-1);if(via.length)params.set('waypoints',via.map(p=>Number(p.lat)+','+Number(p.lng)).join('|'));const url='https://www.google.com/maps/dir/?'+params.toString();if(window.AndroidLocation&&typeof window.AndroidLocation.openNavigation==='function'){window.AndroidLocation.openNavigation(url);return;}const win=window.open(url,'_blank');if(!win)location.href=url;}
-function rowsForNavigation(){return state.publishedRoute.filter(s=>Number.isFinite(Number(s.lat))&&Number.isFinite(Number(s.lng))).slice().sort((a,b)=>Number(a.stop_order)-Number(b.stop_order)).map(s=>({lat:Number(s.lat),lng:Number(s.lng)}));}
+function rowsForNavigation(){
+ return state.publishedRoute.filter(s=>Number.isFinite(Number(s.lat))&&Number.isFinite(Number(s.lng)))
+  .slice().sort((a,b)=>Number(a.stop_order)-Number(b.stop_order));
+}
+function routeProgressKey(){
+ const route=state.publishedRouteInfo||{};
+ const date=String(route.route_date||localDateKey());
+ const version=String(route.id||route.route_id||route.route_version||route.published_at||'published');
+ return 'samruddhi_route_progress_v2:'+String(state.user?.name||'delivery')+':'+date+':'+version;
+}
+function getRouteProgress(){
+ const rows=rowsForNavigation();
+ if(!rows.length)return 0;
+ let value=0;
+ try{value=Number(localStorage.getItem(routeProgressKey())||0)}catch(_){}
+ return Number.isFinite(value)?Math.max(0,Math.min(rows.length-1,Math.floor(value))):0;
+}
+function setRouteProgress(index){
+ const rows=rowsForNavigation(),value=Math.max(0,Math.min(Math.max(0,rows.length-1),Math.floor(Number(index)||0)));
+ try{localStorage.setItem(routeProgressKey(),String(value));}catch(_){}
+ return value;
+}
+function openGoogleMapsNavigation(stop){
+ if(!stop||!Number.isFinite(Number(stop.lat))||!Number.isFinite(Number(stop.lng)))throw new Error('This stop has no valid GPS coordinates. Ask the office to correct its approved location.');
+ const params=new URLSearchParams({api:'1',destination:Number(stop.lat)+','+Number(stop.lng),travelmode:'driving',dir_action:'navigate'});
+ const url='https://www.google.com/maps/dir/?'+params.toString();
+ if(window.AndroidLocation&&typeof window.AndroidLocation.openNavigation==='function'){window.AndroidLocation.openNavigation(url);return;}
+ const win=window.open(url,'_blank');
+ if(!win)location.href=url;
+}
+function navigateToRouteStop(index){
+ const rows=rowsForNavigation(),target=rows[index];
+ if(!target)throw new Error('There are no more GPS stops in this published route.');
+ setRouteProgress(index);
+ renderRouteNavigation();
+ openGoogleMapsNavigation(target);
+}
+function renderRouteNavigation(){
+ const panel=$('publishedRouteNavigation');
+ if(!panel)return;
+ const rows=rowsForNavigation();
+ if(!rows.length){panel.hidden=true;return;}
+ panel.hidden=false;
+ const index=getRouteProgress(),stop=rows[index],assigned=new Map(state.rows.map(r=>[String(r.booking),r]));
+ const booking=assigned.get(String(stop.booking_key));
+ $('routeNavProgress').textContent='STOP '+(index+1)+' OF '+rows.length;
+ $('routeNavCustomer').textContent=booking?.name||('Consumer '+stop.consumer_no);
+ $('routeNavMeta').textContent='Consumer '+stop.consumer_no+(booking?.area?' · '+booking.area:'')+(booking?.address?' · '+booking.address:'');
+ $('routeNavProgressFill').style.width=((index+1)/rows.length*100)+'%';
+ $('publishedRouteStart').textContent='▶ Navigate to Stop '+(index+1);
+ $('publishedRouteStart').disabled=false;
+ $('publishedRouteStart').onclick=()=>{try{navigateToRouteStop(index);}catch(e){$('publishedRouteStatus').textContent=e.message||'Could not open navigation.';}};
+ const next=$('routeNavNext');
+ next.disabled=index>=rows.length-1;
+ next.textContent=index>=rows.length-1?'Last stop reached':'Reached — Next Stop →';
+ next.onclick=()=>{
+  if(index>=rows.length-1)return;
+  const nextIndex=setRouteProgress(index+1);
+  renderPublishedRouteMap();
+  $('routeNavStatus').textContent='Stop '+(index+1)+' acknowledged for navigation progress only. Delivery status was not changed.';
+  try{navigateToRouteStop(nextIndex);}catch(e){$('routeNavStatus').textContent=e.message||'Could not open next stop navigation.';}
+ };
+ $('routeNavRestart').onclick=()=>{
+  setRouteProgress(0);renderPublishedRouteMap();
+  $('routeNavStatus').textContent='Route progress reset to Stop 1. No delivery records were changed.';
+ };
+ $('routeNavStatus').textContent=index===rows.length-1?'Final GPS stop in the office-published route.':'Next destination: Stop '+(index+1)+'. Tap Navigate to open turn-by-turn Google Maps guidance.';
+}
 function renderPublishedRouteMap(){
  const panel=$('publishedRoutePanel');
  if(!panel)return;
- const stops=state.publishedRoute.filter(s=>Number.isFinite(Number(s.lat))&&Number.isFinite(Number(s.lng)));
+ const allStops=state.publishedRoute.slice().sort((a,b)=>Number(a.stop_order)-Number(b.stop_order));
+ const stops=allStops.filter(s=>Number.isFinite(Number(s.lat))&&Number.isFinite(Number(s.lng)));
  if(!stops.length){panel.hidden=true;return;}
  panel.hidden=false;
  $('publishedRouteTitle').textContent='Office-approved optimized route';
- const navBtn=$('publishedRouteStart');if(navBtn){navBtn.disabled=false;navBtn.textContent='▶ Start route in Google Maps';navBtn.onclick=()=>{try{const ordered=rowsForNavigation();openGoogleMapsNavigation(ordered,state.depot&&Number.isFinite(Number(state.depot.lat))&&Number.isFinite(Number(state.depot.lng))?state.depot:null);}catch(e){$('publishedRouteStatus').textContent=e.message||'Could not start navigation.';}};}
-
- $('publishedRouteSummary').textContent=stops.length+' GPS stops · '+(state.publishedRouteInfo?.total_distance_km?Number(state.publishedRouteInfo.total_distance_km).toFixed(2)+' km office estimate':'published stop order');
- const rows=stops.slice().sort((a,b)=>Number(a.stop_order)-Number(b.stop_order));
+ $('publishedRouteSummary').textContent=stops.length+' GPS stops · '+(state.publishedRouteInfo?.total_distance_km?Number(state.publishedRouteInfo.total_distance_km).toFixed(2)+' km office estimate':'published stop order')+(stops.length<allStops.length?' · '+(allStops.length-stops.length)+' stop(s) missing GPS':'');
+ renderRouteNavigation();
+ const rows=allStops;
+ const navRows=rowsForNavigation();
+ const activeIndex=getRouteProgress();
+ const activeStop=navRows[activeIndex];
  const assigned=new Map(state.rows.map(r=>[String(r.booking),r]));
  $('publishedRouteStops').replaceChildren();
  rows.forEach((stop,i)=>{
   const booking=assigned.get(String(stop.booking_key));
-  const item=document.createElement('div');item.className='route-stop-row';
+  const hasGps=Number.isFinite(Number(stop.lat))&&Number.isFinite(Number(stop.lng));
+  const navIndex=navRows.findIndex(x=>String(x.booking_key)===String(stop.booking_key));
+  const item=document.createElement('div');
+  item.className='route-stop-row'+(hasGps&&String(stop.booking_key)===String(activeStop?.booking_key)?' route-stop-active':'')+(!hasGps?' route-stop-no-gps':'');
   const badge=document.createElement('span');badge.className='route-stop-badge';badge.textContent=String(i+1);
   const info=document.createElement('div');info.className='route-stop-info';
   const name=document.createElement('b');name.textContent=booking?.name||('Consumer '+stop.consumer_no);
-  const sub=document.createElement('small');sub.textContent='Consumer '+stop.consumer_no+(booking?.area?' · '+booking.area:'');
-  info.append(name,sub);item.append(badge,info);const nav=document.createElement('button');nav.type='button';nav.className='route-stop-nav';nav.textContent='Navigate';nav.onclick=()=>{try{openGoogleMapsNavigation([{lat:Number(stop.lat),lng:Number(stop.lng)}],null);}catch(e){$('publishedRouteStatus').textContent=e.message||'Could not open navigation.';}};item.append(nav);$('publishedRouteStops').append(item);
+  const sub=document.createElement('small');sub.textContent='Consumer '+stop.consumer_no+(booking?.area?' · '+booking.area:'')+(!hasGps?' · GPS NOT AVAILABLE':'');
+  info.append(name,sub);item.append(badge,info);
+  const nav=document.createElement('button');nav.type='button';nav.className='route-stop-nav';nav.textContent=hasGps?(navIndex===activeIndex?'Navigate now':'Navigate'):'GPS missing';nav.disabled=!hasGps;
+  nav.onclick=()=>{try{navigateToRouteStop(navIndex);}catch(e){$('publishedRouteStatus').textContent=e.message||'Could not open navigation.';}};
+  item.append(nav);$('publishedRouteStops').append(item);
  });
  if(!window.L){$('publishedRouteStatus').textContent='Map library did not load. Refresh when internet is available.';return;}
  const points=[];
- if(state.depot&&Number.isFinite(Number(state.depot.lat))&&Number.isFinite(Number(state.depot.lng)))points.push({lat:Number(state.depot.lat),lng:Number(state.depot.lng),label:'Depot',kind:'depot'});
- rows.forEach((s,i)=>points.push({lat:Number(s.lat),lng:Number(s.lng),label:String(i+1),kind:'stop',stop:s}));
+ if(state.depot&&Number.isFinite(Number(state.depot.lat))&&Number.isFinite(Number(state.depot.lng)))points.push({lat:Number(state.depot.lat),lng:Number(state.depot.lng),label:'D',kind:'depot'});
+ rows.forEach((s,i)=>{if(Number.isFinite(Number(s.lat))&&Number.isFinite(Number(s.lng)))points.push({lat:Number(s.lat),lng:Number(s.lng),label:String(i+1),kind:'stop',stop:s,active:String(s.booking_key)===String(activeStop?.booking_key)});});
  if(!_publishedMap){
   _publishedMap=L.map('publishedRouteMap',{zoomControl:true,scrollWheelZoom:false,maxZoom:21}).setView([points[0].lat,points[0].lng],16);
   _publishedTileLayer=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:21,maxNativeZoom:19,keepBuffer:4,updateWhenIdle:true,attribution:'© OpenStreetMap contributors'}).addTo(_publishedMap);
@@ -257,13 +332,13 @@ function renderPublishedRouteMap(){
  if(_publishedRoadLine){_publishedMap.removeLayer(_publishedRoadLine);_publishedRoadLine=null;}
  const latlngs=points.map(p=>[p.lat,p.lng]);
  points.forEach(p=>{
-  const html=p.kind==='depot'?'<div class="route-map-marker depot">D</div>':'<div class="route-map-marker">'+p.label+'</div>';
+  const html=p.kind==='depot'?'<div class="route-map-marker depot">D</div>':'<div class="route-map-marker'+(p.active?' active':'')+'">'+p.label+'</div>';
   const icon=L.divIcon({className:'route-map-marker-wrap',html,iconSize:[30,30],iconAnchor:[15,15]});
   const marker=L.marker([p.lat,p.lng],{icon});
   marker.bindPopup(p.kind==='depot'?'Starting / ending depot':'Stop '+p.label+' · Consumer '+p.stop.consumer_no);
   _publishedMarkers.addLayer(marker);
  });
- const fallback=()=>{if(token!==_publishedMapToken)return;_publishedRoadLine=L.polyline(latlngs,{color:'#1676d2',weight:5,opacity:.9,dashArray:'9 7'}).addTo(_publishedMap);$('publishedRouteStatus').textContent='Road-routing service unavailable. Showing the published stop sequence as a straight-line guide; use Google Maps navigation for turn-by-turn directions.';};
+ const fallback=()=>{if(token!==_publishedMapToken)return;_publishedRoadLine=L.polyline(latlngs,{color:'#1676d2',weight:5,opacity:.9,dashArray:'9 7'}).addTo(_publishedMap);$('publishedRouteStatus').textContent='Road-routing service unavailable. Showing the published stop sequence as a straight-line guide; Google Maps navigation opens each stop individually.';};
  if(points.length>=2){
   $('publishedRouteStatus').textContent='Loading road route for the office-published stop order…';
   const coords=points.map(p=>p.lng+','+p.lat).join(';');
@@ -275,7 +350,7 @@ function renderPublishedRouteMap(){
     if(!route?.geometry?.coordinates?.length)throw new Error('No road route returned');
     const road=route.geometry.coordinates.map(c=>[c[1],c[0]]);
     _publishedRoadLine=L.polyline(road,{color:'#1676d2',weight:5,opacity:.92}).addTo(_publishedMap);
-    $('publishedRouteStatus').textContent='Road route loaded · '+(route.distance/1000).toFixed(2)+' km · '+Math.max(1,Math.round(route.duration/60))+' min estimated driving. Stop order is controlled by the office.';
+    $('publishedRouteStatus').textContent='Road overview loaded · '+(route.distance/1000).toFixed(2)+' km · '+Math.max(1,Math.round(route.duration/60))+' min estimated driving. Google Maps opens each approved stop one by one.';
    }).catch(fallback);
  }else{$('publishedRouteStatus').textContent='Only one GPS stop is available.';}
  if(latlngs.length){_publishedMap.fitBounds(L.latLngBounds(latlngs),{padding:[28,28],maxZoom:18});if(latlngs.length===1)_publishedMap.setZoom(18);}
