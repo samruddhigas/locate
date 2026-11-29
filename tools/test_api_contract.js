@@ -77,6 +77,8 @@ assert.ok(app.includes("delivery_manual_lookup"), "DeliveryApp must support GPS-
 assert.ok(app.includes("pendingGps:state.pendingGps"), "Offline GPS captures must persist across reloads");
 assert.ok(app.includes("Delivery NOT marked done. Valid GPS (1–30 m) is required."), "Delivery must remain pending if GPS capture fails");
 assert.ok(api.includes('acc > 30'), "Server must enforce a realistic 30m maximum GPS accuracy");
+assert.ok(api.includes("const preciseSingle=cleanReadings.length===1&&acc<=7&&cleanReadings[0].acc<=7"), "Delivery GPS must accept one fresh <=7 m reading only as the documented high-confidence exception");
+assert.ok(api.includes("readingSpan<8000||clusterSpread>20"), "Delivery GPS above 7 m must retain the 3-reading, 8-second, 20-metre stationary cluster gate");
 assert.ok(api.includes('"delivery_manual_lookup"'), "Server must permit GPS-only consumer lookup for delivery accounts");
 assert.ok(api.includes('gps_status: hasUsableGps ? "captured_pending_location_check" : "not_captured"'), "Completion must record GPS status separately from delivery status");
 assert.ok(api.includes('record_lpg_delivery_location_observation'), "Each completed delivery must run server-side repeated-location verification");
