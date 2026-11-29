@@ -84,7 +84,7 @@ t.renderRouteNavigation();
 assert.strictEqual(elements.routeNavProgress.textContent, "STOP 1 OF 3");
 elements.publishedRouteStart.onclick();
 assert.strictEqual(opened.length, 1);
-assert(opened[0].includes("destination=21.0%2C79.0"));
+assert(opened[0].includes("destination=21%2C79"));
 assert(opened[0].includes("dir_action=navigate"));
 assert(!opened[0].includes("waypoints="));
 assert.strictEqual(t.getRouteProgress(), 0);
