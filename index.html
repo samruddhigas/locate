@@ -518,7 +518,7 @@ function showEntranceMap(c,allowWeakFix=false){
   if(!window.L){document.getElementById('pinDistance').textContent='Map unavailable; GPS accuracy must be 30 m or better before submitting.';updateEntranceDistance();return;}
   if(!_consumerMap){
     _consumerMap=L.map('consumerPinMap',{zoomControl:true}).setView([c.lat,c.lng],19);
-    _consumerStreetLayer=L.tileLayer('https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',{maxZoom:22,attribution:'© OpenStreetMap contributors © CARTO'});
+    _consumerStreetLayer=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:22,attribution:'© OpenStreetMap contributors'});
     _consumerSatelliteLayer=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:20,attribution:'Tiles © Esri'});
     _consumerStreetLayer.addTo(_consumerMap);_consumerMapLayer='street';
     _consumerMap.on('click',e=>{if(_consumerMarker){_consumerMarker.setLatLng(e.latlng);updateEntranceDistance();}});
