@@ -31,6 +31,7 @@ const ctx={state:{user:{name:"Driver A"},publishedRouteInfo:{route_date:"2026-11
  $:id=>els[id],localDateKey:()=>"2026-11-29",renderPublishedRouteMap:()=>{},_navActive:false,window:{},navigator:{}};
 vm.createContext(ctx);vm.runInContext(code,ctx);
 const f=ctx.testFns;
+ctx.renderPublishedRouteMap=()=>f.renderRouteNavigation();
 assert.deepStrictEqual(Array.from(f.rowsForNavigation(),x=>x.booking_key),["B1","B2","B3"]);
 assert.strictEqual(f.getRouteProgress(),0);
 f.renderRouteNavigation();
