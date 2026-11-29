@@ -472,7 +472,7 @@ function onGPSReading(pos){
   if(recent.length<3)return;
   const anchor=recent[recent.length-1];
   const cluster=recent.filter(r=>pointDistance(anchor.lat,anchor.lng,r.lat,r.lng)<=20&&anchor.ts-r.ts<=30000);
-  if(cluster.length<3||cluster[cluster.length-1].ts-cluster[0].ts<5000)return;
+  if(cluster.length<3||cluster[cluster.length-1].ts-cluster[0].ts<8000)return;
   const stableBest=cluster.reduce((a,b)=>b.acc<a.acc?b:a);
   const elapsed=Date.now()-_captureStartedAt;
   if((stableBest.acc<=7&&elapsed>=5000)||(stableBest.acc<=10&&elapsed>=8000)||(stableBest.acc<=30&&elapsed>=15000))showEntranceMap(stableBest);
