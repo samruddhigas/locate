@@ -236,7 +236,7 @@ async function captureGps(r,button,captureMode='delivery_initial_mapping',option
     if(!bestFix||fix.acc<bestFix.acc)bestFix=fix;
     button.textContent='Best GPS '+Math.round(bestFix.acc)+' m…';
     if(status)status.textContent='Improving GPS fix · best so far '+Math.round(bestFix.acc)+' m';
-    if(bestFix.acc<=10&&Date.now()-startedAt>=5000)finish();
+    if(bestFix.acc<=30&&Date.now()-startedAt>=5000)finish();
    };
    let nativeRequested=false;
    const acceptError=err=>{if(err.code===1&&!nativeRequested)finish(new Error('Browser location permission denied. Allow precise location or use the Samruddhi Android app.'));else if(status)status.textContent='One location provider is unavailable; waiting for the other provider…';};
@@ -255,7 +255,7 @@ async function captureGps(r,button,captureMode='delivery_initial_mapping',option
   let pin={lat:best.lat,lng:best.lng};
   // Every GPS capture, including Mark Done, requires an entrance-map pin confirmation.
   // Weak fixes may be inspected on-map, but saving stays disabled until accuracy is <=30 m.
-  const selected=await chooseGpsPin(r,best);
+  const selected=captureMode==='delivery_after_mark_delivered'?{lat:best.lat,lng:best.lng}:await chooseGpsPin(r,best);
   if(selected?.retry){if(status)status.textContent='Refreshing GPS…';return await captureGps(r,button,captureMode,options);}
   if(!selected){if(status)status.textContent='Map selection cancelled or GPS accuracy is above 30 m. No location was submitted.';button.textContent='Capture GPS again';return {saved:false,message:'Pin confirmation unavailable. GPS accuracy must be 30 m or better.'};}
   pin=selected;
