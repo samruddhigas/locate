@@ -1233,3 +1233,36 @@ No production customer master, delivered-cylinder, pending-booking, or completio
 - Android build workflow: https://github.com/samruddhigas/locate/actions/workflows/build-native-delivery-android.yml
 
 **Conversation sequence:** this is Project Status Review 8. Next is Project Status Review 9.
+
+
+## Project Status Review 9 — DeliveryApp GPS capture failure (29 November 2026)
+
+### User-reported field evidence
+- The owner supplied an Android Chrome screenshot from the DeliveryApp showing the alert: “A stable stop GPS cluster was not available… No delivery GPS was saved.”
+- The detail dialog remained on “Finding best GPS…” and the capture did not complete. This is direct evidence that the current live capture flow is still failing on a real handset; source-only checks must not be described as field verification.
+
+### Root-cause finding in DeliveryApp source
+- Before this fix, `waitForStableStopFix()` only polled previously collected native shift samples and the browser's background shift queue. It did not start a dedicated foreground capture session. If the shift tracker had not produced enough eligible samples (or the native track bridge was unavailable), the capture could time out even while the user was standing at the customer's entrance.
+- This made the capture path unnecessarily dependent on background/shift telemetry rather than collecting fresh location evidence for the current visit.
+
+### Fix committed
+- Updated `deliveryapp/app.js` in commit `7b2e9512edb058b71e3b00138ad0b44e36b2d55b`.
+- The foreground capture now starts its own high-accuracy browser watch and independently requests Android fused one-shot fixes when the native bridge is available.
+- Recent shift samples may seed the capture, but fresh readings continue to be collected. The capture requires at least 3 eligible readings spanning 8 seconds, within a 20 m cluster, with reported accuracy no worse than 30 m and no high-speed reading. The entrance pin remains a separate user-confirmed draggable map selection.
+- This change does not weaken server validation, increase the 30 m accuracy ceiling, auto-approve a pin, or alter booking allocation/completion records.
+
+### Verification status
+- GitHub accepted the update on `main`; commit SHA above.
+- The source update is committed, but no Android handset retest or successful production GPS row has yet been observed. Do not mark the GPS issue resolved until a real capture succeeds and the corresponding observation/completion evidence is confirmed in the production database.
+- Dashboard-embedded capture has a separate helper and must continue to be tested independently for parity.
+- GitHub Pages publication and Android APK build/install status remain unverified in this review.
+
+### Next required checks
+1. Re-fetch the committed `deliveryapp/app.js` and confirm the dedicated foreground collector is present.
+2. Run a JavaScript syntax check on the complete updated file and inspect native bridge callback compatibility.
+3. Verify on Android with app foregrounded at an open-sky customer entrance: stable capture, draggable entrance pin, successful GPS submission, and expected database observation.
+4. Repeat with weak GPS, denied permission, browser-only fallback, and native fused provider; ensure no false GPS success.
+5. Keep office-approved pins protected and verify route planning only uses eligible approved/validated coordinates.
+6. Synchronize the Library reference copy after the master document update; previous attempts did not advance Library version 11, so do not claim synchronization until independently verified.
+
+**Status:** Foreground capture collection improved in source and committed. Real-device validation and successful production capture remain pending.
