@@ -8,7 +8,7 @@ const trackSessionKey='samruddhi_delivery_track_session_v1';
 const trackOwnerKey='samruddhi_delivery_track_owner_v1';
 const browserTrackQueueKey='samruddhi_delivery_browser_track_queue_v1';
 let _trackSessionId=localStorage.getItem(trackSessionKey)||'';
-let _browserTrackSamples=(()=>{try{return JSON.parse(localStorage.getItem(browserTrackQueueKey)||'[]').filter(p=>p&&Number.isFinite(Number(p.lat))&&Number.isFinite(Number(p.lng))&&Number.isFinite(Number(p.accuracy_m))&&Number.isFinite(Number(p.captured_at));}catch(_){return [];}})();
+let _browserTrackSamples=(()=>{try{return JSON.parse(localStorage.getItem(browserTrackQueueKey)||'[]').filter(p=>p&&Number.isFinite(Number(p.lat))&&Number.isFinite(Number(p.lng))&&Number.isFinite(Number(p.accuracy_m))&&Number.isFinite(Number(p.captured_at)));}catch(_){return [];}})();
 let _browserLastTrackAt=0;
 function getTrackSessionId(){
  const owner=state.user?.name||'';
