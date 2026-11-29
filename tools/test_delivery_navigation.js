@@ -61,4 +61,6 @@ assert.strictEqual(f.navInstruction({maneuver:{type:"turn",modifier:"left"},name
 assert.strictEqual(f.navInstruction({maneuver:{type:"arrive"}}),"You have reached the customer");
 assert.strictEqual(f.inAppNavDistance(1250),"1.3 km");
 assert(storage.size>0,"Progress must be stored locally");
-assert(html.includes("id=\\"routeNavBatch\\""),"In-app batch indicator missing");\nassert(!html.includes("routeNavGoogleFallback")&&!source.includes("openCurrentBatchInGoogleMaps"),"External Google Maps fallback must not be present");\nconsole.log("In-app navigation tests passed: no external app handoff, MapLibre/OpenFreeMap, live GPS hooks, turn instructions, internal 10/8-stop batches, sequential stops, persistent progress and restart.");
+assert(html.includes('id="routeNavBatch"'),"In-app batch indicator missing");
+assert(!html.includes("routeNavGoogleFallback")&&!source.includes("openCurrentBatchInGoogleMaps"),"External Google Maps fallback must not be present");
+console.log("In-app navigation tests passed: no external app handoff, MapLibre/OpenFreeMap, live GPS hooks, turn instructions, internal 10/8-stop batches, sequential stops, persistent progress and restart.");
