@@ -301,12 +301,11 @@ async function captureGps(r,button,captureMode='delivery_initial_mapping',option
  const status=detail?detail.querySelector('.gps-status'):null;
  button.disabled=true;button.textContent='Finding best GPS…';
  try{
-  // Continuously request fresh GNSS/high-accuracy fixes. Never average coordinates:
-  // while the delivery person is moving, averaging would place the customer between locations.
-  // Reuse the continuously warmed GNSS fix whenever it is recent and sufficiently accurate.
-  // This removes the per-delivery cold-start delay without pretending a weak fix is precise.
-  const stableStop=captureMode==='delivery_after_mark_delivered'?await waitForStableStopFix(45000):null;
-  if(captureMode==='delivery_after_mark_delivered'&&!stableStop)throw new Error('A stable stop GPS cluster was not available. Keep the app open at the customer entrance, wait for GPS readings to settle, then retry. Delivery was NOT marked done.');
+  // Delivery captures use the same stationary-cluster rule as the consumer location form.
+  // Never average moving coordinates; require a stable stop before showing the entrance pin.
+  const requiresStableStop=String(captureMode||'').startsWith('delivery_');
+  const stableStop=requiresStableStop?await waitForStableStopFix(45000):null;
+  if(requiresStableStop&&!stableStop)throw new Error('A stable stop GPS cluster was not available. Keep the app open at the customer entrance, wait for GPS readings to settle, then retry. No delivery GPS was saved.');
   const best=stableStop||await new Promise((resolve,reject)=>{
    let watchId=null,deadline=null,bestFix=null,finished=false,startedAt=Date.now();
    const finish=(err)=>{
