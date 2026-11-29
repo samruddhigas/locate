@@ -6506,7 +6506,7 @@ async function captureDeliveryGPS(d, captureMode='delivery_after_mark_delivered'
  toast('📍 Waiting for stable GPS readings…','#2563eb');
  try{
   const best=await getStableDashboardStopFix(40000);
-  if(!best)throw new Error('No stable GPS cluster (3 readings over 8 seconds within 20 m) was available. No location was saved. Keep Location enabled near the entrance and retry.');
+  if(!best)throw new Error('No fresh precise GPS fix or stable cluster (3 readings over 8 seconds within 20 m) was available. No location was saved. Keep Location enabled near the entrance and retry.');
   if(best.acc>30)throw new Error('GPS accuracy must be 30 m or better. No location was saved.');
   _deliveryGpsCurrent=d;_deliveryGpsBest=best;_deliveryGpsSamples=best.samples;_deliveryGpsCaptureMode=captureMode;
   const pinConfirmed=await new Promise(resolve=>{_deliveryGpsPinResolve=resolve;showDeliveryGpsPin(d,best);});
