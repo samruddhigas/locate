@@ -526,10 +526,13 @@ function showEntranceMap(c,allowWeakFix=false){
   document.getElementById('pinMapPanel').style.display='block';
   if(!window.L){document.getElementById('pinDistance').textContent='Map unavailable; GPS accuracy must be 30 m or better before submitting.';updateEntranceDistance();return;}
   if(!_consumerMap){
-    _consumerMap=L.map('consumerPinMap',{zoomControl:true,scrollWheelZoom:true,zoomSnap:0.5}).setView([c.lat,c.lng],18);
-    _consumerStreetLayer=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:22,maxNativeZoom:19,keepBuffer:3,updateWhenIdle:true,attribution:'© OpenStreetMap contributors'});
-    _consumerSatelliteLayer=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:22,maxNativeZoom:17,keepBuffer:3,updateWhenIdle:true,attribution:'Tiles © Esri'});
-    _consumerStreetLayer.on('tileerror',()=>{const el=document.getElementById('pinDistance');if(el)el.textContent='Road map tiles are not loading. Check internet access; GPS and manual pin remain available.';});
+    _consumerMap=L.map('consumerPinMap',{zoomControl:true,scrollWheelZoom:true,zoomSnap:0.5,zoomDelta:1,maxZoom:22}).setView([c.lat,c.lng],18);
+    _consumerStreetLayer=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:22,maxNativeZoom:19,keepBuffer:4,updateWhenIdle:true,attribution:'Tiles © Esri'});
+    _consumerOsmFallback=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:22,maxNativeZoom:19,keepBuffer:3,updateWhenIdle:true,attribution:'© OpenStreetMap contributors'});
+    _consumerSatelliteLayer=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:22,maxNativeZoom:17,keepBuffer:4,updateWhenIdle:true,attribution:'Tiles © Esri'});
+    _consumerStreetFailed=false;
+    _consumerStreetLayer.on('tileerror',()=>{if(!_consumerStreetFailed){_consumerStreetFailed=true;_consumerMap.removeLayer(_consumerStreetLayer);_consumerOsmFallback.addTo(_consumerMap);}const el=document.getElementById('pinDistance');if(el)el.textContent='Using OpenStreetMap fallback for road details.';});
+    _consumerStreetLayer.on('load',()=>{_consumerStreetFailed=false;});
     _consumerSatelliteLayer.on('tileerror',()=>{const el=document.getElementById('pinDistance');if(el)el.textContent='Satellite imagery is unavailable at this zoom or network. Switch to Road map or zoom out.';});
     _consumerStreetLayer.addTo(_consumerMap);_consumerMapLayer='street';
     _consumerMap.on('click',e=>{if(_consumerMarker){_consumerMarker.setLatLng(e.latlng);updateEntranceDistance();}});
@@ -546,10 +549,11 @@ function showEntranceMap(c,allowWeakFix=false){
 }
 function setConsumerMapLayer(which){
   if(!_consumerMap)return;
-  if(_consumerMapLayer==='street'&&_consumerStreetLayer)_consumerMap.removeLayer(_consumerStreetLayer);
+  if(_consumerMapLayer==='street'&&_consumerStreetLayer){_consumerMap.removeLayer(_consumerStreetLayer);if(_consumerOsmFallback)_consumerMap.removeLayer(_consumerOsmFallback);}
   if(_consumerMapLayer==='satellite'&&_consumerSatelliteLayer)_consumerMap.removeLayer(_consumerSatelliteLayer);
   _consumerMapLayer=which==='satellite'?'satellite':'street';
-  (_consumerMapLayer==='satellite'?_consumerSatelliteLayer:_consumerStreetLayer).addTo(_consumerMap);
+  (_consumerMapLayer==='satellite'?_consumerSatelliteLayer:(_consumerStreetFailed?_consumerOsmFallback:_consumerStreetLayer)).addTo(_consumerMap);
+  _consumerMap.invalidateSize(true);
 }
 function updateEntranceDistance(){
   const btn=document.getElementById('confirmLocationBtn'),el=document.getElementById('pinDistance');
