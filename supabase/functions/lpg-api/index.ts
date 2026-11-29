@@ -1275,10 +1275,11 @@ Deno.serve(async (req) => {
         return Response.json({data:data||[]},{headers:cors});
       }
       if (["save","manual_save","approve"].includes(op)) {
-        const lat=body.lat, lng=body.lng, acc=Number(body.acc ?? 5);
-        if (!consumerNo || consumerNo.length>40 || !validCoords(lat,lng) || !Number.isFinite(acc) || acc<0 || acc>10000)
-          return Response.json({ error:"Invalid consumer number or GPS coordinates" }, { status:400, headers:cors });
+        const lat=body.lat, lng=body.lng;
         const isManualSave=op === "manual_save";
+        const acc=isManualSave?null:Number(body.acc ?? 5);
+        if (!consumerNo || consumerNo.length>40 || !validCoords(lat,lng) || (!isManualSave && (!Number.isFinite(acc) || acc<=0 || acc>30)))
+          return Response.json({ error:"Invalid consumer number or GPS coordinates" }, { status:400, headers:cors });
         const source=op === "approve" ? "approved" : (isManualSave ? "office_manual" : (["staff_pin","manual","approved"].includes(String(body.source)) ? String(body.source) : "staff_pin"));
         const locationStatus=op === "approve" ? "approved" : (isManualSave ? "unverified" : "approved");
         const now=new Date().toISOString();
