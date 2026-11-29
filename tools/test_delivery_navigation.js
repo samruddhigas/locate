@@ -35,7 +35,7 @@ ctx.renderPublishedRouteMap=()=>f.renderRouteNavigation();
 assert.deepStrictEqual(Array.from(f.rowsForNavigation(),x=>x.booking_key),["B1","B2","B3"]);
 const batchRows=Array.from({length:27},(_,i)=>({stop_order:i+1,booking_key:"B"+(i+1),consumer_no:"C"+(i+1),lat:21+i/100,lng:79+i/100}));
 const batches=Array.from(f.buildNavigationBatches(batchRows));
-assert.deepStrictEqual(batches.map(b=>[b.startIndex,b.endIndex]),[[0,8],[9,17],[18,26]],"Batches must contain 9 new stops: 1-9, 10-18, 19-26");
+assert.deepStrictEqual(batches.map(b=>[b.startIndex,b.endIndex]),[[0,8],[8,17],[17,26]],"Batches must contain 9 new stops: 1-9, 10-18, 19-26");
 ctx.state.publishedRoute=batchRows;
 assert.strictEqual(f.currentNavigationBatchLabel(),"BATCH 1/3 · STOPS 1–9");
 f.setRouteProgress(8);
