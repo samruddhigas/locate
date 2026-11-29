@@ -66,13 +66,18 @@ class ShiftLocationService : Service() {
         val lat=location.latitude; val lng=location.longitude; val accuracy=location.accuracy.toDouble()
         if (!lat.isFinite() || lat !in -90.0..90.0 || !lng.isFinite() || lng !in -180.0..180.0 || !accuracy.isFinite() || accuracy<=0.0 || accuracy>1000.0) return
         val points=try { JSONArray(prefs.getString(KEY_POINTS,"[]") ?: "[]") } catch (_:Exception) { JSONArray() }
-        points.put(JSONObject().put("lat",lat).put("lng",lng).put("accuracy_m",accuracy).put("captured_at",location.time)
+        val sample=JSONObject().put("lat",lat).put("lng",lng).put("accuracy_m",accuracy).put("captured_at",location.time)
             .put("speed_mps",if(location.hasSpeed()) location.speed.toDouble() else JSONObject.NULL)
             .put("bearing_deg",if(location.hasBearing()) location.bearing.toDouble() else JSONObject.NULL)
-            .put("provider",location.provider ?: "fused"))
+            .put("provider",location.provider ?: "fused")
+        points.put(sample)
         val trimmed=JSONArray(); val start=(points.length()-MAX_POINTS).coerceAtLeast(0)
         for(i in start until points.length()) trimmed.put(points.getJSONObject(i))
-        prefs.edit().putString(KEY_POINTS,trimmed.toString()).apply()
+        val recent=try { JSONArray(prefs.getString(KEY_RECENT,"[]") ?: "[]") } catch (_:Exception) { JSONArray() }
+        recent.put(sample)
+        val recentTrimmed=JSONArray(); val recentStart=(recent.length()-MAX_RECENT).coerceAtLeast(0)
+        for(i in recentStart until recent.length()) recentTrimmed.put(recent.getJSONObject(i))
+        prefs.edit().putString(KEY_POINTS,trimmed.toString()).putString(KEY_RECENT,recentTrimmed.toString()).apply()
         lastSavedAt=now
     }
 
@@ -81,5 +86,5 @@ class ShiftLocationService : Service() {
         stopForeground(STOP_FOREGROUND_REMOVE); super.onDestroy()
     }
     override fun onBind(intent: Intent?): IBinder? = null
-    companion object { const val CHANNEL_ID="samruddhi_delivery_shift_location"; const val NOTIFICATION_ID=4107; const val KEY_POINTS="buffered_points"; const val MAX_POINTS=5000 }
+    companion object { const val CHANNEL_ID="samruddhi_delivery_shift_location"; const val NOTIFICATION_ID=4107; const val KEY_POINTS="buffered_points"; const val KEY_RECENT="recent_points"; const val MAX_POINTS=5000; const val MAX_RECENT=60 }
 }
