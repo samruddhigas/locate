@@ -19,11 +19,20 @@ function requestNativeTrackSamples(){
   try{window.AndroidLocation.getTrackSamples(id);setTimeout(()=>{if(window.__nativeTrackCallbacks[id]){delete window.__nativeTrackCallbacks[id];resolve([]);}},2500);}catch(_){delete window.__nativeTrackCallbacks[id];resolve([]);}
  });
 }
+function requestNativePendingSamples(){
+ return new Promise(resolve=>{
+  if(!window.AndroidLocation||typeof window.AndroidLocation.getPendingTrackSamples!=='function'){resolve([]);return;}
+  const id='pending_'+Date.now()+'_'+Math.random().toString(36).slice(2,8);
+  window.__nativeTrackCallbacks=window.__nativeTrackCallbacks||{};
+  window.__nativeTrackCallbacks[id]=raw=>{delete window.__nativeTrackCallbacks[id];try{resolve(JSON.parse(raw||'[]'));}catch(_){resolve([]);}};
+  try{window.AndroidLocation.getPendingTrackSamples(id);setTimeout(()=>{if(window.__nativeTrackCallbacks[id]){delete window.__nativeTrackCallbacks[id];resolve([]);}},2500);}catch(_){delete window.__nativeTrackCallbacks[id];resolve([]);}
+ });
+}
 async function syncNativeTrackSamples(){
  if(_trackSyncBusy||!state.token||!window.AndroidLocation||typeof window.AndroidLocation.getTrackSamples!=='function')return;
  _trackSyncBusy=true;
  try{
-  const samples=await requestNativeTrackSamples();
+  const samples=await requestNativePendingSamples();
   if(!samples.length)return;
   const batch=samples.slice(0,100);
   const points=batch.map(p=>({lat:Number(p.lat),lng:Number(p.lng),accuracy_m:Number(p.accuracy_m),captured_at:new Date(Number(p.captured_at)).toISOString(),
