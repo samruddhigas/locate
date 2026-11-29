@@ -7732,12 +7732,13 @@ function openPinMap(cno) {
     geocodeConsumerAddress(consumer).then(found=>{
       if(_pinCno!==cno||!found||!_adminMap||!_adminMarker)return;
       const point=[found.lat,found.lng];_adminMap.setView(point,19);_adminMarker.setLatLng(point);
+      document.getElementById('officePinLat').value=found.lat.toFixed(6);document.getElementById('officePinLng').value=found.lng.toFixed(6);
       document.getElementById('pinMapCoords').textContent='Address estimate — adjust the pin to the exact entrance · '+found.lat.toFixed(6)+', '+found.lng.toFixed(6);
     }).catch(()=>{});
   }
 }
 
-function applyOfficePinCoordinates(){const lat=Number(document.getElementById('officePinLat')?.value),lng=Number(document.getElementById('officePinLng')?.value);if(!Number.isFinite(lat)||lat < -90||lat>90||!Number.isFinite(lng)||lng < -180||lng>180){showToastMain('Enter valid latitude (-90 to 90) and longitude (-180 to 180).');return;}if(!_adminMarker||!_adminMap)return;_adminMarker.setLatLng([lat,lng]);_adminMap.setView([lat,lng],Math.max(17,_adminMap.getZoom()));document.getElementById('pinMapCoords').textContent=`Office coordinates · UNVERIFIED · ${lat.toFixed(6)}, ${lng.toFixed(6)}`;}
+function applyOfficePinCoordinates(){const lat=Number(document.getElementById('officePinLat')?.value),lng=Number(document.getElementById('officePinLng')?.value);if(String(document.getElementById('officePinLat')?.value??'').trim()===''||String(document.getElementById('officePinLng')?.value??'').trim()===''||!Number.isFinite(lat)||lat < -90||lat>90||!Number.isFinite(lng)||lng < -180||lng>180){showToastMain('Enter valid latitude (-90 to 90) and longitude (-180 to 180).');return;}if(!_adminMarker||!_adminMap)return;_adminMarker.setLatLng([lat,lng]);_adminMap.setView([lat,lng],Math.max(17,_adminMap.getZoom()));document.getElementById('pinMapCoords').textContent=`Office coordinates · UNVERIFIED · ${lat.toFixed(6)}, ${lng.toFixed(6)}`;}
 
 function closePinMap() {
   document.getElementById('pinMapModal').classList.remove('open');
@@ -8896,7 +8897,7 @@ async function buildRouteOptimizer() {
     const dm = p.deliveryMan || '(Unassigned)';
     if (!byDM.has(dm)) byDM.set(dm, []);
     if (!fallbackByDM.has(dm)) fallbackByDM.set(dm, new Map());
-    const gps = STATE.consumerGPS[p.consumerNo] || STATE.temporaryConsumerGPS?.[p.consumerNo];
+    const gps = STATE.consumerGPS[p.consumerNo] || STATE.temporaryConsumerGPS?.[p.consumerNo] || STATE.gpsApprovals?.[p.consumerNo];
     const isTemporary = gps?.status === 'temporary_approved' || gps?.source === 'temporary_auto_approved';
     const gpsIsApproved = gps && (isTemporary || gps.status === 'approved' || gps.source === 'approved' || gps.source === 'staff_pin') &&
       Number.isFinite(Number(gps.lat)) && Number(gps.lat) >= -90 && Number(gps.lat) <= 90 &&
