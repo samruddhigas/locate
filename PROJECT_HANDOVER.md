@@ -409,7 +409,7 @@ If the Library copy is unavailable, search for the exact filename. Do not infer 
 **Snapshot checked: 29 November 2026, after the native Android package repair, GPS contract repair and manual entrance-coordinate implementation. This section supersedes older version/count snapshots above.**
 
 - **Canonical source:** `https://github.com/samruddhigas/locate`.
-- **DeliveryApp mirror:** `https://github.com/samruddhigas/SAMRUDDHI-DELIVERY-APP`; its scheduled sync now mirrors the complete `android-location/` project as well as the DeliveryApp web assets, API function and migrations. The latest manual-coordinate sync is queued for verification.
+- **DeliveryApp mirror:** `https://github.com/samruddhigas/SAMRUDDHI-DELIVERY-APP`; its scheduled sync mirrors the complete `android-location/` project as well as the DeliveryApp web assets, API function and migrations. Latest sync run `46260261691` and validation run `46260261726` succeeded; eight key source files were compared and their Git blob hashes match.
 - **Supabase:** only project `uggqsvgxjhvdfkddqzyh` is used. `lpg-api` v60 is deployed and active; `deliveryapp` remains v3. No database migration or customer-data write was made during this repair.
 - **Dashboard:** release label v46 / build v39; it uses `lpg-api` v60. The embedded DeliveryApp now has the same native-first bounded GPS acquisition and entrance-pin correction controls.
 - **DeliveryApp web cache:** service-worker cache `samruddhi-delivery-v32-manual-pin-scroll`; app script URL version `20261129-manual-pin-scroll`.
@@ -1341,7 +1341,7 @@ No production customer master, delivered-cylinder, pending-booking, or completio
 3. **Server/client GPS rule mismatch:** the client and consumer-link path allowed one <=7 m reading, but `gps_capture` still rejected every delivery capture with fewer than three readings. `lpg-api` v60 now accepts the documented single <=7 m exception; all other delivery captures still require >=3 readings over >=8 seconds within a 20 m stationary cluster. The 30 m maximum accuracy check remains.
 4. **Manual entrance correction missing:** validated manual latitude/longitude controls were added to the consumer capture page, standalone DeliveryApp and Dashboard-embedded DeliveryApp. Drag, tap, manual coordinates, 500 m offset validation and raw-vs-entrance coordinate separation are retained.
 5. **Cache and release metadata:** DeliveryApp cache is v32; standalone script query is `20261129-manual-pin-scroll`; Dashboard is v46 / build v39 / API v60.
-6. **Repository drift:** the private DeliveryApp repository's sync workflow was changed to mirror the canonical `android-location/` folder as well as the web app and Supabase function. The sync workflow no longer attempts to push workflow files with a token lacking workflow permissions. The latest manual-coordinate sync is queued; verify exact blob equality after it completes.
+6. **Repository drift:** the private DeliveryApp repository's sync workflow was changed to mirror the canonical `android-location/` folder as well as the web app and Supabase function. The sync workflow no longer attempts to push workflow files with a token lacking workflow permissions. Latest sync run `46260261691` and validation run `46260261726` succeeded; key web, Android and API file Git blob hashes match between repositories.
 
 ### 28.2 Failure register
 
@@ -1380,7 +1380,7 @@ No production customer master, delivered-cylinder, pending-booking, or completio
 - Production GPS tables are still empty: `lpg_gps=0`, `lpg_gps_history=0`, `lpg_gps_temporary=0`, `lpg_delivery_location_observations=0`, `lpg_delivery_location_exceptions=0`, `lpg_gps_links=0`.
 - All four existing `lpg_delivery_completions` rows remain `gps_status='not_captured'`. No end-to-end field delivery GPS persistence can be claimed until a real device records a visit.
 - The actual OSM/Esri tile requests and WebView rendering have not been confirmed on a physical phone.
-- The latest private mirror sync for manual entrance controls is queued; compare source/mirror Git blob hashes before marking repository synchronization complete.
+- The latest private mirror sync for manual entrance controls completed; source/mirror Git blob hashes match for `app.js`, `index.html`, `sw.js`, `manifest.json`, `MainActivity.kt`, `ShiftLocationService.kt`, Gradle configuration and `lpg-api/index.ts`.
 - The APK is a debug build for field testing, not a production-signed release.
 
 ### 28.6 Deployment and testing links
