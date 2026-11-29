@@ -155,13 +155,56 @@ async function getStableStopFix(){
  return null;
 }
 async function waitForStableStopFix(timeoutMs=45000){
- const deadline=Date.now()+timeoutMs;
- while(Date.now()<deadline){
-  const fix=await getStableStopFix();
-  if(fix&&fix.acc<=30)return fix;
-  await new Promise(resolve=>setTimeout(resolve,2000));
- }
- return null;
+ // Do not depend only on the background shift trail: start a dedicated foreground
+ // capture session so a fresh GPS cluster can be built even when shift samples are absent.
+ const deadline=Date.now()+timeoutMs, readings=[];
+ let watchId=null,nativeTimer=null,finished=false;
+ const addPosition=pos=>{
+  if(finished||!pos||!pos.coords)return;
+  const c=pos.coords,acc=Number(c.accuracy),ts=Number(pos.timestamp)||Date.now();
+  const lat=Number(c.latitude),lng=Number(c.longitude),speed=c.speed==null?null:Number(c.speed);
+  if(!Number.isFinite(lat)||lat < -90||lat>90||!Number.isFinite(lng)||lng < -180||lng>180||
+     !Number.isFinite(acc)||acc<=0||acc>30||!Number.isFinite(ts)||ts>Date.now()+5000||
+     Date.now()-ts>10000||(speed!==null&&(!Number.isFinite(speed)||speed>2.5)))return;
+  if(readings.some(p=>Math.abs(p.ts-ts)<700))return;
+  readings.push({lat,lng,acc,ts,speed});readings.sort((a,b)=>a.ts-b.ts);
+  while(readings.length>24)readings.shift();
+ };
+ const inspect=()=>{
+  const now=Date.now(),fresh=readings.filter(p=>now-p.ts<=15000).slice(-12);
+  if(fresh.length<3)return null;
+  const anchor=fresh[fresh.length-1];
+  const cluster=fresh.filter(p=>distance(anchor,p)<=20&&anchor.ts-p.ts<=30000);
+  if(cluster.length<3||cluster[cluster.length-1].ts-cluster[0].ts<8000)return null;
+  const best=cluster.reduce((a,b)=>b.acc<a.acc?b:a);
+  return {lat:best.lat,lng:best.lng,acc:best.acc,ts:best.ts,source:'foreground_capture_cluster',
+   sampleCount:cluster.length,samples:cluster.map(p=>({lat:p.lat,lng:p.lng,acc:p.acc,ts:p.ts}))};
+ };
+ // Seed with recent shift samples, but always continue collecting fresh readings below.
+ try{const existing=await requestNativeTrackSamples();existing.forEach(p=>addPosition({coords:{latitude:p.lat,longitude:p.lng,accuracy:p.accuracy_m,speed:p.speed_mps},timestamp:p.captured_at}));}catch(_){}
+ _browserTrackSamples.filter(p=>p.owner===(state.user?.name||'')&&p.track_session_id===getTrackSessionId())
+  .forEach(p=>addPosition({coords:{latitude:p.lat,longitude:p.lng,accuracy:p.accuracy_m,speed:p.speed_mps},timestamp:p.captured_at}));
+ return await new Promise(resolve=>{
+  const finish=value=>{
+   if(finished)return;finished=true;
+   if(watchId!==null&&navigator.geolocation)navigator.geolocation.clearWatch(watchId);
+   if(nativeTimer!==null)clearInterval(nativeTimer);
+   resolve(value);
+  };
+  const check=()=>{const fix=inspect();if(fix)finish(fix);else if(Date.now()>=deadline)finish(null);};
+  if(navigator.geolocation){
+   try{watchId=navigator.geolocation.watchPosition(pos=>{addPosition(pos);check();},()=>{}, {enableHighAccuracy:true,maximumAge:0,timeout:12000});}catch(_){}
+   try{navigator.geolocation.getCurrentPosition(pos=>{addPosition(pos);check();},()=>{}, {enableHighAccuracy:true,maximumAge:0,timeout:12000});}catch(_){}
+  }
+  // Android fused-location one-shots are sampled independently of the shift tracker.
+  const requestNative=()=>{if(window.AndroidLocation&&typeof window.AndroidLocation.getCurrentLocation==='function'){
+   requestNativeGps(pos=>{addPosition(pos);check();},()=>{});
+  }};
+  requestNative();nativeTimer=setInterval(requestNative,3500);
+  const poll=setInterval(()=>{check();if(finished)clearInterval(poll);},500);
+  setTimeout(()=>{if(!finished)finish(inspect());},Math.max(0,timeoutMs));
+  check();
+ });
 }
 function distance(a,b){const rad=x=>x*Math.PI/180;const R=6371000;const dLat=rad(b.lat-a.lat),dLon=rad(b.lng-a.lng);const x=Math.sin(dLat/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLon/2)**2;return 2*R*Math.atan2(Math.sqrt(x),Math.sqrt(1-x))}
 function getCoords(r){const rawLat=pick(r,['lat','latitude','gps_lat','location_lat']),rawLng=pick(r,['lng','longitude','gps_lng','location_lng']);if(rawLat===''||rawLng==='')return null;const lat=Number(rawLat),lng=Number(rawLng);if(Number.isFinite(lat)&&lat>=-90&&lat<=90&&Number.isFinite(lng)&&lng>=-180&&lng<=180)return {lat,lng};return null}
