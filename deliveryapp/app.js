@@ -392,10 +392,9 @@ async function captureGps(r,button,captureMode='delivery_initial_mapping',option
   if(!best||!Number.isFinite(best.acc)||best.acc<=0||best.acc>1000)throw new Error('No valid GPS coordinate was received. Keep Location enabled and retry.');
   const accuracy=best.acc;
   let pin={lat:best.lat,lng:best.lng};
-  // Routine delivery visits use the fresh GPS fix directly; initial mapping and manual corrections still require entrance-pin confirmation.
-  // Capture prioritizes <=7 m, then <=10 m, then accepts <=30 m after a bounded 15-second refinement window.
-  // Keep the movable entrance pin for every capture mode, including first delivery.
-  // The raw GPS coordinate remains separate from the final entrance pin.
+  // Every capture mode uses the same movable entrance-pin confirmation workflow.
+  // A <=7 m fix may open the map immediately; otherwise the bounded refinement/cluster rules apply.
+  // The raw device measurement remains separate from the manually selected entrance coordinate.
   const selected=await chooseGpsPin(r,best);
   if(selected?.retry){if(status)status.textContent='Refreshing GPS…';return await captureGps(r,button,captureMode,options);}
   if(!selected){if(status)status.textContent='Map selection cancelled or GPS accuracy is above 30 m. No location was submitted.';button.textContent='Capture GPS again';return {saved:false,message:'Pin confirmation unavailable. GPS accuracy must be 30 m or better.'};}
