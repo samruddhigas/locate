@@ -106,20 +106,18 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun clearTrackSamples() {
-            runOnUiThread {
-                getSharedPreferences("samruddhi_shift_gps", MODE_PRIVATE).edit().putString(ShiftLocationService.KEY_POINTS, "[]").putString(ShiftLocationService.KEY_RECENT, "[]").apply()
-            }
+            getSharedPreferences("samruddhi_shift_gps", MODE_PRIVATE).edit()
+                .putString(ShiftLocationService.KEY_POINTS, "[]")
+                .putString(ShiftLocationService.KEY_RECENT, "[]").apply()
         }
 
         @JavascriptInterface
         fun ackTrackSamples(count: Int) {
-            runOnUiThread {
-                val prefs = getSharedPreferences("samruddhi_shift_gps", MODE_PRIVATE)
-                val points = try { JSONArray(prefs.getString(ShiftLocationService.KEY_POINTS, "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
-                val remaining = JSONArray()
-                for (i in count.coerceIn(0, points.length()) until points.length()) remaining.put(points.getJSONObject(i))
-                prefs.edit().putString(ShiftLocationService.KEY_POINTS, remaining.toString()).apply()
-            }
+            val prefs = getSharedPreferences("samruddhi_shift_gps", MODE_PRIVATE)
+            val points = try { JSONArray(prefs.getString(ShiftLocationService.KEY_POINTS, "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
+            val remaining = JSONArray()
+            for (i in count.coerceIn(0, points.length()) until points.length()) remaining.put(points.getJSONObject(i))
+            prefs.edit().putString(ShiftLocationService.KEY_POINTS, remaining.toString()).apply()
         }
 
         @JavascriptInterface
