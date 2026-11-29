@@ -392,7 +392,7 @@
 const LPG_API_URL = 'https://uggqsvgxjhvdfkddqzyh.supabase.co/functions/v1/lpg-api';
 let _linkToken='', _apiKey='', _consumerNo='', _consumerName='', _consumerArea='';
 let _capturing=false, _captureReady=false, _readings=[], _bestFix=null, _watchId=null, _captureTimer=null, _captureStartedAt=0;
-let _rawPosition=null, _entrancePosition=null, _consumerMap=null, _consumerMarker=null, _consumerStreetLayer=null, _consumerSatelliteLayer=null, _consumerMapLayer='street';
+let _rawPosition=null, _entrancePosition=null, _consumerMap=null, _consumerMarker=null, _consumerStreetLayer=null, _consumerSatelliteLayer=null, _consumerOsmFallback=null, _consumerStreetFailed=false, _consumerMapLayer='street';
 
 function validPublicKey(key) {
   try {
