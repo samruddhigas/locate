@@ -1,111 +1,50 @@
 #!/usr/bin/env node
 "use strict";
-const fs = require("fs");
-const vm = require("vm");
-const assert = require("assert");
-const source = fs.readFileSync(require("path").join(__dirname, "..", "deliveryapp", "app.js"), "utf8");
-
-function extractFunction(name) {
-  const marker = "function " + name + "(";
-  const start = source.indexOf(marker);
-  assert(start >= 0, "Missing function: " + name);
-  const open = source.indexOf("{", start);
-  let depth = 0, quote = null, escaped = false, lineComment = false, blockComment = false, template = false;
-  for (let i = open; i < source.length; i++) {
-    const ch = source[i], next = source[i + 1];
-    if (lineComment) { if (ch === "\n") lineComment = false; continue; }
-    if (blockComment) { if (ch === "*" && next === "/") { blockComment = false; i++; } continue; }
-    if (quote) {
-      if (escaped) { escaped = false; continue; }
-      if (ch === "\\") { escaped = true; continue; }
-      if (ch === quote) quote = null;
-      continue;
-    }
-    if (template) {
-      if (escaped) { escaped = false; continue; }
-      if (ch === "\\") { escaped = true; continue; }
-      if (ch === "`") template = false;
-      continue;
-    }
-    if (ch === "/" && next === "/") { lineComment = true; i++; continue; }
-    if (ch === "/" && next === "*") { blockComment = true; i++; continue; }
-    if (ch === "'" || ch === '"') { quote = ch; continue; }
-    if (ch === "`") { template = true; continue; }
-    if (ch === "{") depth++;
-    if (ch === "}" && --depth === 0) return source.slice(start, i + 1);
-  }
-  throw new Error("Unclosed function: " + name);
+const fs=require("fs"),vm=require("vm"),assert=require("assert"),path=require("path");
+const source=fs.readFileSync(path.join(__dirname,"..","deliveryapp","app.js"),"utf8");
+const html=fs.readFileSync(path.join(__dirname,"..","deliveryapp","index.html"),"utf8");
+const native=fs.readFileSync(path.join(__dirname,"..","android-location","app/src/main/java/in/samruddhigas/delivery/MainActivity.kt"),"utf8");
+function extract(name){
+ const marker="function "+name+"(",start=source.indexOf(marker);assert(start>=0,"Missing "+name);
+ const open=source.indexOf("{",start);let depth=0,q=null,esc=false;
+ for(let i=open;i<source.length;i++){const c=source[i];if(q){if(esc)esc=false;else if(c==="\\")esc=true;else if(c===q)q=null;continue;}if(c==="'"||c==='"'||c===String.fromCharCode(96)){q=c;continue;}if(c==="{")depth++;if(c==="}"&&--depth===0)return source.slice(start,i+1);}
+ throw Error("Unclosed "+name);
 }
-
-const names = ["rowsForNavigation", "routeProgressKey", "getRouteProgress", "setRouteProgress",
-  "openGoogleMapsNavigation", "navigateToRouteStop", "renderRouteNavigation"];
-const code = names.map(extractFunction).join("\n") + "\n;globalThis.__test={rowsForNavigation,routeProgressKey,getRouteProgress,setRouteProgress,openGoogleMapsNavigation,navigateToRouteStop,renderRouteNavigation};";
-const store = new Map();
-const opened = [];
-const elements = {
-  publishedRouteNavigation: { hidden: true },
-  routeNavProgress: {}, routeNavCustomer: {}, routeNavMeta: {},
-  routeNavProgressFill: { style: {} },
-  publishedRouteStart: {}, routeNavNext: {}, routeNavRestart: {}, routeNavStatus: {}
-};
-const context = {
-  state: {
-    user: { name: "SANDIP" },
-    publishedRouteInfo: { route_date: "2026-11-29", route_version: 4 },
-    publishedRoute: [
-      { stop_order: 3, booking_key: "B3", consumer_no: "C3", lat: 21.2, lng: 79.2 },
-      { stop_order: 1, booking_key: "B1", consumer_no: "C1", lat: 21.0, lng: 79.0 },
-      { stop_order: 2, booking_key: "B2", consumer_no: "C2", lat: 21.1, lng: 79.1 }
-    ],
-    rows: [
-      { booking: "B1", consumer: "C1", name: "Customer One", area: "Area 1" },
-      { booking: "B2", consumer: "C2", name: "Customer Two", area: "Area 2" },
-      { booking: "B3", consumer: "C3", name: "Customer Three", area: "Area 3" }
-    ],
-    done: new Set()
-  },
-  localStorage: {
-    getItem: k => store.has(k) ? store.get(k) : null,
-    setItem: (k, v) => store.set(k, String(v))
-  },
-  URLSearchParams,
-  window: { AndroidLocation: { openNavigation: url => opened.push(url) } },
-  $: id => elements[id],
-  localDateKey: () => "2026-11-29",
-  renderPublishedRouteMap: () => context.__test.renderRouteNavigation()
-};
-vm.createContext(context);
-vm.runInContext(code, context);
-const t = context.__test;
-
-assert.deepStrictEqual(Array.from(t.rowsForNavigation(), x => x.booking_key), ["B1", "B2", "B3"]);
-assert.strictEqual(t.getRouteProgress(), 0);
-t.renderRouteNavigation();
-assert.strictEqual(elements.routeNavProgress.textContent, "STOP 1 OF 3");
-elements.publishedRouteStart.onclick();
-assert.strictEqual(opened.length, 1);
-assert(opened[0].includes("destination=21%2C79"));
-assert(opened[0].includes("dir_action=navigate"));
-assert(!opened[0].includes("waypoints="));
-assert.strictEqual(t.getRouteProgress(), 0);
-assert.strictEqual(elements.routeNavCustomer.textContent, "Customer One");
-
-elements.routeNavNext.onclick();
-assert.strictEqual(opened.length, 2);
-assert(opened[1].includes("destination=21.1%2C79.1"));
-assert.strictEqual(t.getRouteProgress(), 1);
-assert.strictEqual(elements.routeNavProgress.textContent, "STOP 2 OF 3");
-assert.strictEqual(elements.routeNavCustomer.textContent, "Customer Two");
-
-elements.routeNavNext.onclick();
-assert.strictEqual(opened.length, 3);
-assert(opened[2].includes("destination=21.2%2C79.2"));
-assert.strictEqual(t.getRouteProgress(), 2);
-assert.strictEqual(elements.routeNavNext.disabled, true);
-assert.strictEqual(context.state.done.size, 0, "Navigation must never mark a delivery complete");
-
-elements.routeNavRestart.onclick();
-assert.strictEqual(t.getRouteProgress(), 0);
-assert.strictEqual(elements.routeNavProgress.textContent, "STOP 1 OF 3");
-assert.throws(() => t.openGoogleMapsNavigation({ lat: "bad", lng: 79 }), /valid GPS coordinates/);
-console.log("Sequential DeliveryApp navigation tests passed: route order, single-stop Google Maps URLs, next stop, persistent progress, restart, and no delivery auto-completion.");
+assert(!/google\.com\/maps|openGoogleMapsNavigation|AndroidLocation\.openNavigation|window\.open\(/i.test(source),"External map-app handoff remains");
+assert(!/fun openNavigation\s*\(/.test(native),"Native external navigation bridge remains");
+assert(html.includes("tiles.openfreemap.org/styles/liberty"),"OpenFreeMap vector style missing");
+assert(html.includes("maplibre-gl.js")&&html.includes("leaflet-maplibre-gl.js"),"MapLibre/Leaflet adapter missing");
+assert(html.includes('id="routeNavInstruction"')&&html.includes('id="routeNavNext"')&&html.includes('id="routeNavFollow"'),"In-app navigation controls missing");
+assert(source.includes("watchPosition(onNavPosition")&&source.includes("requestNativeGps(onNavPosition"),"Navigation must use browser and native live GPS");
+assert(source.includes("steps=true")&&source.includes("ROUTING_BASE"),"Turn-by-turn road instructions are not requested");
+assert(source.includes("localStorage.setItem(routeProgressKey()"),"Route progress is not persisted");
+const names=["rowsForNavigation","routeProgressKey","getRouteProgress","setRouteProgress","navInstruction","inAppNavDistance","renderRouteNavigation"];
+const code=names.map(extract).join("\n")+";globalThis.testFns={rowsForNavigation,routeProgressKey,getRouteProgress,setRouteProgress,navInstruction,inAppNavDistance,renderRouteNavigation};";
+const storage=new Map(),els={};
+["publishedRouteNavigation","routeNavProgress","routeNavCustomer","routeNavMeta","routeNavProgressFill","publishedRouteStart","routeNavStop","routeNavNext","routeNavRestart","routeNavFollow","routeNavInstruction","routeNavInstructionDistance","routeNavVoice","routeNavStatus"].forEach(k=>els[k]={style:{},hidden:true,checked:false});
+const ctx={state:{user:{name:"Driver A"},publishedRouteInfo:{route_date:"2026-11-29",route_version:41},publishedRoute:[
+ {stop_order:3,booking_key:"B3",consumer_no:"C3",lat:21.2,lng:79.2},
+ {stop_order:1,booking_key:"B1",consumer_no:"C1",lat:21,lng:79},
+ {stop_order:2,booking_key:"B2",consumer_no:"C2",lat:21.1,lng:79.1}],
+ rows:[{booking:"B1",name:"Customer 1",consumer:"C1"},{booking:"B2",name:"Customer 2",consumer:"C2"},{booking:"B3",name:"Customer 3",consumer:"C3"}]},
+ localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,String(v))},
+ $:id=>els[id],localDateKey:()=>"2026-11-29",renderPublishedRouteMap:()=>{},window:{},navigator:{}};
+vm.createContext(ctx);vm.runInContext(code,ctx);
+const f=ctx.testFns;
+assert.deepStrictEqual(Array.from(f.rowsForNavigation(),x=>x.booking_key),["B1","B2","B3"]);
+assert.strictEqual(f.getRouteProgress(),0);
+f.renderRouteNavigation();
+assert.strictEqual(els.routeNavProgress.textContent,"STOP 1 OF 3");
+els.routeNavNext.onclick();
+assert.strictEqual(f.getRouteProgress(),1,"Next stop must advance only one stop");
+assert.strictEqual(els.routeNavProgress.textContent,"STOP 2 OF 3");
+els.routeNavNext.onclick();
+assert.strictEqual(f.getRouteProgress(),2);
+assert.strictEqual(els.routeNavNext.disabled,true,"Final stop must disable Next");
+els.routeNavRestart.onclick();
+assert.strictEqual(f.getRouteProgress(),0,"Restart must return to stop one");
+assert.strictEqual(f.navInstruction({maneuver:{type:"turn",modifier:"left"},name:"Main Road"}),"Turn left onto Main Road");
+assert.strictEqual(f.navInstruction({maneuver:{type:"arrive"}}),"You have reached the customer");
+assert.strictEqual(f.inAppNavDistance(1250),"1.3 km");
+assert(storage.size>0,"Progress must be stored locally");
+console.log("In-app navigation tests passed: no external app handoff, MapLibre/OpenFreeMap, live GPS hooks, turn instructions, sequential stops, persistent progress and restart.");
