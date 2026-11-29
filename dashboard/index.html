@@ -2502,6 +2502,7 @@ body.delivery-restricted .logged-in-bar #loggedInRole { display:none !important;
     </div>
     <div style="display:flex;gap:8px;padding:8px 12px 0"><button class="btn" type="button" onclick="setAdminPinLayer('street')">Road map</button><button class="btn" type="button" onclick="setAdminPinLayer('satellite')">Satellite</button></div>
     <div id="adminPinMap"></div>
+    <div style="display:flex;gap:8px;align-items:end;flex-wrap:wrap;padding:10px 12px 0;"><label style="flex:1;min-width:130px;font-size:11px;">Latitude<input id="officePinLat" type="number" step="0.000001" min="-90" max="90" style="display:block;width:100%;padding:8px;border:1px solid var(--border);border-radius:7px;background:var(--card);color:var(--text);box-sizing:border-box;"></label><label style="flex:1;min-width:130px;font-size:11px;">Longitude<input id="officePinLng" type="number" step="0.000001" min="-180" max="180" style="display:block;width:100%;padding:8px;border:1px solid var(--border);border-radius:7px;background:var(--card);color:var(--text);box-sizing:border-box;"></label><button class="btn" type="button" onclick="applyOfficePinCoordinates()">Apply coordinates</button></div>
     <div class="pin-map-footer">
       <div class="pin-map-coords" id="pinMapCoords">Drag pin to exact location</div>
       <button class="btn" onclick="closePinMap()" style="font-size:12px">Cancel</button>
@@ -7718,13 +7719,13 @@ function openPinMap(cno) {
     _adminMarker = L.marker([lat, lng], { icon, draggable:true }).addTo(_adminMap);
     _adminMarker.on('drag', e => {
       const p = e.target.getLatLng();
-      document.getElementById('pinMapCoords').textContent =
-        `${p.lat.toFixed(6)}, ${p.lng.toFixed(6)}`;
+      document.getElementById('pinMapCoords').textContent = `${p.lat.toFixed(6)}, ${p.lng.toFixed(6)} · Office entered / unverified`;
+      document.getElementById('officePinLat').value=p.lat.toFixed(6);document.getElementById('officePinLng').value=p.lng.toFixed(6);
     });
   }
 
-  document.getElementById('pinMapCoords').textContent =
-    src ? (src.source==='staff_pin'?'Office-placed entrance pin (manual), not device GPS · ':'')+`${lat.toFixed(6)}, ${lng.toFixed(6)}` : 'Finding consumer address…';
+  document.getElementById('pinMapCoords').textContent = src ? 'Saved pin · '+`${lat.toFixed(6)}, ${lng.toFixed(6)}` : 'Finding consumer address…';
+  document.getElementById('officePinLat').value=Number(lat).toFixed(6);document.getElementById('officePinLng').value=Number(lng).toFixed(6);
   if(!src&&consumer){
     geocodeConsumerAddress(consumer).then(found=>{
       if(_pinCno!==cno||!found||!_adminMap||!_adminMarker)return;
@@ -7733,6 +7734,8 @@ function openPinMap(cno) {
     }).catch(()=>{});
   }
 }
+
+function applyOfficePinCoordinates(){const lat=Number(document.getElementById('officePinLat')?.value),lng=Number(document.getElementById('officePinLng')?.value);if(!Number.isFinite(lat)||lat < -90||lat>90||!Number.isFinite(lng)||lng < -180||lng>180){showToastMain('Enter valid latitude (-90 to 90) and longitude (-180 to 180).');return;}if(!_adminMarker||!_adminMap)return;_adminMarker.setLatLng([lat,lng]);_adminMap.setView([lat,lng],Math.max(17,_adminMap.getZoom()));document.getElementById('pinMapCoords').textContent=`Office coordinates · UNVERIFIED · ${lat.toFixed(6)}, ${lng.toFixed(6)}`;}
 
 function closePinMap() {
   document.getElementById('pinMapModal').classList.remove('open');
@@ -7745,14 +7748,14 @@ async function savePinLocation() {
 
   // A manually placed map pin is a useful office-approved route coordinate,
   // but it is NOT a device GPS fix. Use the sentinel accuracy and label it honestly.
-  const manualPinAccuracy=10000;
+  const manualPinAccuracy=null;
   const gpsRecord = {
     lat: pos.lat, lng: pos.lng, acc: manualPinAccuracy,
     capturedAt: now, status: 'unverified', source: 'office_manual', locationMethod:'office_manual_pin'
   };
 
   if (!DB._client || !DB._online) { showToastMain('⚠️ Connect to the LPG API before saving a location.'); return; }
-  try { await gpsApi('manual_save', { consumer_no:_pinCno, lat:pos.lat, lng:pos.lng, acc:manualPinAccuracy, source:'office_manual', capture_mode:'office_manual_pin' }); }
+  try { await gpsApi('manual_save', { consumer_no:_pinCno, lat:pos.lat, lng:pos.lng, acc:10000, source:'office_manual', capture_mode:'office_manual_pin' }); }
   catch(e) { showToastMain('❌ GPS save failed: '+e.message); return; }
   STATE.consumerGPS[_pinCno] = gpsRecord;
   try { localStorage.setItem('lpg_gps', JSON.stringify(STATE.consumerGPS)); } catch(e){}
@@ -8904,7 +8907,7 @@ async function buildRouteOptimizer() {
         coords:{lat:Number(gps.lat),lng:Number(gps.lng)},
         stopType:isTemporary ? 'temporary_consumer_gps' : ((gps.source==='staff_pin'||gps.source==='office_manual')?'office_manual_pin':(gps.status==='approved'?'approved_consumer_gps':'unverified_consumer_gps')), locationVerified:isTemporary || (gps.status==='approved'&&gps.source!=='office_manual')
       });
-      if(gps.source==='staff_pin')manualPinCount++;else gpsStopCount++;
+      if(gps.source==='staff_pin'||gps.source==='office_manual')manualPinCount++;else gpsStopCount++;
       return;
     }
     const area = String(p.area || '(Unknown area)').trim();
@@ -8961,7 +8964,8 @@ async function buildRouteOptimizer() {
   const totalArea=_routeData.reduce((n,r)=>n+r.areaEstimateStops,0);
   const roadRoutes=_routeData.filter(r=>r.routingMethod==='road_network_estimate').length;
   const straightRoutes=_routeData.length-roadRoutes;
-  statusEl.textContent='✅ Routes prepared for '+_routeData.length+' delivery boys · '+totalGps+' measured/temporary GPS stops · '+totalManual+' office-manual pins · '+totalArea+' area estimates. Road-network optimized: '+roadRoutes+' · straight-line fallback: '+straightRoutes+'. Office allocation unchanged.';
+  const totalUnverified=_routeData.reduce((n,r)=>n+r.optimized.filter(s=>s.locationVerified===false).length,0);
+  statusEl.textContent='✅ Routes prepared for '+_routeData.length+' delivery boys · '+totalGps+' measured/temporary GPS stops · '+totalManual+' office-manual pins · '+totalUnverified+' unverified planning pins · '+totalArea+' area estimates. Road-network optimized: '+roadRoutes+' · straight-line fallback: '+straightRoutes+'. Office allocation unchanged.';
   if(gpsAwaitingOfficeReview.length){
     const note=document.createElement('span');
     note.textContent=' · '+gpsAwaitingOfficeReview.length+' captured customer pin(s) for assigned bookings are unverified and included for planning only; verification remains pending.';
