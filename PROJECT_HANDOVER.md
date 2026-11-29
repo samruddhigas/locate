@@ -409,7 +409,7 @@ If the Library copy is unavailable, search for the exact filename. Do not infer 
 **Snapshot checked: 29 November 2026, after the native Android package repair, GPS contract repair and manual entrance-coordinate implementation. This section supersedes older version/count snapshots above.**
 
 - **Canonical source:** `https://github.com/samruddhigas/locate`.
-- **DeliveryApp mirror:** `https://github.com/samruddhigas/SAMRUDDHI-DELIVERY-APP`; its scheduled sync mirrors the complete `android-location/` project as well as the DeliveryApp web assets, API function and migrations. Latest sync run `46260815398` and validation run `46260815448` succeeded; nine key web, Android and API files were compared and their Git blob hashes match.
+- **DeliveryApp mirror:** `https://github.com/samruddhigas/SAMRUDDHI-DELIVERY-APP`; its scheduled sync mirrors the complete `android-location/` project as well as the DeliveryApp web assets, API function and migrations. Latest sync run `46260815398` and validation run `46260815448` succeeded; nine key web, Android and API files were compared and their Git blob hashes match. The private mirror's native Android build also succeeded in run `46260815413`.
 - **Supabase:** only project `uggqsvgxjhvdfkddqzyh` is used. `lpg-api` v60 is deployed and active; `deliveryapp` remains v3. No database migration or customer-data write was made during this repair.
 - **Dashboard:** release label v46 / build v39; it uses `lpg-api` v60. The embedded DeliveryApp now has the same native-first bounded GPS acquisition and entrance-pin correction controls.
 - **DeliveryApp web cache:** service-worker cache `samruddhi-delivery-v32-manual-pin-scroll`; app script URL version `20261129-manual-pin-scroll`.
@@ -1342,7 +1342,7 @@ No production customer master, delivered-cylinder, pending-booking, or completio
 4. **Manual entrance correction missing:** validated manual latitude/longitude controls were added to the consumer capture page, standalone DeliveryApp and Dashboard-embedded DeliveryApp. Drag, tap, manual coordinates, 500 m offset validation and raw-vs-entrance coordinate separation are retained.
 5. **Cache and release metadata:** DeliveryApp cache is v32; standalone script query is `20261129-manual-pin-scroll`; Dashboard is v46 / build v39 / API v60.
 7. **Notification permission:** Android 13+ notification permission is optional for foreground GPS tracking; after location permission is granted, the service starts even if notification visibility is denied.
-6. **Repository drift:** the private DeliveryApp repository's sync workflow was changed to mirror the canonical `android-location/` folder as well as the web app and Supabase function. The sync workflow no longer attempts to push workflow files with a token lacking workflow permissions. Latest sync run `46260815398` and validation run `46260815448` succeeded; key web, Android and API file Git blob hashes match between repositories.
+6. **Repository drift:** the private DeliveryApp repository's sync workflow was changed to mirror the canonical `android-location/` folder as well as the web app and Supabase function. The sync workflow no longer attempts to push workflow files with a token lacking workflow permissions. Latest sync run `46260815398` and validation run `46260815448` succeeded; key web, Android and API file Git blob hashes match between repositories. The private mirror's native Android build passed in run `46260815413`.
 
 ### 28.2 Failure register
 
@@ -1363,8 +1363,9 @@ No production customer master, delivered-cylinder, pending-booking, or completio
 - GPS source contracts: 55/55 passed.
 - API contract tests passed, including exact booking GPS proof, central completion, offline queue, route approval and manual-coordinate checks.
 - Route optimizer regression passed: synthetic route reduced from 804.59 km greedy to 602.01 km after 2-opt.
-- GitHub Pages deployment succeeded for commit `4951ae61`.
+- GitHub Pages deployment succeeded for commit `730c226d` (run `46260811408`).
 - `lpg-api` v60 deployed to the required existing Supabase project.
+- Private DeliveryApp mirror sync, validation and native Android build succeeded (runs `46260815398`, `46260815448`, `46260815413`).
 - No database migration, destructive query or customer/booking/delivery data update was made.
 
 ### 28.4 Implemented but not yet verified on physical Android
