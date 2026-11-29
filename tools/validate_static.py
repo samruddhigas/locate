@@ -270,6 +270,12 @@ for label, passed in gps_checks:
         failures.append("GPS contract: " + label)
 print(f"GPS source contracts: {sum(1 for _, passed in gps_checks if passed)}/{len(gps_checks)} passed.")
 
+navigation_test = subprocess.run(["node", str(ROOT / "tools" / "test_delivery_navigation.js")], capture_output=True, text=True)
+if navigation_test.returncode:
+    failures.append("Sequential delivery navigation tests failed: " + navigation_test.stderr.strip())
+else:
+    print(navigation_test.stdout.strip())
+
 api_test = subprocess.run(["node", str(ROOT / "tools" / "test_api_contract.js")], capture_output=True, text=True)
 if api_test.returncode:
     failures.append("API contract tests failed: " + api_test.stderr.strip())
