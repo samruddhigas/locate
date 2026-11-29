@@ -188,6 +188,8 @@ if customer_page.exists():
 consumer_source = customer_source
 delivery_js_path = ROOT / "deliveryapp" / "app.js"
 delivery_js_source = delivery_js_path.read_text(encoding="utf-8") if delivery_js_path.exists() else ""
+delivery_html_path = ROOT / "deliveryapp" / "index.html"
+delivery_html_source = delivery_html_path.read_text(encoding="utf-8") if delivery_html_path.exists() else ""
 api_path = ROOT / "supabase" / "functions" / "lpg-api" / "index.ts"
 api_source = api_path.read_text(encoding="utf-8") if api_path.exists() else ""
 native_android_path = ROOT / "android-location" / "app" / "src" / "main" / "java" / "in" / "samruddhigas" / "delivery" / "MainActivity.kt"
@@ -248,6 +250,9 @@ gps_checks = [
     ("Android Kotlin packages and Gradle namespace use a valid non-keyword package", "package com.samruddhigas.delivery" in native_android_source and "package com.samruddhigas.delivery" in native_service_source and 'namespace = "com.samruddhigas.delivery"' in native_gradle_source and 'applicationId = "com.samruddhigas.delivery"' in native_gradle_source),
     ("Android shift service persists bounded foreground GPS samples", "class ShiftLocationService" in native_service_source and "startForeground" in native_service_source and "MAX_POINTS=5000" in native_service_source and "MAX_RECENT=60" in native_service_source),
     ("delivery API accepts a single <=7 m fix without weakening the cluster rule", "const preciseSingle=cleanReadings.length===1&&acc<=7&&cleanReadings[0].acc<=7" in api_source and "readingSpan<8000||clusterSpread>20" in api_source and "acc > 30" in api_source),
+    ("consumer capture validates manual entrance latitude and longitude", 'id="manualEntranceLat"' in consumer_source and 'id="manualEntranceLng"' in consumer_source and "function applyManualEntrancePin()" in consumer_source and "lat < -90" in consumer_source and "lng < -180" in consumer_source),
+    ("standalone DeliveryApp validates and applies manual entrance coordinates", 'id="pinPickerManualLat"' in delivery_html_source and 'id="pinPickerManualLng"' in delivery_html_source and "$('pinPickerApplyManual').onclick" in delivery_js_source and "marker.setLatLng([lat,lng])" in delivery_js_source),
+    ("embedded Dashboard DeliveryApp validates and applies manual entrance coordinates", 'id="deliveryGpsPinManualLat"' in dashboard_source and 'id="deliveryGpsPinManualLng"' in dashboard_source and "deliveryGpsPinApplyManual" in dashboard_source and "_deliveryGpsMarker.setLatLng([lat,lng])" in dashboard_source),
 ]
 for label, passed in gps_checks:
     if not passed:
