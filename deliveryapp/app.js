@@ -145,6 +145,15 @@ async function getStableStopFix(){
  const best=cluster.reduce((a,b)=>b.acc<a.acc?b:a);
  return {lat:best.lat,lng:best.lng,acc:best.acc,ts:best.ts,source:'stationary_shift_cluster',sampleCount:cluster.length};
 }
+async function waitForStableStopFix(timeoutMs=45000){
+ const deadline=Date.now()+timeoutMs;
+ while(Date.now()<deadline){
+  const fix=await getStableStopFix();
+  if(fix&&fix.acc<=30)return fix;
+  await new Promise(resolve=>setTimeout(resolve,2000));
+ }
+ return null;
+}
 function distance(a,b){const rad=x=>x*Math.PI/180;const R=6371000;const dLat=rad(b.lat-a.lat),dLon=rad(b.lng-a.lng);const x=Math.sin(dLat/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLon/2)**2;return 2*R*Math.atan2(Math.sqrt(x),Math.sqrt(1-x))}
 function getCoords(r){const rawLat=pick(r,['lat','latitude','gps_lat','location_lat']),rawLng=pick(r,['lng','longitude','gps_lng','location_lng']);if(rawLat===''||rawLng==='')return null;const lat=Number(rawLat),lng=Number(rawLng);if(Number.isFinite(lat)&&lat>=-90&&lat<=90&&Number.isFinite(lng)&&lng>=-180&&lng<=180)return {lat,lng};return null}
 function localDateKey(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
@@ -287,12 +296,9 @@ async function captureGps(r,button,captureMode='delivery_initial_mapping',option
   // while the delivery person is moving, averaging would place the customer between locations.
   // Reuse the continuously warmed GNSS fix whenever it is recent and sufficiently accurate.
   // This removes the per-delivery cold-start delay without pretending a weak fix is precise.
-  const stopFix=captureMode==='delivery_after_mark_delivered'?await getStableStopFix():null;
-  const warmFix=stopFix||(_gpsFix&&Number.isFinite(Number(_gpsFix.lat))&&Number(_gpsFix.lat)>=-90&&Number(_gpsFix.lat)<=90&&
-   Number.isFinite(Number(_gpsFix.lng))&&Number(_gpsFix.lng)>=-180&&Number(_gpsFix.lng)<=180&&
-   Number(_gpsFix.acc)>0&&Number(_gpsFix.acc)<=10&&Date.now()-Number(_gpsFix.ts||0)<=5000
-   ?{lat:Number(_gpsFix.lat),lng:Number(_gpsFix.lng),acc:Number(_gpsFix.acc),ts:Number(_gpsFix.ts)}:null);
-  const best=warmFix||await new Promise((resolve,reject)=>{
+  const stableStop=captureMode==='delivery_after_mark_delivered'?await waitForStableStopFix(45000):null;
+  if(captureMode==='delivery_after_mark_delivered'&&!stableStop)throw new Error('A stable stop GPS cluster was not available. Keep the app open at the customer entrance, wait for GPS readings to settle, then retry. Delivery was NOT marked done.');
+  const best=stableStop||await new Promise((resolve,reject)=>{
    let watchId=null,deadline=null,bestFix=null,finished=false,startedAt=Date.now();
    const finish=(err)=>{
     if(finished)return;finished=true;
