@@ -1674,3 +1674,12 @@ Section 35's Google Maps app handoff was based on a misunderstanding and is supe
 - Private DeliveryApp mirror was re-fetched and SHA parity confirmed for `app.js`, `index.html`, `app.css`, and `sw.js`.
 - Audit gap: the Dashboard's legacy self-contained `DELIVERY_APP_HTML` export is an older separate offline HTML implementation and does not contain the current standalone route-map/batch UI. It was not overwritten because it injects daily booking data and API adapters; replacing it with the standalone app without redesigning that data handoff could break delivery assignment/offline behaviour. Keep the hosted authenticated DeliveryApp as the production worker app; legacy export parity remains a separate migration item.
 - Physical Android GPS/map/zoom/route instructions and stop-boundary behaviour have not been tested on a real phone. No physical Android GPS/navigation test is implied by these source/CI results.
+
+
+## 38. 29 November 2026 — Unverified location routing and nine-stop batches (in progress)
+
+- Internal DeliveryApp batch display is defined as nine new customer stops per batch: 1–9, 10–18, 19–27. It does not duplicate or omit a customer stop and does not alter the continuous published sequence.
+- Office-entered coordinates use the dedicated `manual_save` operation and source `office_manual`; their status is `unverified`, not approved. Explicit office approval remains a separate operation.
+- Route planning/publishing may use valid non-rejected captured and office-entered coordinates. Each route stop carries `location_source` and `location_verified`; DeliveryApp displays an UNVERIFIED label when false.
+- This release requires migration `20261129130000_route_location_verification_metadata` to add the route-stop metadata columns. Existing records are preserved; no booking assignments, delivery completions, or GPS approvals are rewritten.
+- This section is a record of the intended code changes; production deployment and runtime verification must be separately confirmed.
