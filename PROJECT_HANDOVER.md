@@ -1553,3 +1553,16 @@ Project: `uggqsvgxjhvdfkddqzyh` (`Samruddhi-LPG-Production`), active healthy.
 - Re-fetched canonical source and confirmed map function, render invocation, map panel, Leaflet markers, OSRM request, v37 script/cache identifiers, Force update control, and assigned-booking matching logic are present.
 - Re-fetched private mirror source and verified app.js, index.html, app.css, and sw.js content hashes match canonical files.
 - No live Android browser/handset was available to confirm tile rendering or road-route service response. GitHub Pages deployment completion and actual Sandip-device map rendering remain pending external runtime verification. Do not mark the physical-device test as passed until the map visibly shows the depot (if configured), three numbered stops, and connected road route after Force update.
+
+
+## 34. 29 November 2026 — DeliveryApp published-route visibility reliability fix (v38)
+
+- User confirmed v37 Force update completed but no optimized map appeared. The earlier response incorrectly treated a source commit and update action as proof that the route map was visible on the phone. Corrected that claim.
+- Investigation reconfirmed Supabase has the active SANDIP route for 2026-11-29 with 3 GPS stops and 10.83 km stored distance. The 3 booking keys / consumer numbers also exist in lpg_pending assigned to SANDIP: 590887/600126, 590806/600270, 589579/600609.
+- Identified a visibility failure mode in DeliveryApp: the app previously retained only route stops that matched the booking list. If API booking field mapping or assignment response differed, all route stops were discarded and the map panel remained hidden even though the published route existed.
+- v38 now retains the complete published stop list for map display, independently computes assignment matches for booking ordering, and explicitly reports how many of the published stops match current assigned bookings. It never transfers bookings or changes office allocation.
+- Route button no longer toggles to assigned order on tap; it explicitly refreshes the office-published route and displays the returned map. This avoids the previous confusing no-op/toggle behavior.
+- Release identifiers: script `20261129-published-route-map-v38`; service-worker cache `samruddhi-delivery-v38-published-route-map`.
+- Canonical v38 app.js commit: `c81f0d385148923860f8f3cfa0df296ffa648175`; index.html commit: `844526de5bdb8359cef3cf88bcf3805081879303`; sw.js commit: `290601876ac8e17aa647f5eee3ff0d28602533a9`.
+- Private mirror synchronized: app.js `f0ef8a12619378762a95e166f6c2ada3291412f2`; index.html `6492f042049f42260dd6528d531dc63657272852`; app.css `2fc70004ae19246d9218e662db6f70fa78f40f0a`; sw.js `4509747d8cafa6b43b06f214ea6d7c7c0dbe3ca6`.
+- Static validation passed. GitHub Pages deployment and Android debug APK build were still running at handover update time; physical phone rendering remains unverified and must not be reported as passed until confirmed.
