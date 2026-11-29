@@ -87,7 +87,8 @@ class MainActivity : Activity() {
         fun getTrackSamples(callbackId: String) {
             runOnUiThread {
                 if (!callbackId.matches(Regex("[A-Za-z0-9_-]{1,100}"))) return@runOnUiThread
-                val raw = getSharedPreferences("samruddhi_shift_gps", MODE_PRIVATE).getString(ShiftLocationService.KEY_RECENT, "[]") ?: "[]"
+                val prefs = getSharedPreferences("samruddhi_shift_gps", MODE_PRIVATE)
+                val raw = synchronized(ShiftLocationService.QUEUE_LOCK) { prefs.getString(ShiftLocationService.KEY_RECENT, "[]") ?: "[]" }
                 val safe = org.json.JSONObject.quote(raw)
                 web.evaluateJavascript("window.__nativeTrackCallbacks&&window.__nativeTrackCallbacks['" + callbackId + "']&&window.__nativeTrackCallbacks['" + callbackId + "'](" + safe + ");", null)
             }
@@ -98,7 +99,8 @@ class MainActivity : Activity() {
         fun getPendingTrackSamples(callbackId: String) {
             runOnUiThread {
                 if (!callbackId.matches(Regex("[A-Za-z0-9_-]{1,100}"))) return@runOnUiThread
-                val raw = getSharedPreferences("samruddhi_shift_gps", MODE_PRIVATE).getString(ShiftLocationService.KEY_POINTS, "[]") ?: "[]"
+                val prefs = getSharedPreferences("samruddhi_shift_gps", MODE_PRIVATE)
+                val raw = synchronized(ShiftLocationService.QUEUE_LOCK) { prefs.getString(ShiftLocationService.KEY_POINTS, "[]") ?: "[]" }
                 val safe = org.json.JSONObject.quote(raw)
                 web.evaluateJavascript("window.__nativeTrackCallbacks&&window.__nativeTrackCallbacks['" + callbackId + "']&&window.__nativeTrackCallbacks['" + callbackId + "'](" + safe + ");", null)
             }
@@ -106,18 +108,22 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun clearTrackSamples() {
-            getSharedPreferences("samruddhi_shift_gps", MODE_PRIVATE).edit()
-                .putString(ShiftLocationService.KEY_POINTS, "[]")
-                .putString(ShiftLocationService.KEY_RECENT, "[]").apply()
+            synchronized(ShiftLocationService.QUEUE_LOCK) {
+                getSharedPreferences("samruddhi_shift_gps", MODE_PRIVATE).edit()
+                    .putString(ShiftLocationService.KEY_POINTS, "[]")
+                    .putString(ShiftLocationService.KEY_RECENT, "[]").apply()
+            }
         }
 
         @JavascriptInterface
         fun ackTrackSamples(count: Int) {
-            val prefs = getSharedPreferences("samruddhi_shift_gps", MODE_PRIVATE)
-            val points = try { JSONArray(prefs.getString(ShiftLocationService.KEY_POINTS, "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
-            val remaining = JSONArray()
-            for (i in count.coerceIn(0, points.length()) until points.length()) remaining.put(points.getJSONObject(i))
-            prefs.edit().putString(ShiftLocationService.KEY_POINTS, remaining.toString()).apply()
+            synchronized(ShiftLocationService.QUEUE_LOCK) {
+                val prefs = getSharedPreferences("samruddhi_shift_gps", MODE_PRIVATE)
+                val points = try { JSONArray(prefs.getString(ShiftLocationService.KEY_POINTS, "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
+                val remaining = JSONArray()
+                for (i in count.coerceIn(0, points.length()) until points.length()) remaining.put(points.getJSONObject(i))
+                prefs.edit().putString(ShiftLocationService.KEY_POINTS, remaining.toString()).apply()
+            }
         }
 
         @JavascriptInterface
