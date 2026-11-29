@@ -1043,3 +1043,55 @@ No production customer master, delivered-cylinder, pending-booking, or completio
 - Automated GitHub Actions static validation and Android Gradle build are still required; the Android native-provider changes have not yet been confirmed by a completed APK build in this session.
 - Physical Android testing remains essential: Chrome denied/browser API unavailable with native bridge enabled; fused provider returning null; GPS provider returning a stronger fix; network provider only returning a weak fix; indoor/urban no-fix; precise vs approximate permission; map pin save gate; and offline GPS queue.
 - No claim is made that 7 m accuracy can be guaranteed. If the phone and its available providers cannot produce a fresh fix within 30 m, the app must continue to block delivery completion and report the actual failure rather than inventing coordinates.
+
+
+
+## 25. 29 November 2026 — Full GPS capture, location bank, DeliveryApp and WhatsApp audit
+
+### Scope and production baseline
+- Audited the consumer LocationCapture form (index.html), standalone DeliveryApp (deliveryapp/app.js), Dashboard-embedded DeliveryApp and WhatsApp campaign (dashboard/index.html), native Android WebView GPS wrapper (android-location/), service worker, production Edge Function source and live database schema/counts.
+- Supabase project used: uggqsvgxjhvdfkddqzyh only. Project status: ACTIVE_HEALTHY. Production lpg-api: version 54 ACTIVE. No Edge Function or database schema deployment was performed in this audit.
+- Read-only production counts on 29 November 2026: lpg_masters 10,988; lpg_gps 0; lpg_gps_history 0; lpg_gps_links 0; lpg_gps_temporary 0; lpg_delivery_completions 4; lpg_delivery_location_observations 0; lpg_delivery_location_exceptions 0.
+- The four existing delivery-completion rows all had gps_status=not_captured, null GPS accuracy and null GPS capture timestamp. They were recorded on 25 November 2026. This confirms the GPS bank has not yet received successful production capture data; it is not just a map-rendering defect.
+- Supabase security advisor reported RLS enabled without policies on 20 public tables. The application currently mediates database access through the server-side Edge Function/service-role client; keep all direct browser table access disabled and continue auditing every Edge Function action for role/ownership checks. No RLS policy changes were made.
+
+### Confirmed workflow findings
+- Consumer form uses browser high-accuracy watch, high-accuracy one-shot, network-assisted coarse candidate, plus the optional Android bridge when one is present. It retains a 45-second acquisition window, draggable street/satellite entrance pin, fresh-fix checks, 30 m save ceiling, 500 m pin-offset guard and secure one-time token submission.
+- The consumer form is not loaded by the native DeliveryApp wrapper: the wrapper currently loads only the DeliveryApp URL. Consumer link capture therefore depends on the customer's browser/WebView geolocation permission and Android location provider; the native bridge does not automatically extend to a customer opening the WhatsApp link.
+- Standalone DeliveryApp and Dashboard-embedded DeliveryApp are separate implementations and must stay in parity. Both require a fresh visit GPS observation for Mark Done; the backend ties it to the exact booking, consumer and signed-in delivery identity. Approved consumer pins are protected.
+- The standalone DeliveryApp and native Android wrapper both have multiple provider paths: Android Fused Location first, then Android GPS_PROVIDER and NETWORK_PROVIDER fallback; browser high-accuracy watch/one-shot and a coarse network-assisted candidate run alongside native location when available. A coarse estimate is never accepted as a substitute for the 1–30 m server-side delivery GPS rule.
+- Routine delivery GPS previously required the entrance map/pin confirmation on every visit. This unnecessarily interrupted the delivery flow. Routine delivery_after_mark_delivered now submits the fresh device position directly; initial mapping and manual corrections retain the draggable entrance-pin map.
+- WhatsApp campaign path is wired: Dashboard gpsApi(create_links) -> authenticated gps_manage/create_links; the backend creates a random, hashed, single-use token expiring after seven days; the dashboard builds a personalized HTTPS link and opens wa.me. The customer form verifies link identity and posts the GPS capture. Static source inspection passed, but the production database currently has zero generated links, so the full campaign-to-WhatsApp-to-database path has not yet been exercised.
+- GPS capture tables retain a strict 30 m accuracy ceiling. This audit deliberately did not weaken the validation or treat manual map movement/coarse network estimates as measured GPS accuracy.
+
+### Source changes committed to GitHub main
+- deliveryapp/app.js — commit 06ee34a0e97ba3e25e9baaa6c5e9192943cae7dfd: finish acquisition once a fresh best fix is <=30 m after a 5-second refinement window; routine delivery visit capture no longer opens the entrance-pin map; initial mapping/manual lookup still uses the map; server validation remains 1–30 m.
+- Root consumer index.html — commit 04063bce91a87c9b6da29f19e0fcda65ab7215e6: show the entrance map after a fresh <=30 m fix has been refined for five seconds rather than waiting for <=10 m or the full timeout.
+- dashboard/index.html embedded DeliveryApp — commit 37881ab9d0c93a5f63496a18a6b890be7dca2e32: align embedded GPS acquisition threshold with standalone DeliveryApp.
+- deliveryapp/sw.js — commit 37094b98a2bced167cb90e986381b564617c08bb: cache bumped to samruddhi-delivery-v20.
+- android-location/app/src/main/java/in/samruddhigas/delivery/MainActivity.kt — commit 1229abddca9b2ec697a6acdfe7d49980591d58e5: native Android GPS fallback returns the best fresh <=30 m candidate after five seconds rather than unnecessarily waiting the full 20 seconds when the available fix is already usable.
+- android-location/app/build.gradle.kts — commit 77f7c051fce0ddb83bf3261d558963f63b6046ef: Android app version 1.0.1 / versionCode 2.
+- android-location/README.md — commit 16cbd58f0276694f248c6583b2318d1759a27154: documents the GPS responsiveness update and triggers the native Android build workflow.
+- Dashboard build comment updated to v37 / production API v54 — commit 72edae533b6c60f9730022495a557a0d2f7cc53e.
+
+### Validation performed
+- JavaScript syntax checks passed for standalone deliveryapp/app.js, consumer inline scripts in index.html, Dashboard inline scripts, and deliveryapp/sw.js.
+- GitHub source was re-fetched after writes; all updated files and commits are present on the repository default branch.
+- Production project health and Edge Function version were read successfully.
+- Database counts and delivery-completion GPS status were checked with read-only SQL.
+- Public GitHub Pages URLs could not be independently fetched through the available web inspection channel. Treat Pages publication/cache refresh as not independently browser-verified.
+- GitHub combined status returned no check statuses for the latest Android build-triggering commit at audit time. The Android Actions build and APK artifact are therefore NOT YET CONFIRMED.
+- No physical Android handset was available to test GPS accuracy, permissions, fused/GPS/network fallback, WebView bridge callbacks, satellite tile rendering, touch pin movement, WhatsApp in-app browser permissions, offline sync or real consumer submissions.
+
+### Release links
+- Office Dashboard: https://samruddhigas.github.io/locate/dashboard/
+- DeliveryApp: https://samruddhigas.github.io/locate/deliveryapp/
+- Consumer LocationCapture: https://samruddhigas.github.io/locate/
+- Native Android build workflow: https://github.com/samruddhigas/locate/actions/workflows/build-native-delivery-android.yml
+
+### Status classification and next release gates
+- Implemented and committed: faster <=30 m acquisition handoff; no routine delivery map interruption; Dashboard/standalone threshold parity; Android native provider wait improvement; service-worker cache refresh; Android version bump.
+- Static validation passed: JavaScript syntax checks and source re-fetch.
+- Not yet verified: GitHub Pages live delivery; Android Actions APK build; installation and physical-phone tests; consumer WhatsApp link creation/submission; production GPS bank receiving real rows; office approval and route eligibility.
+- Still required before declaring GPS fully fixed: successful Android APK build; physical-device testing in open sky, beside buildings and indoors; test precise/approximate permission and browser permission denial; test both WhatsApp in-app browser and Chrome; execute one controlled customer link capture and one delivery visit; verify lpg_gps, lpg_gps_history, lpg_delivery_completions and location-observation results after real submissions.
+- Do not claim 7 m accuracy as guaranteed. Record measured accuracy and time-to-fix from real devices. Do not relax the 30 m rule or promote manual pins to measured/approved GPS without office review.
