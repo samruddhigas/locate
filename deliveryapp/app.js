@@ -311,9 +311,11 @@ function chooseGpsPin(r,best){
   dlg.addEventListener('cancel',onCancel,{once:true});
   try{
    dlg.showModal();
-   map=L.map(mapEl,{zoomControl:true,scrollWheelZoom:false}).setView([best.lat,best.lng],19);
-   street=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:22,attribution:'© OpenStreetMap contributors'});
-   satellite=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:20,attribution:'Tiles © Esri'});
+   map=L.map(mapEl,{zoomControl:true,scrollWheelZoom:false,zoomSnap:0.5}).setView([best.lat,best.lng],18);
+   street=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:22,maxNativeZoom:19,keepBuffer:3,updateWhenIdle:true,attribution:'© OpenStreetMap contributors'});
+   satellite=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:22,maxNativeZoom:17,keepBuffer:3,updateWhenIdle:true,attribution:'Tiles © Esri'});
+   street.on('tileerror',()=>{$('pinPickerCoords').textContent='Road map tiles are not loading. Check internet access; GPS and manual pin remain available.';});
+   satellite.on('tileerror',()=>{$('pinPickerCoords').textContent='Satellite imagery is unavailable at this zoom or network. Switch to Road map or zoom out.';});
    street.addTo(map);marker=L.marker([best.lat,best.lng],{draggable:true}).addTo(map);
    const update=()=>{
     const p=marker.getLatLng(),offset=distance({lat:best.lat,lng:best.lng},{lat:p.lat,lng:p.lng});
