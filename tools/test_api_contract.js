@@ -8,6 +8,7 @@ const app = fs.readFileSync(path.join(root, "deliveryapp", "app.js"), "utf8");
 const dashboard = fs.readFileSync(path.join(root, "dashboard", "index.html"), "utf8");
 const consumer = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const deliveryHtml = fs.readFileSync(path.join(root, "deliveryapp", "index.html"), "utf8");
+const nativeAndroid = fs.readFileSync(path.join(root, "android-location", "app", "src", "main", "java", "in", "samruddhigas", "delivery", "MainActivity.kt"), "utf8");
 
 function section(start, end) {
   const a = api.indexOf(start), b = api.indexOf(end, a + start.length);
@@ -117,4 +118,6 @@ assert.ok(consumer.includes('id="manualEntranceLat"') && consumer.includes('id="
 assert.ok(deliveryHtml.includes('id="pinPickerManualLat"') && deliveryHtml.includes('id="pinPickerManualLng"') && app.includes("$('pinPickerApplyManual').onclick") && app.includes("marker.setLatLng([lat,lng])"), "Standalone DeliveryApp must support validated manual entrance coordinates");
 assert.ok(dashboard.includes('id="deliveryGpsPinManualLat"') && dashboard.includes('id="deliveryGpsPinManualLng"') && dashboard.includes("deliveryGpsPinApplyManual") && dashboard.includes("_deliveryGpsMarker.setLatLng([lat,lng])"), "Embedded Dashboard DeliveryApp must support validated manual entrance coordinates");
 
+const shiftStart=nativeAndroid.slice(nativeAndroid.indexOf("fun startShiftTracking"),nativeAndroid.indexOf("@JavascriptInterface",nativeAndroid.indexOf("fun startShiftTracking")+10));
+assert.ok(shiftStart.includes("POST_NOTIFICATIONS") && shiftStart.indexOf("requestPermissions") < shiftStart.indexOf("launchShiftService()") && !shiftStart.slice(shiftStart.indexOf("requestPermissions"),shiftStart.indexOf("launchShiftService()")).includes("return@runOnUiThread"), "Android notification permission must not block foreground GPS tracking");
 console.log("API contract tests passed: GPS gate, central completion, offline queue, approved GPS routes, import isolation, and security guards.");
