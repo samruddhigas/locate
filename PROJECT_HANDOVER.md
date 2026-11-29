@@ -1656,7 +1656,7 @@ Section 35's Google Maps app handoff was based on a misunderstanding and is supe
 
 ### Approved workflow
 - The office continues to own allocations and publishes one complete optimized stop sequence per delivery worker and date. No booking is split, transferred, or reassigned by batching.
-- DeliveryApp derives internal navigation segments from the single published GPS-approved stop sequence. Batch 1 is Depot → Stops 1–10. Subsequent batches share the previous batch's last stop as their origin and add up to 8 new stops (e.g. Stop 10 → Stops 11–18; Stop 18 → Stops 19–26), with the final batch returning to the depot in the optional link workflow only if such a link is later explicitly approved. Batches are informational only; the driver's in-app navigation remains one continuous stop sequence.
+- DeliveryApp derives internal navigation segments from the single published GPS-approved stop sequence. Batch 1 is Depot → Stops 1–10. Subsequent batches share the previous batch's last stop as their origin and add up to 8 new stops (e.g. Stop 10 → Stops 11–18; Stop 18 → Stops 19–26), with the final batch returning to the depot after the last stop. Batches are informational only; the driver's in-app navigation remains one continuous stop sequence.
 - Batches are an implementation detail: the delivery worker sees one continuous numbered route, one active customer, and the existing Next Stop workflow. No batch selection or batch management is exposed.
 - Batch boundaries are shown inside the in-app navigation panel and advance automatically with Next Stop. No external maps app, Google Maps URL, or app switch is launched; all normal navigation remains inside DeliveryApp.
 - Batch boundaries are derived locally from stop order, so no database schema, route API, booking, allocation, GPS, or delivery-completion data is changed.
@@ -1666,5 +1666,5 @@ Section 35's Google Maps app handoff was based on a misunderstanding and is supe
 - Nominatim requests are spaced by at least 15.1 seconds in this office browser to align with the public service's 4-requests-per-minute application policy. This is not a fleet-wide distributed limiter; avoid simultaneous bulk geocoding from multiple office browsers. GPS/manual pins remain preferred.
 
 ### Verification boundary
-- Source-level changes: DeliveryApp route batching helper, optional current-segment Google Maps fallback, release cache-bust v42, and persistent/throttled area geocoding.
+- Source-level changes: DeliveryApp route batching helper, in-app batch indicator, release cache-bust v42, and persistent/throttled area geocoding.
 - Automated CI, GitHub Pages deployment, Android APK build, backend/API compatibility, and real-device tests must be checked against the final commit before declaring release complete. No physical Android GPS/navigation test is implied by this source change.
