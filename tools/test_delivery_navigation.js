@@ -19,7 +19,7 @@ assert(source.includes("watchPosition(onNavPosition")&&source.includes("requestN
 assert(source.includes("steps=true")&&source.includes("ROUTING_BASE"),"Turn-by-turn road instructions are not requested");
 assert(source.includes("localStorage.setItem(routeProgressKey()"),"Route progress is not persisted");
 const names=["rowsForNavigation","routeProgressKey","getRouteProgress","setRouteProgress","navInstruction","inAppNavDistance","renderRouteNavigation"];
-const code=names.map(extract).join("\n")+";globalThis.testFns={rowsForNavigation,routeProgressKey,getRouteProgress,setRouteProgress,navInstruction,inAppNavDistance,renderRouteNavigation};";
+const code=names.map(extract).join("\n")+"\nfunction startInAppNavigation(){} function stopInAppNavigation(){} function stopNavGps(){} function setNavStatus(){} function navigateToRouteStop(){} let _navRouteOrigin=null,_navSteps=[],_navStep=0,_navFollow=true,_navFix=null,_publishedMap=null; ;globalThis.testFns={rowsForNavigation,routeProgressKey,getRouteProgress,setRouteProgress,navInstruction,inAppNavDistance,renderRouteNavigation};";
 const storage=new Map(),els={};
 ["publishedRouteNavigation","routeNavProgress","routeNavCustomer","routeNavMeta","routeNavProgressFill","publishedRouteStart","routeNavStop","routeNavNext","routeNavRestart","routeNavFollow","routeNavInstruction","routeNavInstructionDistance","routeNavVoice","routeNavStatus"].forEach(k=>els[k]={style:{},hidden:true,checked:false});
 const ctx={state:{user:{name:"Driver A"},publishedRouteInfo:{route_date:"2026-11-29",route_version:41},publishedRoute:[
