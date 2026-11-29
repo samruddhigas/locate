@@ -29,8 +29,8 @@ The workflow builds a debug APK and uploads it as an Actions artifact. The APK i
 
 ## 29 November 2026 GPS responsiveness update
 
-- Native platform GPS returns a fresh candidate once the best provider reading is within 30 m after a 5-second refinement window; a fresh <=10 m fused fix can still return immediately.
-- The web DeliveryApp and consumer form open the entrance map after a fresh <=30 m fix has been refined for 5 seconds, rather than waiting for <=10 m or the full timeout.
+- Native platform GPS prioritizes <=7 m after 3 seconds, then <=10 m after 5 seconds, then <=30 m after a 15-second refinement window. A fresh <=10 m fused fix can still return immediately.
+- The web DeliveryApp and consumer form open the entrance map after a fresh <=7 m fix (3 seconds), <=10 m fix (5 seconds), or <=30 m fix (15 seconds), rather than waiting for <=10 m or the full timeout.
 - Delivery visits use the fresh device GPS directly without requiring manual pin-map interaction on every routine delivery. Initial mapping and manual corrections retain the draggable entrance-pin map.
 - Server-side 1–30 m validation, booking ownership, approved-pin protection and office review remain unchanged.
 - Android version: 1.0.1 (versionCode 2). Physical device testing and the Actions APK build remain release gates.
