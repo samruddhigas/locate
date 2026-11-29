@@ -28,6 +28,7 @@ class MainActivity : Activity() {
     private lateinit var web: WebView
     private var pendingCallback: String? = null
     private var permissionInFlight = false
+    private var pendingShiftStart = false
     private val permissionRequest = 7001
     private val notificationPermissionRequest = 7002
     private val appUrl = "https://samruddhigas.github.io/locate/deliveryapp/"
@@ -65,7 +66,7 @@ class MainActivity : Activity() {
         fun startShiftTracking() {
             runOnUiThread {
                 val fine = ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
-                if (!fine) { requestFineLocationIfNeeded(); return@runOnUiThread }
+                if (!fine) { pendingShiftStart = true; requestFineLocationIfNeeded(); return@runOnUiThread }
                 if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                     ActivityCompat.requestPermissions(this@MainActivity, arrayOf(Manifest.permission.POST_NOTIFICATIONS), notificationPermissionRequest)
                     return@runOnUiThread
