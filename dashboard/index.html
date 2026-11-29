@@ -6447,6 +6447,9 @@ async function getStableDashboardStopFix(timeoutMs=45000){
   const now=Date.now(),usable=(raw||[]).map(p=>({lat:Number(p.lat),lng:Number(p.lng),acc:Number(p.accuracy_m??p.acc),ts:Number(p.captured_at??p.ts),speed:p.speed_mps==null?null:Number(p.speed_mps)}))
    .filter(p=>Number.isFinite(p.lat)&&p.lat>=-90&&p.lat<=90&&Number.isFinite(p.lng)&&p.lng>=-180&&p.lng<=180&&p.acc>0&&p.acc<=30&&p.ts<=now+5000&&now-p.ts<=90000&&(p.speed===null||p.speed<=2.5))
    .sort((a,b)=>a.ts-b.ts).slice(-20);
+  // Match the standalone DeliveryApp and consumer link: <=7 m opens the entrance pin immediately.
+  const precise=usable.filter(p=>p.acc<=7).sort((a,b)=>a.acc-b.acc);
+  if(precise.length){const best=precise[0];return {lat:best.lat,lng:best.lng,acc:best.acc,ts:best.ts,samples:[{lat:best.lat,lng:best.lng,acc:best.acc,ts:best.ts}]};}
   if(usable.length<3||usable[usable.length-1].ts-usable[0].ts<8000)return null;
   const anchor=usable[usable.length-1],cluster=usable.filter(p=>distance(anchor,p)<=20&&anchor.ts-p.ts<=30000);
   if(cluster.length<3||cluster[cluster.length-1].ts-cluster[0].ts<8000)return null;
