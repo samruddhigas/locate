@@ -178,6 +178,10 @@ async function waitForStableStopFix(timeoutMs=45000){
  };
  const inspect=()=>{
   const now=Date.now(),fresh=readings.filter(p=>now-p.ts<=15000).slice(-12);
+  // A genuinely precise single fix (<=7 m) is sufficient to open the entrance-pin map.
+  // The customer/delivery person still confirms the actual doorway; raw GPS stays separate.
+  const precise=fresh.filter(p=>p.acc<=7).sort((a,b)=>a.acc-b.acc);
+  if(precise.length){const best=precise[0];return {lat:best.lat,lng:best.lng,acc:best.acc,ts:best.ts,source:'high_accuracy_single_fix',sampleCount:1,samples:[{lat:best.lat,lng:best.lng,acc:best.acc,ts:best.ts}]};}
   if(fresh.length<3)return null;
   const anchor=fresh[fresh.length-1],cluster=fresh.filter(p=>distance(anchor,p)<=20&&anchor.ts-p.ts<=30000);
   if(cluster.length<3||cluster[cluster.length-1].ts-cluster[0].ts<8000)return null;
