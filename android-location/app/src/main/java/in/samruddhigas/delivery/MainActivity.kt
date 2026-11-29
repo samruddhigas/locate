@@ -85,8 +85,9 @@ class MainActivity : Activity() {
                 val fine = ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
                 if (!fine) { pendingShiftStart = true; requestFineLocationIfNeeded(); return@runOnUiThread }
                 if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                    // Android allows a location foreground service without drawer notification permission.
+                    // Ask for notification visibility, but never block the GPS tracking service on that choice.
                     ActivityCompat.requestPermissions(this@MainActivity, arrayOf(Manifest.permission.POST_NOTIFICATIONS), notificationPermissionRequest)
-                    return@runOnUiThread
                 }
                 launchShiftService()
             }
@@ -235,19 +236,17 @@ class MainActivity : Activity() {
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == notificationPermissionRequest) {
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
-                pendingShiftStart = false
-                launchShiftService()
-            }
+            // The foreground location service is started independently of this optional permission.
+            // POST_NOTIFICATIONS only controls whether its notification appears in the drawer.
         }
         if (requestCode == permissionRequest) {
             permissionInFlight = false
             if (pendingShiftStart && grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
                 pendingShiftStart = false
                 if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-                    pendingShiftStart = true
                     ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), notificationPermissionRequest)
-                } else launchShiftService()
+                }
+                launchShiftService()
             } else if (pendingShiftStart) pendingShiftStart = false
             val callback = pendingCallback
             pendingCallback = null
