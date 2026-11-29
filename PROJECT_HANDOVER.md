@@ -406,24 +406,19 @@ If the Library copy is unavailable, search for the exact filename. Do not infer 
 
 ## 14. Current handover baseline — concise snapshot
 
-**Snapshot checked: 29 November 2026, after the native Android package repair, GPS contract repair and manual entrance-coordinate implementation. This section supersedes older version/count snapshots above.**
+**Snapshot checked: 29 November 2026, after Android 1.0.5 and entrance-map tile zoom repair. This section supersedes older version/count snapshots above.**
 
 - **Canonical source:** `https://github.com/samruddhigas/locate`.
-- **DeliveryApp mirror:** `https://github.com/samruddhigas/SAMRUDDHI-DELIVERY-APP`; its scheduled sync mirrors the complete `android-location/` project as well as the DeliveryApp web assets, API function and migrations. Latest sync run `46260815398` and validation run `46260815448` succeeded; nine key web, Android and API files were compared and their Git blob hashes match. The private mirror's native Android build also succeeded in run `46260815413`.
-- **Supabase:** only project `uggqsvgxjhvdfkddqzyh` is used. `lpg-api` v60 is deployed and active; `deliveryapp` remains v3. No database migration or customer-data write was made during this repair.
-- **Dashboard:** release label v46 / build v39; it uses `lpg-api` v60. The embedded DeliveryApp now has the same native-first bounded GPS acquisition and entrance-pin correction controls.
-- **DeliveryApp web cache:** service-worker cache `samruddhi-delivery-v32-manual-pin-scroll`; app script URL version `20261129-manual-pin-scroll`.
-- **Native Android:** version 1.0.5, versionCode 6, package/namespace/application ID `com.samruddhigas.delivery`. Both Kotlin source files use this valid package. `MainActivity` and `ShiftLocationService` compile successfully. Android 13+ notification permission is optional for starting foreground GPS tracking.
-- **GPS acceptance:** one fresh reading at or below 7 m may proceed to human entrance-pin confirmation. Otherwise at least three readings spanning 8 seconds within a 20 m stationary cluster are required. The 30 m maximum accuracy and 500 m entrance offset safeguards remain enforced.
-- **Entrance pin:** consumer page, standalone DeliveryApp and Dashboard-embedded DeliveryApp support drag, tap-to-place and manual latitude/longitude correction. Raw device coordinates and selected entrance coordinates are persisted separately.
-- **Latest source validation:** 55/55 GPS source contracts passed; API contract tests passed; route-optimizer test passed. Latest validation run: `https://github.com/samruddhigas/locate/actions/runs/46260811502`.
-- **Latest Pages deployment:** succeeded for source commit `730c226d`; run `https://github.com/samruddhigas/locate/actions/runs/46260811408`.
-- **Latest Android build:** build-only Gradle `assembleDebug` succeeded and artifact was uploaded in run `https://github.com/samruddhigas/locate/actions/runs/46260811498`. A best-effort Android 15 emulator attempt failed before APK installation because the GitHub runner could not connect to emulator ADB port 5554 (`Connection refused`); this produced no app-crash result. The emulator job was removed from the release gate.
-- **APK:** version 1.0.5 / code 6, package `com.samruddhigas.delivery`, size 3,048,482 bytes, SHA-256 `a5be83105f0a097aae1eee9a14f6f3f89b55f7875d012d10706d268bb228b922`. Manifest confirms compile SDK 35 / Android 15. This is a debug APK for field testing, not a production-signed release.
-- **Current database counts (read-only verification):** `lpg_masters` 10,988; `lpg_delivered` 8,284; `lpg_pending` 254; `lpg_users` 7; `lpg_delivery_completions` 4. All four completion rows still have `gps_status='not_captured'`.
-- **GPS persistence counts:** `lpg_gps`, `lpg_gps_history`, `lpg_gps_temporary`, `lpg_delivery_location_observations`, `lpg_delivery_location_exceptions` and `lpg_gps_links` are each 0. This confirms no real consumer or delivery GPS capture has yet been verified in production.
-- **Map layers:** OpenStreetMap road tiles and Esri World Imagery satellite tiles are configured in all three entrance-pin surfaces. Actual tile rendering in Android WebView remains a device test, not an automated assertion.
-- **Data protection:** existing customer, booking, delivery and allocation records were not modified by this repair. Fixed delivery areas, office allocation authority and no-auto-transfer rules remain unchanged.
+- **DeliveryApp mirror:** `https://github.com/samruddhigas/SAMRUDDHI-DELIVERY-APP`; latest `app.js`, `sw.js` and `index.html` have matching Git blob hashes; mirror sync and validation succeeded (run `46265678444`, validation `46265678678`).
+- **Supabase:** only project `uggqsvgxjhvdfkddqzyh` is used. `lpg-api` v60 remains deployed; no DB migration or customer-data write was made for the map fix.
+- **Dashboard:** release v47 / build v40, API v60. Consumer page, standalone DeliveryApp and embedded Dashboard share the same entrance-map zoom strategy.
+- **DeliveryApp web cache:** `samruddhi-delivery-v33-map-zoom-fallback`; script URL version `20261129-map-zoom-fallback`.
+- **Map tile changes:** initial entrance map zoom reduced from 19/20 to 18; OSM road tiles use `maxNativeZoom:19`, Esri imagery uses `maxNativeZoom:17`, both can scale to higher UI zoom; added tile-buffer/idle options and visible tile-error messages. This is a code-level mitigation; imagery coverage and actual tile rendering at the supplied Katol-area coordinates still require physical-device verification.
+- **Latest source validation:** 57/57 GPS/map source contracts passed; API contract tests passed; route optimizer regression passed. Run `https://github.com/samruddhigas/locate/actions/runs/46265564708`.
+- **Latest GitHub Pages deployment:** succeeded for commit `149a75d2`; run `https://github.com/samruddhigas/locate/actions/runs/46265565458`.
+- **Latest Android build:** Gradle build succeeded in run `https://github.com/samruddhigas/locate/actions/runs/46265557337`; no native Kotlin change was required for this web map correction.
+- **Latest GPS database observation remains unchanged:** `lpg_gps`, `lpg_gps_history`, `lpg_gps_temporary`, `lpg_delivery_location_observations`, `lpg_delivery_location_exceptions` and `lpg_gps_links` are each 0; real-device GPS persistence remains unverified.
+- **Known limitation:** Esri imagery may not have high-resolution coverage for every rural location. At zoom 18 the client requests native imagery tiles only up to zoom 17 and scales them; this does not create imagery where the provider has none. The visible `Map data not yet available` tile may therefore persist in locations without source imagery.
 ## 15. Handover change log
 
 ### 2026-11-24 — Initial permanent handover created
@@ -1400,3 +1395,39 @@ No production customer master, delivered-cylinder, pending-booking, or completio
 ### 28.7 Only unavoidable owner action
 
 Install the supplied version 1.0.4 debug APK on an Android phone and perform one real delivery capture plus one consumer-link capture. Confirm that the entrance pin can be moved or manually corrected and submitted. After those two real captures, verify that the GPS and history rows appear in Supabase. No further code investigation or repeated GPS retries should be requested unless those actual field results expose a new defect.
+## 29. Project Status Review 12 — 29 November 2026: Entrance map tile rendering improvement
+
+### 29.1 What the user's Android screenshots showed
+
+- The draggable pin, coordinate fields, manual-coordinate apply control and entrance confirmation buttons were visible and usable.
+- Road map tiles were only partially detailed at the selected zoom; large areas lacked useful street/building context.
+- Satellite layer showed Esri's own `Map data not yet available` placeholder. This is evidence that the imagery service returned a placeholder tile, not merely that the Leaflet marker failed.
+- Therefore the previous GPS/pin controls were not sufficient: map context must be treated as a separate release acceptance item.
+
+### 29.2 Changes made across all three entrance maps
+
+- Consumer Location Capture (`index.html`), standalone DeliveryApp (`deliveryapp/app.js`) and Dashboard-embedded DeliveryApp (`dashboard/index.html`) now open at zoom 18 rather than 19/20.
+- OSM road tiles now declare `maxNativeZoom:19`, with a larger tile buffer and idle updates, preventing requests for unsupported native zoom levels while allowing Leaflet to scale tiles when the user zooms further.
+- Esri World Imagery now declares `maxNativeZoom:17` and UI `maxZoom:22`, so the client uses a lower imagery source zoom instead of requesting high-zoom tiles likely to contain no imagery.
+- Added `tileerror` diagnostics in each surface so network tile failures produce a visible message rather than silent blank areas.
+- DeliveryApp service-worker cache bumped to `samruddhi-delivery-v33-map-zoom-fallback`; app script query changed to `20261129-map-zoom-fallback`.
+- Dashboard release bumped to v47 / build v40.
+
+### 29.3 Verification
+
+- GPS/map source contracts: 57/57 passed.
+- API contract tests passed.
+- Route optimizer regression passed.
+- Static validation passed.
+- GitHub Pages deployment succeeded: run `46265565458`.
+- Android Gradle build succeeded: run `46265557337` (no native source change was needed for this web-layer adjustment).
+- DeliveryApp mirror sync and validation succeeded: runs `46265678444` and `46265678678`.
+- Git blob hashes match between canonical and mirror for `app.js`, `sw.js` and `index.html`.
+
+### 29.4 Remaining real-device verification and limitation
+
+- The code can limit the requested native tile zoom but cannot manufacture satellite imagery where Esri has no source coverage. If the Esri placeholder remains at zoom 17, an alternate imagery provider or a paid/licensed imagery source will be needed; do not add an unlicensed or key-dependent provider.
+- Verify OSM tile labels, roads and buildings at the same Katol-area coordinate in the updated deployed app.
+- Verify Esri satellite layer at zoom 17/18. Record whether it returns actual aerial imagery or its own placeholder.
+- Verify Android WebView network access and tile loading on mobile data and Wi-Fi. Source tests cannot confirm live provider coverage.
+- No GPS capture, delivery, allocation, booking or customer records were modified during this map repair.
