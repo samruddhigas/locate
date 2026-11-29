@@ -1431,3 +1431,36 @@ Install the supplied version 1.0.4 debug APK on an Android phone and perform one
 - Verify Esri satellite layer at zoom 17/18. Record whether it returns actual aerial imagery or its own placeholder.
 - Verify Android WebView network access and tile loading on mobile data and Wi-Fi. Source tests cannot confirm live provider coverage.
 - No GPS capture, delivery, allocation, booking or customer records were modified during this map repair.
+## 30. Project Status Review 13 — 29 November 2026: Road layer, fallback and zoom interaction
+
+### 30.1 New Android screenshot observations
+
+- The user reports: road map not working / insufficient detail; satellite works when zoomed out but close zoom does not provide the required usable detail.
+- The screenshots show Esri imagery at one scale and a no-data placeholder at another, while the OSM road view contains limited local road geometry and sparse labels.
+- The blue entrance marker and displayed coordinates remain visible; latest sample displayed ±17 m GPS accuracy and an 18 m entrance-pin offset. These are screenshot observations, not database-verified visit records.
+
+### 30.2 Code changes in canonical repository
+
+- Changed the Road map layer on Consumer Location Capture, standalone DeliveryApp and Dashboard-embedded DeliveryApp to Esri `World_Street_Map`, intended to provide a labelled street-map style.
+- Added OpenStreetMap standard raster tiles as an automatic fallback when the Esri street layer raises a tile error.
+- Kept Esri World Imagery as the satellite layer, with native source zoom 17 and higher Leaflet display zooms. This deliberately scales the available imagery above native zoom; it cannot create new aerial detail where Esri has no higher-resolution source imagery.
+- Set explicit map zoom controls, zoom delta, max display zoom 22, and invalidate map size after layer changes.
+- Declared the consumer and Dashboard fallback state variables to avoid accidental global-variable errors.
+- DeliveryApp service-worker cache is now `samruddhi-delivery-v34-esri-street-osm-fallback`; script query is `20261129-esri-street-osm-fallback`.
+- Dashboard release is v48 / build v41.
+
+### 30.3 Automated validation and deployment state
+
+- GPS/map source contracts: 57/57 passed on the latest successful validation run `46266717213`.
+- API contract tests passed on that same run, including road fallback and Esri World Street Map assertions.
+- GitHub Pages deployment for commit `ae89f912` was queued/pending at the time this section was written; do not mark this release deployed until run `46266717469` completes successfully.
+- DeliveryApp private mirror commits were synchronized for `app.js`, `sw.js` and `index.html`; validation/sync runs `46266810900` and `46266810960` were still running at the time of this update.
+- The Android build from earlier source commit `0612eec3` succeeded, but it predates the final road-provider/cache commits; a fresh build result is still required before calling the current mirror build verified.
+
+### 30.4 Remaining provider/device limitations
+
+- Esri World Imagery service metadata advertises tile levels through 23 globally, but imagery resolution/coverage varies by location. The service description says 1 m imagery across much of the world and higher-resolution imagery only in select regions. A high zoom level in the service does not guarantee detailed imagery exists at a specific rural coordinate.
+- OSM standard raster tiles are best-effort, have no SLA, and have usage requirements including attribution and caching; do not bulk-prefetch tiles or rely on this public service for offline maps. See https://operations.osmfoundation.org/policies/tiles/.
+- Esri World Street Map and OSM fallback must still be physically checked at the same Katol-area coordinate. A provider can return a placeholder tile without a transport-level tile error, so the OSM fallback only triggers on an actual tile error.
+- If Esri's street map has no data at this location or imagery remains too soft at close zoom, select and configure a licensed provider with suitable India coverage and a proper API key/account. Do not claim a Google Maps-equivalent experience until this is verified.
+- No Supabase data, customer coordinates, delivery status, bookings, route allocations or GPS history were changed by these map-only commits.
