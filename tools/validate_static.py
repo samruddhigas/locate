@@ -192,6 +192,10 @@ api_path = ROOT / "supabase" / "functions" / "lpg-api" / "index.ts"
 api_source = api_path.read_text(encoding="utf-8") if api_path.exists() else ""
 native_android_path = ROOT / "android-location" / "app" / "src" / "main" / "java" / "in" / "samruddhigas" / "delivery" / "MainActivity.kt"
 native_android_source = native_android_path.read_text(encoding="utf-8") if native_android_path.exists() else ""
+native_service_path = ROOT / "android-location" / "app" / "src" / "main" / "java" / "in" / "samruddhigas" / "delivery" / "ShiftLocationService.kt"
+native_service_source = native_service_path.read_text(encoding="utf-8") if native_service_path.exists() else ""
+native_gradle_path = ROOT / "android-location" / "app" / "build.gradle.kts"
+native_gradle_source = native_gradle_path.read_text(encoding="utf-8") if native_gradle_path.exists() else ""
 gps_migration = ROOT / "supabase" / "migrations" / "20261126061457_gps_capture_integrity_and_required_delivery_visit_fix.sql"
 gps_checks = [
     ("consumer GPS watch uses fresh high-accuracy readings", "timeout:45000,maximumAge:0" in consumer_source),
@@ -241,6 +245,9 @@ gps_checks = [
     ("server blocks completion without a valid visit GPS row", "Delivery cannot be marked done: a fresh GPS reading for this exact booking" in api_source),
     ("server no longer falls back to the general consumer GPS pin", 'const {data:gps,error:gpsError}=await db.from("lpg_gps")' not in api_source),
     ("database GPS integrity migration is committed", gps_migration.exists()),
+    ("Android Kotlin packages and Gradle namespace use a valid non-keyword package", "package com.samruddhigas.delivery" in native_android_source and "package com.samruddhigas.delivery" in native_service_source and 'namespace = "com.samruddhigas.delivery"' in native_gradle_source and 'applicationId = "com.samruddhigas.delivery"' in native_gradle_source),
+    ("Android shift service persists bounded foreground GPS samples", "class ShiftLocationService" in native_service_source and "startForeground" in native_service_source and "MAX_POINTS=5000" in native_service_source and "MAX_RECENT=60" in native_service_source),
+    ("delivery API accepts a single <=7 m fix without weakening the cluster rule", "const preciseSingle=cleanReadings.length===1&&acc<=7&&cleanReadings[0].acc<=7" in api_source and "readingSpan<8000||clusterSpread>20" in api_source and "acc > 30" in api_source),
 ]
 for label, passed in gps_checks:
     if not passed:
