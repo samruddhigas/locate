@@ -470,8 +470,8 @@ function onGPSReading(pos){
   // cluster agrees. A single transient point while walking is not a reliable entrance.
   const recent=_readings.filter(r=>r.acc>0&&r.acc<=30&&Date.now()-r.ts<=30000).slice(-12);
   if(recent.length<3)return;
-  const anchor=recent[Math.floor(recent.length/2)];
-  const cluster=recent.filter(r=>pointDistance(anchor.lat,anchor.lng,r.lat,r.lng)<=20);
+  const anchor=recent[recent.length-1];
+  const cluster=recent.filter(r=>pointDistance(anchor.lat,anchor.lng,r.lat,r.lng)<=20&&anchor.ts-r.ts<=30000);
   if(cluster.length<3||cluster[cluster.length-1].ts-cluster[0].ts<5000)return;
   const stableBest=cluster.reduce((a,b)=>b.acc<a.acc?b:a);
   const elapsed=Date.now()-_captureStartedAt;
