@@ -5447,9 +5447,9 @@ function buildLocationSection(cno) {
         <span>📍 Location</span>${statusBadge}
       </div>
       ${pRow('Coordinates', src.lat ? `${(src.lat).toFixed(6)}, ${(src.lng).toFixed(6)}` : '—')}
-      ${pRow('Accuracy', src.source==='staff_pin' ? 'Office-placed pin (manual; not device GPS)' : (src.acc ? `±${Math.round(src.acc)}m` : '—'))}
+      ${pRow('Accuracy', (src.source==='staff_pin'||src.source==='office_manual') ? 'Office-entered pin (unverified; not device GPS)' : (src.acc ? `±${Math.round(src.acc)}m` : '—'))}
       ${pRow('Readings', (src.count||1)+' GPS readings averaged')}
-      ${pRow('Captured by', (()=>{const s=src.source||'';if(s==='consumer_link_pinned'||s==='consumer_link') return '📱 Consumer (self-pinned)';if(s==='delivery_app_pin') return '🛵 Delivery man (first visit)';if(s==='delivery_app') return '🛵 Delivery man (auto-GPS)';if(s==='staff_pin') return '🖥️ Staff/Admin (manual pin)';return s||'—';})())}
+      ${pRow('Captured by', (()=>{const s=src.source||'';if(s==='consumer_link_pinned'||s==='consumer_link') return '📱 Consumer (self-pinned)';if(s==='delivery_app_pin') return '🛵 Delivery man (first visit)';if(s==='delivery_app') return '🛵 Delivery man (auto-GPS)';if(s==='staff_pin'||s==='office_manual') return '🖥️ Staff/Admin (manual pin)';return s||'—';})())}
       ${hasApproved ? pRow('Approved', new Date(g.capturedAt||'').toLocaleDateString('en-IN')) : ''}
       ${hasPending  ? pRow('Submitted by', pending.dmName||'—') : ''}
       <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
@@ -7684,7 +7684,7 @@ function openPinMap(cno) {
   // Default: consumer GPS, else depot
   const lat = src ? src.lat : 20.9371;
   const lng = src ? src.lng : 78.5921;
-  const acc = src ? (src.source==='staff_pin'?0:(src.acc || 20)) : 50;
+  const acc = src ? ((src.source==='staff_pin'||src.source==='office_manual')?0:(src.acc || 20)) : 50;
 
   document.getElementById('pinMapTitle').textContent =
     (consumer ? consumer.consumerName : cno) + ' — Set Location';
@@ -7704,7 +7704,7 @@ function openPinMap(cno) {
   // Accuracy circle only for measured device GPS. A manually placed office pin
   // has no device-accuracy radius and must not display a misleading precision circle.
   if (_adminAccCircle) {_adminAccCircle.remove();_adminAccCircle=null;}
-  if(src&&src.source!=='staff_pin'&&acc>0){
+  if(src&&src.source!=='staff_pin'&&src.source!=='office_manual'&&acc>0){
     _adminAccCircle = L.circle([lat, lng], {
       radius: acc, color:'#4f7cff', fillColor:'#4f7cff', fillOpacity:0.12, weight:1
     }).addTo(_adminMap);
@@ -7748,7 +7748,7 @@ async function savePinLocation() {
   const pos = _adminMarker.getLatLng();
   const now = new Date().toISOString();
 
-  // A manually placed map pin is a useful office-approved route coordinate,
+  // A manually placed map pin is a useful unverified route-planning coordinate,
   // but it is NOT a device GPS fix. Use the sentinel accuracy and label it honestly.
   const manualPinAccuracy=null;
   const gpsRecord = {
@@ -7763,7 +7763,7 @@ async function savePinLocation() {
   try { localStorage.setItem('lpg_gps', JSON.stringify(STATE.consumerGPS)); } catch(e){}
 
   closePinMap();
-  showToastMain('📍 Location saved for ' + _pinCno);
+  showToastMain('📍 Location saved as UNVERIFIED for ' + _pinCno);
 }
 
 
@@ -9173,7 +9173,7 @@ DB.syncGPS = async function() {
     const approvedNext={}, pendingNext={}, temporaryNext={};
     data.forEach(r => {
       const cno=String(r.consumer_no||'').trim(); if(!cno) return;
-      const rec={lat:Number(r.lat),lng:Number(r.lng),acc:Number(r.acc)||99,count:Number(r.count)||1,
+      const rec={lat:Number(r.lat),lng:Number(r.lng),acc:r.acc===null||r.acc===undefined?null:(Number(r.acc)||99),count:Number(r.count)||1,
         capturedAt:r.captured_at||now,status:r.status||'capturing',source:r.source||'delivery_app',
         rawLat:r.raw_lat??null,rawLng:r.raw_lng??null,pinLat:r.pin_lat??r.lat,pinLng:r.pin_lng??r.lng,captureMode:r.capture_mode||'',
         consumerName:r.consumer_name||lookupConsumerName(cno),area:r.area||'',dmName:r.dm_name||'',cloudSynced:true};
