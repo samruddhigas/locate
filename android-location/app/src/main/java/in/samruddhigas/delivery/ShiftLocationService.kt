@@ -61,6 +61,7 @@ class ShiftLocationService : Service() {
     }
 
     private fun savePoint(location: Location) {
+        synchronized(QUEUE_LOCK) {
         val now = System.currentTimeMillis()
         if (now - lastSavedAt < 5000L) return
         val lat=location.latitude; val lng=location.longitude; val accuracy=location.accuracy.toDouble()
@@ -79,6 +80,7 @@ class ShiftLocationService : Service() {
         for(i in recentStart until recent.length()) recentTrimmed.put(recent.getJSONObject(i))
         prefs.edit().putString(KEY_POINTS,trimmed.toString()).putString(KEY_RECENT,recentTrimmed.toString()).apply()
         lastSavedAt=now
+        }
     }
 
     override fun onDestroy() {
@@ -86,5 +88,5 @@ class ShiftLocationService : Service() {
         stopForeground(STOP_FOREGROUND_REMOVE); super.onDestroy()
     }
     override fun onBind(intent: Intent?): IBinder? = null
-    companion object { const val CHANNEL_ID="samruddhi_delivery_shift_location"; const val NOTIFICATION_ID=4107; const val KEY_POINTS="buffered_points"; const val KEY_RECENT="recent_points"; const val MAX_POINTS=5000; const val MAX_RECENT=60 }
+    companion object { const val CHANNEL_ID="samruddhi_delivery_shift_location"; const val NOTIFICATION_ID=4107; const val KEY_POINTS="buffered_points"; const val KEY_RECENT="recent_points"; const val MAX_POINTS=5000; const val MAX_RECENT=60; val QUEUE_LOCK=Any() }
 }
