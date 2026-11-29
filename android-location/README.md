@@ -18,7 +18,7 @@ This is the Android WebView shell for the canonical DeliveryApp. It keeps the au
 - Requires precise Android location permission for best results.
 - Declares Android location foreground-service permissions and a visible ongoing notification.
 - Notification permission is requested on Android 13+ where applicable.
-- Tracking begins only after delivery login and ends on logout. The app does not request all-day/background location permission.
+- Tracking begins only after delivery login and ends on logout. The app does not request all-day/background location permission. The service is stopped and both local buffers are cleared on successful logout.
 - If precise location is denied or only approximate location is granted, the system cannot promise 7 m or 30 m accuracy.
 
 ## Build and release
