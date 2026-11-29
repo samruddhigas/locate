@@ -1695,3 +1695,6 @@ Section 35's Google Maps app handoff was based on a misunderstanding and is supe
 
 
 - Final audit follow-up: dashboard route optimization now reads valid non-rejected coordinates from the pending GPS approval queue as well as permanent and temporary location stores. This was necessary because the first pass correctly retained pending pins in `STATE.gpsApprovals` but the optimizer only read `STATE.consumerGPS`; that omission is now corrected. Blank coordinate fields are rejected instead of being coerced to 0,0, and address-geocoded starting coordinates are copied into the manual coordinate fields.
+
+
+- Navigation batch segments now explicitly share the prior segment's last stop as the next segment's starting anchor while counting only nine new customers: Batch 1 Depot→1–9; Batch 2 Stop 9→10–18; Batch 3 Stop 18→19–27. The 27-customer regression fixture asserts both shared boundaries and displayed new-stop ranges.
