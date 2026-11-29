@@ -259,11 +259,11 @@ gps_checks = [
     ("entrance map tile failures show a usable warning instead of silently appearing blank", "Using OpenStreetMap fallback for road details" in consumer_source and "Satellite imagery is unavailable" in consumer_source and "Using OpenStreetMap fallback for road details" in delivery_js_source and "Satellite imagery is unavailable" in delivery_js_source and "Using OpenStreetMap fallback for road details" in dashboard_source and "Satellite imagery is unavailable" in dashboard_source),
 ]
 gps_checks.extend([
-    ("DeliveryApp Google Maps navigation opens one approved destination per step", "function openGoogleMapsNavigation(stop)" in delivery_js_source and "dir_action:'navigate'" in delivery_js_source and "waypoints" not in delivery_js_source[delivery_js_source.find("function openGoogleMapsNavigation(stop)"):delivery_js_source.find("function navigateToRouteStop(index)")]),
+    ("DeliveryApp has in-app live GPS navigation and road instructions", "function startInAppNavigation(" in delivery_js_source and "watchPosition(onNavPosition" in delivery_js_source and "steps=true" in delivery_js_source and "function fetchInAppDirections()" in delivery_js_source),
     ("DeliveryApp route progress persists by driver, date and published route version", "function routeProgressKey()" in delivery_js_source and "localStorage.getItem(routeProgressKey())" in delivery_js_source and "localStorage.setItem(routeProgressKey()" in delivery_js_source),
     ("DeliveryApp provides sequential next-stop and restart controls", 'id="routeNavNext"' in delivery_html_source and 'id="routeNavRestart"' in delivery_html_source and "function navigateToRouteStop(index)" in delivery_js_source),
     ("DeliveryApp highlights the active route stop and shows GPS-missing stops", "route-stop-active" in delivery_js_source and "GPS NOT AVAILABLE" in delivery_js_source and "p.active?' active':''" in delivery_js_source),
-    ("Android bridge launches Google Maps directly with a safe web fallback", 'setPackage("com.google.android.apps.maps")' in native_android_source and "startActivity(Intent(Intent.ACTION_VIEW, uri))" in native_android_source),
+    ("Android native app has no external navigation handoff", "fun openNavigation(" not in native_android_source and "fun getCurrentLocation(" in native_android_source),
 ])
 for label, passed in gps_checks:
     if not passed:
