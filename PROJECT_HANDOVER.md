@@ -1512,3 +1512,16 @@ Project: `uggqsvgxjhvdfkddqzyh` (`Samruddhi-LPG-Production`), active healthy.
 - Physical Android verification remains required: open installed DeliveryApp, tap Force update, verify it checks/installs the current hosted release and reloads without leaving the app.
 - Office verification remains required: open GPS approvals, review/approve the three exact entrance pins, then run Optimize Routes and verify that the approved three are counted as GPS stops. Publish only after the correct delivery boy and shared default depot are selected.
 - Never mark these three pins approved automatically based only on this read-only audit.
+
+
+## 32. 29 November 2026 — Office-published route activation fix (SANDIP)
+
+- Production database investigation confirmed a published route for SANDIP on 2026-11-29: 3 route-stop rows, route status `published`, route distance 10.83 km. The three route booking keys (590887, 590806, 589579) match SANDIP's assigned pending bookings for consumers 600126, 600270 and 600609. No bookings were transferred or reallocated.
+- Root cause in the DeliveryApp UI: the route control only toggled local state and did not explicitly re-fetch the current office-published route on activation; route-list retrieval errors were silently swallowed. The visible HTML notice also incorrectly stated that route publishing was not connected.
+- Fixed canonical `deliveryapp/app.js`: activating “Use office-published route” now requests today's route from authenticated `route_manage/list`, validates route stops against the signed-in delivery user's assigned booking keys and consumer numbers, applies stop order only to matching assigned bookings, and displays an explicit success/error message. Original booking allocation/order is preserved for non-route bookings. Selecting “Show assigned order” restores the original order.
+- Startup route retrieval now checks booking-key + consumer-number matches and logs a diagnostic when a published route exists but cannot be matched. The route API remains server-filtered to the signed-in delivery user's name and date.
+- Updated DeliveryApp notice and bumped service-worker cache/script version to v36 so the in-app Force update can fetch the new release.
+- Canonical repository commits: app.js `db07220d834ef3bb8370c8c1d2f96cae2d1d661f`; index.html `835f1d130cfa5bc028e0d569727f749035e5b1ee`; sw.js `d6c3dc1c65b7ba2c89e5a085946844861d596f11`.
+- Private DeliveryApp mirror synchronized: app.js `f7cd1c16fb14f8397ae2fa2f14f8567fdb51af0e`; index.html `fa91f9fa3a6dc432a476946655b7eb3607905d4b`; sw.js `bf6f4c85103a10f136ced7458aa0f10f7bfc33cc`.
+- Source parity was re-fetched for app.js, index.html and sw.js. Physical Android activation and route-order verification remain pending; do not describe this as phone-tested until verified on Sandip's device.
+- No Supabase route, booking, customer, GPS, completion or allocation data was modified by this source fix. No APK download is required for the hosted web release; use the in-app Force update control.
