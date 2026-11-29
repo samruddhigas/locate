@@ -3,10 +3,10 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 android {
-    namespace = "in.samruddhigas.delivery"
+    namespace = "com.samruddhigas.delivery"
     compileSdk = 35
     defaultConfig {
-        applicationId = "in.samruddhigas.delivery"
+        applicationId = "com.samruddhigas.delivery"
         minSdk = 24
         targetSdk = 35
         versionCode = 5
