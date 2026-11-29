@@ -123,7 +123,10 @@ class MainActivity : Activity() {
             synchronized(ShiftLocationService.QUEUE_LOCK) {
                 getSharedPreferences("samruddhi_shift_gps", MODE_PRIVATE).edit()
                     .putString(ShiftLocationService.KEY_POINTS, "[]")
-                    .putString(ShiftLocationService.KEY_RECENT, "[]").apply()
+                    .putString(ShiftLocationService.KEY_RECENT, "[]")
+                    .remove(ShiftLocationService.KEY_OWNER)
+                    .remove(ShiftLocationService.KEY_SESSION)
+                    .putBoolean(ShiftLocationService.KEY_ACTIVE, false).apply()
             }
         }
 
