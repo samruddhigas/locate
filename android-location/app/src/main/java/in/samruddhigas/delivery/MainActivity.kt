@@ -1,4 +1,4 @@
-package in.samruddhigas.delivery
+package com.samruddhigas.delivery
 
 import android.Manifest
 import android.annotation.SuppressLint
