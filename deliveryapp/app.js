@@ -312,7 +312,7 @@ function chooseGpsPin(r,best){
   try{
    dlg.showModal();
    map=L.map(mapEl,{zoomControl:true,scrollWheelZoom:false}).setView([best.lat,best.lng],19);
-   street=L.tileLayer('https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',{maxZoom:22,attribution:'© OpenStreetMap contributors © CARTO'});
+   street=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:22,attribution:'© OpenStreetMap contributors'});
    satellite=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:20,attribution:'Tiles © Esri'});
    street.addTo(map);marker=L.marker([best.lat,best.lng],{draggable:true}).addTo(map);
    const update=()=>{
