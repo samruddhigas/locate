@@ -6440,13 +6440,29 @@ function requestDeliveryNativeGps(onPosition,onError){
  try{window.AndroidLocation.getCurrentLocation(id);setTimeout(()=>{delete window.__nativeGpsCallbacks[id]},35000);return true;}
  catch(e){delete window.__nativeGpsCallbacks[id];onError({code:2,message:e.message||'Native Android GPS request failed'});return false;}
 }
+async function getStableNativeDeliveryStopFix(){
+ if(!window.AndroidLocation||typeof window.AndroidLocation.getTrackSamples!=='function')return null;
+ const samples=await new Promise(resolve=>{
+  const id='dashtrack_'+Date.now()+'_'+Math.random().toString(36).slice(2,8);
+  window.__nativeTrackCallbacks=window.__nativeTrackCallbacks||{};
+  window.__nativeTrackCallbacks[id]=raw=>{delete window.__nativeTrackCallbacks[id];try{resolve(JSON.parse(raw||'[]'));}catch(_){resolve([]);}};
+  try{window.AndroidLocation.getTrackSamples(id);setTimeout(()=>{if(window.__nativeTrackCallbacks[id]){delete window.__nativeTrackCallbacks[id];resolve([]);}},2500);}catch(_){delete window.__nativeTrackCallbacks[id];resolve([]);}
+ });
+ const now=Date.now(),usable=samples.map(p=>({lat:Number(p.lat),lng:Number(p.lng),acc:Number(p.accuracy_m),ts:Number(p.captured_at),speed:p.speed_mps==null?null:Number(p.speed_mps)}))
+  .filter(p=>Number.isFinite(p.lat)&&p.lat>=-90&&p.lat<=90&&Number.isFinite(p.lng)&&p.lng>=-180&&p.lng<=180&&p.acc>0&&p.acc<=30&&p.ts<=now+5000&&now-p.ts<=90000&&(p.speed===null||p.speed<=2.5)).sort((a,b)=>a.ts-b.ts).slice(-12);
+ if(usable.length<3||usable[usable.length-1].ts-usable[0].ts<8000)return null;
+ const anchor=usable[usable.length-1],cluster=usable.filter(p=>pointDistance(anchor.lat,anchor.lng,p.lat,p.lng)<=20&&anchor.ts-p.ts<=30000);
+ if(cluster.length<3||cluster[cluster.length-1].ts-cluster[0].ts<8000)return null;
+ const best=cluster.reduce((a,b)=>b.acc<a.acc?b:a);return {lat:best.lat,lng:best.lng,acc:best.acc,ts:best.ts};
+}
 async function captureDeliveryGPS(d, captureMode='delivery_after_mark_delivered') {
   const browserGps=!!navigator.geolocation;
   const nativeGps=!!(window.AndroidLocation&&typeof window.AndroidLocation.getCurrentLocation==='function');
   if ((!browserGps&&!nativeGps) || !d?.consumerNo) { toast('⚠️ No supported location provider or consumer identity','#b45309'); return false; }
   toast('📍 Finding best GPS fix…','#2563eb');
   try {
-    const warmFix=captureMode!=='delivery_after_mark_delivered'&&_gps&&Number.isFinite(Number(_gps.lat))&&Number(_gps.lat)>=-90&&Number(_gps.lat)<=90&&Number.isFinite(Number(_gps.lng))&&Number(_gps.lng)>=-180&&Number(_gps.lng)<=180&&Number(_gps.acc)>0&&Number(_gps.acc)<=10&&Date.now()-Number(_gps.ts||0)<=5000?{lat:Number(_gps.lat),lng:Number(_gps.lng),acc:Number(_gps.acc),ts:Number(_gps.ts)}:null;
+    const stopFix=captureMode==='delivery_after_mark_delivered'?await getStableNativeDeliveryStopFix():null;
+    const warmFix=stopFix||(_gps&&Number.isFinite(Number(_gps.lat))&&Number(_gps.lat)>=-90&&Number(_gps.lat)<=90&&Number.isFinite(Number(_gps.lng))&&Number(_gps.lng)>=-180&&Number(_gps.lng)<=180&&Number(_gps.acc)>0&&Number(_gps.acc)<=10&&Date.now()-Number(_gps.ts||0)<=5000?{lat:Number(_gps.lat),lng:Number(_gps.lng),acc:Number(_gps.acc),ts:Number(_gps.ts)}:null);
     const best=warmFix||await new Promise((resolve,reject)=>{
       let watch=null,timer=null,bestFix=null,finished=false,startedAt=Date.now();
       const finish=err=>{if(finished)return;finished=true;if(watch!==null&&navigator.geolocation)navigator.geolocation.clearWatch(watch);if(timer!==null)clearTimeout(timer);if(err)reject(err);else resolve(bestFix);};
