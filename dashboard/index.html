@@ -5422,7 +5422,7 @@ async function copyConsumerValue(cno,kind){
 function buildLocationSection(cno) {
   const g       = STATE.consumerGPS[cno];
   const pending  = STATE.gpsApprovals[cno];
-  const hasApproved = g && (g.status==='approved' || g.source==='approved');
+  const hasApproved = g && (g.status==='approved' || g.source==='approved') && g.source!=='office_manual';
   const hasPending  = !!pending;
 
   if (!g && !pending) return `
@@ -5435,7 +5435,9 @@ function buildLocationSection(cno) {
   const src = hasApproved ? g : (pending || g);
   const statusBadge = hasApproved
     ? `<span style="background:rgba(46,204,113,.15);color:var(--green);font-size:10px;padding:2px 8px;border-radius:8px;font-weight:700;">✅ Approved</span>`
-    : hasPending
+    : (src.source==='office_manual' || src.status==='unverified')
+      ? `<span style="background:rgba(243,156,18,.15);color:var(--orange);font-size:10px;padding:2px 8px;border-radius:8px;font-weight:700;">⚠️ Unverified</span>`
+      : hasPending
       ? `<span style="background:rgba(243,156,18,.15);color:var(--orange);font-size:10px;padding:2px 8px;border-radius:8px;font-weight:700;">⏳ Pending Approval</span>`
       : `<span style="background:rgba(79,124,255,.15);color:var(--blue);font-size:10px;padding:2px 8px;border-radius:8px;font-weight:700;">📡 Captured</span>`;
 
@@ -9178,7 +9180,7 @@ DB.syncGPS = async function() {
       if (rec.status==='rejected') return; // Rejected locations stay in history but must not re-enter the approval queue.
       if (rec.status==='temporary_approved' || rec.source==='temporary_auto_approved') {
         temporaryNext[cno]=rec; temporaryVerified++;
-      } else if (rec.status==='approved' || rec.source==='approved' || rec.source==='staff_pin') {
+      } else if (rec.status==='approved' || rec.source==='approved' || rec.source==='staff_pin' || rec.source==='office_manual') {
         approvedNext[cno]=rec; autoApproved++;
       } else { pendingNext[cno]={...rec,submittedAt:rec.capturedAt,importedAt:now}; queued++; }
     });
