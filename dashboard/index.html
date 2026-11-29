@@ -6440,21 +6440,22 @@ function requestDeliveryNativeGps(onPosition,onError){
  try{window.AndroidLocation.getCurrentLocation(id);setTimeout(()=>{delete window.__nativeGpsCallbacks[id]},35000);return true;}
  catch(e){delete window.__nativeGpsCallbacks[id];onError({code:2,message:e.message||'Native Android GPS request failed'});return false;}
 }
-async function getStableDashboardStopFix(timeoutMs=45000){
- const started=Date.now(),deadline=started+timeoutMs,browserSamples=[];
+async function getStableDashboardStopFix(timeoutMs=40000){
+ const started=Date.now(),windowMs=Math.min(40000,Math.max(1000,Number(timeoutMs)||40000)),deadline=started+windowMs;
+ const browserSamples=[],nativeOneShotSamples=[];
  const distance=(a,b)=>{const rad=x=>x*Math.PI/180,R=6371000,dLat=rad(b.lat-a.lat),dLng=rad(b.lng-a.lng),x=Math.sin(dLat/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLng/2)**2;return 2*R*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));};
  const findCluster=raw=>{
   const now=Date.now(),usable=(raw||[]).map(p=>({lat:Number(p.lat),lng:Number(p.lng),acc:Number(p.accuracy_m??p.acc),ts:Number(p.captured_at??p.ts),speed:p.speed_mps==null?null:Number(p.speed_mps)}))
-   .filter(p=>Number.isFinite(p.lat)&&p.lat>=-90&&p.lat<=90&&Number.isFinite(p.lng)&&p.lng>=-180&&p.lng<=180&&p.acc>0&&p.acc<=30&&p.ts<=now+5000&&now-p.ts<=90000&&(p.speed===null||p.speed<=2.5))
-   .sort((a,b)=>a.ts-b.ts).slice(-20);
-  // Match the standalone DeliveryApp and consumer link: <=7 m opens the entrance pin immediately.
-  const precise=usable.filter(p=>p.acc<=7).sort((a,b)=>a.acc-b.acc);
-  if(precise.length){const best=precise[0];return {lat:best.lat,lng:best.lng,acc:best.acc,ts:best.ts,samples:[{lat:best.lat,lng:best.lng,acc:best.acc,ts:best.ts}]};}
+   .filter(p=>Number.isFinite(p.lat)&&p.lat>=-90&&p.lat<=90&&Number.isFinite(p.lng)&&p.lng>=-180&&p.lng<=180&&Number.isFinite(p.acc)&&p.acc>0&&p.acc<=30&&Number.isFinite(p.ts)&&p.ts<=now+5000&&now-p.ts<=90000&&(p.speed===null||Number.isFinite(p.speed)&&p.speed<=2.5))
+   .sort((a,b)=>a.ts-b.ts).slice(-24);
+  // A fresh <=7 m fix may open the map immediately; the person still confirms the doorway.
+  const precise=usable.filter(p=>p.acc<=7&&now-p.ts<=15000).sort((a,b)=>a.acc-b.acc);
+  if(precise.length){const best=precise[0];return {lat:best.lat,lng:best.lng,acc:best.acc,ts:best.ts,samples:[{lat:best.lat,lng:best.lng,acc:best.acc,ts:best.ts}],source:'high_accuracy_single_fix'};}
   if(usable.length<3||usable[usable.length-1].ts-usable[0].ts<8000)return null;
   const anchor=usable[usable.length-1],cluster=usable.filter(p=>distance(anchor,p)<=20&&anchor.ts-p.ts<=30000);
   if(cluster.length<3||cluster[cluster.length-1].ts-cluster[0].ts<8000)return null;
   const best=cluster.reduce((a,b)=>b.acc<a.acc?b:a);
-  return {lat:best.lat,lng:best.lng,acc:best.acc,ts:best.ts,samples:cluster.map(p=>({lat:p.lat,lng:p.lng,acc:p.acc,ts:p.ts}))};
+  return {lat:best.lat,lng:best.lng,acc:best.acc,ts:best.ts,samples:cluster.map(p=>({lat:p.lat,lng:p.lng,acc:p.acc,ts:p.ts})),source:'stationary_cluster'};
  };
  const nativeSamples=()=>new Promise(resolve=>{
   if(!window.AndroidLocation||typeof window.AndroidLocation.getTrackSamples!=='function'){resolve([]);return;}
@@ -6464,13 +6465,39 @@ async function getStableDashboardStopFix(timeoutMs=45000){
   window.__nativeTrackCallbacks[id]=raw=>{try{done(JSON.parse(raw||'[]'));}catch(_){done([]);}};
   try{window.AndroidLocation.getTrackSamples(id);setTimeout(()=>done([]),1800);}catch(_){done([]);}
  });
- let watch=null,timer=null,poll=null,settled=false;
+ let watch=null,timer=null,poll=null,settled=false,checking=false,nativeRequested=false;
  return await new Promise(resolve=>{
-  const finish=value=>{if(settled)return;settled=true;if(watch!==null&&navigator.geolocation)navigator.geolocation.clearWatch(watch);clearTimeout(timer);clearInterval(poll);resolve(value);};
-  const check=async()=>{if(settled)return;const native=await nativeSamples();const result=findCluster(native)||findCluster(browserSamples);if(result)finish(result);else if(Date.now()>=deadline)finish(null);};
-  timer=setTimeout(()=>finish(null),timeoutMs);poll=setInterval(check,2000);
-  if(navigator.geolocation){try{watch=navigator.geolocation.watchPosition(pos=>{const c=pos.coords,acc=Number(c.accuracy),ts=Number(pos.timestamp)||Date.now();if(!Number.isFinite(acc)||acc<=0||acc>30||!Number.isFinite(Number(c.latitude))||!Number.isFinite(Number(c.longitude))||ts>Date.now()+5000||Date.now()-ts>10000)return;browserSamples.push({lat:Number(c.latitude),lng:Number(c.longitude),accuracy_m:acc,captured_at:ts,speed_mps:c.speed==null?null:Number(c.speed)});if(browserSamples.length>40)browserSamples.shift();check();},()=>{}, {enableHighAccuracy:true,maximumAge:0,timeout:12000});}catch(_){watch=null;}}
-  check();
+  const finish=value=>{if(settled)return;settled=true;if(watch!==null&&navigator.geolocation)navigator.geolocation.clearWatch(watch);if(timer!==null)clearTimeout(timer);if(poll!==null)clearInterval(poll);resolve(value);};
+  const addPosition=(pos,target)=>{
+   if(settled||!pos||!pos.coords)return;
+   const c=pos.coords,acc=Number(c.accuracy),ts=Number(pos.timestamp)||Date.now(),lat=Number(c.latitude),lng=Number(c.longitude),speed=c.speed==null?null:Number(c.speed);
+   if(!Number.isFinite(lat)||lat < -90||lat>90||!Number.isFinite(lng)||lng < -180||lng>180||!Number.isFinite(acc)||acc<=0||acc>1000||!Number.isFinite(ts)||ts>Date.now()+5000||Date.now()-ts>15000)return;
+   if(target.some(p=>Math.abs(Number(p.captured_at)-ts)<700))return;
+   target.push({lat,lng,accuracy_m:acc,captured_at:ts,speed_mps:speed});if(target.length>40)target.shift();
+   check();
+  };
+  const check=async()=>{
+   if(settled||checking)return;checking=true;
+   try{
+    const native=await nativeSamples();
+    const result=findCluster(native)||findCluster(nativeOneShotSamples.concat(browserSamples));
+    if(result)finish(result);else if(Date.now()>=deadline)finish(null);
+   }catch(_){if(Date.now()>=deadline)finish(null);}
+   finally{checking=false;}
+  };
+  // Start native fused GPS first so native-only WebViews do not depend on browser geolocation.
+  try{nativeRequested=requestDeliveryNativeGps(pos=>addPosition(pos,nativeOneShotSamples),()=>{});}catch(_){nativeRequested=false;}
+  const browserGps=!!navigator.geolocation;
+  if(browserGps){
+   try{watch=navigator.geolocation.watchPosition(pos=>addPosition(pos,browserSamples),()=>{}, {enableHighAccuracy:true,maximumAge:0,timeout:15000});}catch(_){watch=null;}
+   // Independent one-shot fallback in case watchPosition does not deliver a callback.
+   try{navigator.geolocation.getCurrentPosition(pos=>addPosition(pos,browserSamples),()=>{}, {enableHighAccuracy:true,maximumAge:0,timeout:20000});}catch(_){}
+   // Network-assisted coarse candidate is diagnostic only; >30 m readings are never accepted.
+   try{navigator.geolocation.getCurrentPosition(pos=>addPosition(pos,browserSamples),()=>{}, {enableHighAccuracy:false,maximumAge:0,timeout:15000});}catch(_){}
+  }
+  if(!browserGps&&!nativeRequested){finish(null);return;}
+  timer=setTimeout(()=>finish(null),Math.max(0,deadline-Date.now()));
+  poll=setInterval(check,1500);check();
  });
 }
 async function captureDeliveryGPS(d, captureMode='delivery_after_mark_delivered') {
@@ -6478,7 +6505,7 @@ async function captureDeliveryGPS(d, captureMode='delivery_after_mark_delivered'
  if((!browserGps&&!nativeGps)||!d?.consumerNo){toast('⚠️ No supported location provider or consumer identity','#b45309');return false;}
  toast('📍 Waiting for stable GPS readings…','#2563eb');
  try{
-  const best=await getStableDashboardStopFix(45000);
+  const best=await getStableDashboardStopFix(40000);
   if(!best)throw new Error('No stable GPS cluster (3 readings over 8 seconds within 20 m) was available. No location was saved. Keep Location enabled near the entrance and retry.');
   if(best.acc>30)throw new Error('GPS accuracy must be 30 m or better. No location was saved.');
   _deliveryGpsCurrent=d;_deliveryGpsBest=best;_deliveryGpsSamples=best.samples;_deliveryGpsCaptureMode=captureMode;
