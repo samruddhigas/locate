@@ -553,10 +553,25 @@ function updateEntranceDistance(){
   const btn=document.getElementById('confirmLocationBtn'),el=document.getElementById('pinDistance');
   if(!_rawPosition){btn.disabled=true;return;}
   if(_consumerMarker){const p=_consumerMarker.getLatLng();_entrancePosition={lat:p.lat,lng:p.lng};}
+  const latField=document.getElementById('manualEntranceLat'),lngField=document.getElementById('manualEntranceLng');
+  if(latField&&document.activeElement!==latField)latField.value=Number(_entrancePosition.lat).toFixed(6);
+  if(lngField&&document.activeElement!==lngField)lngField.value=Number(_entrancePosition.lng).toFixed(6);
   const d=pointDistance(_rawPosition.lat,_rawPosition.lng,_entrancePosition.lat,_entrancePosition.lng);
   if(!_bestFix||!Number.isFinite(_bestFix.acc)||_bestFix.acc<=0||_bestFix.acc>30){btn.disabled=true;el.style.color='#dc2626';el.textContent='Map is available for correction, but GPS accuracy is ±'+Math.round(_bestFix?.acc||0)+' m. Submission requires 30 m or better. Retry GPS to improve it.';}
   else if(d>500){btn.disabled=true;el.style.color='#dc2626';el.textContent='⚠️ Entrance pin is '+Math.round(d)+' m away. Move it within 500 m.';}
   else{btn.disabled=false;el.style.color='#16a34a';el.textContent='Entrance pin offset: '+Math.round(d)+' m. GPS accuracy ±'+Math.round(_bestFix.acc)+' m. Looks good.';}
+}
+function applyManualEntrancePin(){
+  const latText=document.getElementById('manualEntranceLat')?.value?.trim(),lngText=document.getElementById('manualEntranceLng')?.value?.trim();
+  const lat=Number(latText),lng=Number(lngText),el=document.getElementById('pinDistance'),btn=document.getElementById('confirmLocationBtn');
+  if(!latText||!lngText||!Number.isFinite(lat)||lat < -90||lat > 90||!Number.isFinite(lng)||lng < -180||lng > 180){
+    if(el){el.style.color='#dc2626';el.textContent='Enter valid latitude (-90 to 90) and longitude (-180 to 180).';}
+    if(btn)btn.disabled=true;return;
+  }
+  _entrancePosition={lat,lng};
+  if(_consumerMarker)_consumerMarker.setLatLng([lat,lng]);
+  if(_consumerMap){_consumerMap.setView([lat,lng],Math.max(19,_consumerMap.getZoom()));_consumerMap.invalidateSize(true);}
+  updateEntranceDistance();
 }
 function retryConsumerGps(){
   if(_capturing)return;
