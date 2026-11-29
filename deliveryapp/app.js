@@ -155,55 +155,58 @@ async function getStableStopFix(){
  return null;
 }
 async function waitForStableStopFix(timeoutMs=45000){
- // Do not depend only on the background shift trail: start a dedicated foreground
- // capture session so a fresh GPS cluster can be built even when shift samples are absent.
- const deadline=Date.now()+timeoutMs, readings=[];
- let watchId=null,nativeTimer=null,finished=false;
+ // Foreground capture must work in ordinary Android browsers as well as the native wrapper.
+ const deadline=Date.now()+timeoutMs,readings=[];
+ const diag={browserAvailable:!!navigator.geolocation,nativeAvailable:!!(window.AndroidLocation&&typeof window.AndroidLocation.getCurrentLocation==='function'),
+  permission:'unknown',callbacks:0,eligible:0,bestAccuracy:null,lastError:'',rejectedAccuracy:0,rejectedSpeed:0};
+ window.__lastSamruddhiGpsDiagnostics=diag;
+ try{if(navigator.permissions?.query){const p=await navigator.permissions.query({name:'geolocation'});diag.permission=p.state;}}catch(_){}
+ let watchId=null,nativeTimer=null,poll=null,timeout=null,finished=false;
  const addPosition=pos=>{
   if(finished||!pos||!pos.coords)return;
+  diag.callbacks++;
   const c=pos.coords,acc=Number(c.accuracy),ts=Number(pos.timestamp)||Date.now();
   const lat=Number(c.latitude),lng=Number(c.longitude),speed=c.speed==null?null:Number(c.speed);
+  if(Number.isFinite(acc)&&acc>0)diag.bestAccuracy=diag.bestAccuracy===null?acc:Math.min(diag.bestAccuracy,acc);
   if(!Number.isFinite(lat)||lat < -90||lat>90||!Number.isFinite(lng)||lng < -180||lng>180||
-     !Number.isFinite(acc)||acc<=0||acc>30||!Number.isFinite(ts)||ts>Date.now()+5000||
-     Date.now()-ts>10000||(speed!==null&&(!Number.isFinite(speed)||speed>2.5)))return;
+     !Number.isFinite(acc)||acc<=0||!Number.isFinite(ts)||ts>Date.now()+5000||Date.now()-ts>10000)return;
+  if(acc>30){diag.rejectedAccuracy++;return;}
+  if(speed!==null&&(!Number.isFinite(speed)||speed>2.5)){diag.rejectedSpeed++;return;}
   if(readings.some(p=>Math.abs(p.ts-ts)<700))return;
-  readings.push({lat,lng,acc,ts,speed});readings.sort((a,b)=>a.ts-b.ts);
+  readings.push({lat,lng,acc,ts,speed});readings.sort((a,b)=>a.ts-b.ts);diag.eligible=readings.length;
   while(readings.length>24)readings.shift();
  };
  const inspect=()=>{
   const now=Date.now(),fresh=readings.filter(p=>now-p.ts<=15000).slice(-12);
   if(fresh.length<3)return null;
-  const anchor=fresh[fresh.length-1];
-  const cluster=fresh.filter(p=>distance(anchor,p)<=20&&anchor.ts-p.ts<=30000);
+  const anchor=fresh[fresh.length-1],cluster=fresh.filter(p=>distance(anchor,p)<=20&&anchor.ts-p.ts<=30000);
   if(cluster.length<3||cluster[cluster.length-1].ts-cluster[0].ts<8000)return null;
   const best=cluster.reduce((a,b)=>b.acc<a.acc?b:a);
   return {lat:best.lat,lng:best.lng,acc:best.acc,ts:best.ts,source:'foreground_capture_cluster',
    sampleCount:cluster.length,samples:cluster.map(p=>({lat:p.lat,lng:p.lng,acc:p.acc,ts:p.ts}))};
  };
- // Seed with recent shift samples, but always continue collecting fresh readings below.
- try{const existing=await requestNativeTrackSamples();existing.forEach(p=>addPosition({coords:{latitude:p.lat,longitude:p.lng,accuracy:p.accuracy_m,speed:p.speed_mps},timestamp:p.captured_at}));}catch(_){}
+ try{const existing=await requestNativeTrackSamples();existing.forEach(p=>addPosition({coords:{latitude:p.lat,longitude:p.lng,accuracy:p.accuracy_m,speed:p.speed_mps},timestamp:p.captured_at}));}catch(e){diag.lastError='Native shift samples: '+(e.message||e);}
  _browserTrackSamples.filter(p=>p.owner===(state.user?.name||'')&&p.track_session_id===getTrackSessionId())
   .forEach(p=>addPosition({coords:{latitude:p.lat,longitude:p.lng,accuracy:p.accuracy_m,speed:p.speed_mps},timestamp:p.captured_at}));
  return await new Promise(resolve=>{
   const finish=value=>{
    if(finished)return;finished=true;
    if(watchId!==null&&navigator.geolocation)navigator.geolocation.clearWatch(watchId);
-   if(nativeTimer!==null)clearInterval(nativeTimer);
+   if(nativeTimer!==null)clearInterval(nativeTimer);if(poll!==null)clearInterval(poll);if(timeout!==null)clearTimeout(timeout);
    resolve(value);
   };
   const check=()=>{const fix=inspect();if(fix)finish(fix);else if(Date.now()>=deadline)finish(null);};
+  const geoError=e=>{diag.lastError='Browser location error '+(e?.code??'?')+': '+(e?.message||'no details');};
   if(navigator.geolocation){
-   try{watchId=navigator.geolocation.watchPosition(pos=>{addPosition(pos);check();},()=>{}, {enableHighAccuracy:true,maximumAge:0,timeout:12000});}catch(_){}
-   try{navigator.geolocation.getCurrentPosition(pos=>{addPosition(pos);check();},()=>{}, {enableHighAccuracy:true,maximumAge:0,timeout:12000});}catch(_){}
-  }
-  // Android fused-location one-shots are sampled independently of the shift tracker.
-  const requestNative=()=>{if(window.AndroidLocation&&typeof window.AndroidLocation.getCurrentLocation==='function'){
-   requestNativeGps(pos=>{addPosition(pos);check();},()=>{});
-  }};
-  requestNative();nativeTimer=setInterval(requestNative,3500);
-  const poll=setInterval(()=>{check();if(finished)clearInterval(poll);},500);
-  setTimeout(()=>{if(!finished)finish(inspect());},Math.max(0,timeoutMs));
-  check();
+   try{watchId=navigator.geolocation.watchPosition(pos=>{addPosition(pos);check();},geoError,{enableHighAccuracy:true,maximumAge:0,timeout:15000});}
+   catch(e){diag.lastError='Browser watch failed: '+(e.message||e);}
+   try{navigator.geolocation.getCurrentPosition(pos=>{addPosition(pos);check();},geoError,{enableHighAccuracy:true,maximumAge:0,timeout:15000});}
+   catch(e){diag.lastError='Browser one-shot failed: '+(e.message||e);}
+  }else diag.lastError='This browser does not expose geolocation.';
+  const requestNative=()=>{if(window.AndroidLocation&&typeof window.AndroidLocation.getCurrentLocation==='function')
+   requestNativeGps(pos=>{addPosition(pos);check();},e=>{diag.lastError='Android location: '+(e?.message||'unavailable');});};
+  requestNative();nativeTimer=setInterval(requestNative,5000);
+  poll=setInterval(check,500);timeout=setTimeout(()=>finish(inspect()),Math.max(0,timeoutMs));check();
  });
 }
 function distance(a,b){const rad=x=>x*Math.PI/180;const R=6371000;const dLat=rad(b.lat-a.lat),dLon=rad(b.lng-a.lng);const x=Math.sin(dLat/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLon/2)**2;return 2*R*Math.atan2(Math.sqrt(x),Math.sqrt(1-x))}
@@ -348,7 +351,7 @@ async function captureGps(r,button,captureMode='delivery_initial_mapping',option
   // Never average moving coordinates; require a stable stop before showing the entrance pin.
   const requiresStableStop=String(captureMode||'').startsWith('delivery_');
   const stableStop=requiresStableStop?await waitForStableStopFix(45000):null;
-  if(requiresStableStop&&!stableStop)throw new Error('A stable stop GPS cluster was not available. Keep the app open at the customer entrance, wait for GPS readings to settle, then retry. No delivery GPS was saved.');
+  if(requiresStableStop&&!stableStop){const d=window.__lastSamruddhiGpsDiagnostics||{};const detail=d.callbacks?(' Received '+d.callbacks+' GPS callback(s); best reported accuracy '+(d.bestAccuracy==null?'unknown':Math.round(d.bestAccuracy)+' m')+'; eligible readings '+(d.eligible||0)+'; rejected for accuracy '+(d.rejectedAccuracy||0)+'; permission '+(d.permission||'unknown')+'.'):(' No GPS callbacks received; permission '+(d.permission||'unknown')+'. '+(d.lastError||'No browser or Android location response.'));throw new Error('GPS capture diagnostics: '+detail+' No delivery GPS was saved. Check precise location permission and keep this screen open outdoors; retry only after the cause is corrected.');}
   const best=stableStop||await new Promise((resolve,reject)=>{
    let watchId=null,deadline=null,bestFix=null,finished=false,startedAt=Date.now();
    const finish=(err)=>{
