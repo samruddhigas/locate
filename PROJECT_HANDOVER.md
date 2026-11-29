@@ -1650,3 +1650,21 @@ Section 35's Google Maps app handoff was based on a misunderstanding and is supe
 - Private DeliveryApp mirror must match the four web files above.
 - Device acceptance is still required: on an Android phone, confirm that the map renders, current GPS dot follows movement, road route/instructions load, Stop 1 → Next Stop → Stop 2 works without leaving the app, progress survives closing/reopening, and the final stop disables Next. Also verify the app remains usable if the routing endpoint is temporarily unavailable.
 - Do not mark physical-device navigation as completed until this field test has been performed. Do not claim voice instructions, background GPS turn-by-turn, offline maps or self-hosted routing are fully tested in this release.
+
+
+## 37. 29 November 2026 — Automatic internal route batching (v42)
+
+### Approved workflow
+- The office continues to own allocations and publishes one complete optimized stop sequence per delivery worker and date. No booking is split, transferred, or reassigned by batching.
+- DeliveryApp derives internal navigation segments from the single published GPS-approved stop sequence. Segments contain up to 9 new customer stops and share the previous segment's final stop as the next segment's origin. Example: Depot → 1–9; Stop 9 → 10–18; Stop 18 → 19–27; final segment → remaining stops → Depot.
+- Batches are an implementation detail: the delivery worker sees one continuous numbered route, one active customer, and the existing Next Stop workflow. No batch selection or batch management is exposed.
+- Added an explicitly optional Google Maps fallback action for the current internal segment. Normal Start/Next navigation remains entirely inside DeliveryApp. The fallback uses a no-key Google Maps directions URL built from approved GPS pins and does not call paid Google APIs. Android/browser handling and waypoint support are device-dependent; this is not the primary navigation path.
+- Batch boundaries are derived locally from stop order, so no database schema, route API, booking, allocation, GPS, or delivery-completion data is changed.
+
+### Geocoding safeguards
+- Dashboard area geocoding now persists successful coordinates and no-match results in localStorage and avoids repeating a lookup for an already-attempted area.
+- Nominatim requests are spaced by at least 15.1 seconds in this office browser to align with the public service's 4-requests-per-minute application policy. This is not a fleet-wide distributed limiter; avoid simultaneous bulk geocoding from multiple office browsers. GPS/manual pins remain preferred.
+
+### Verification boundary
+- Source-level changes: DeliveryApp route batching helper, optional current-segment Google Maps fallback, release cache-bust v42, and persistent/throttled area geocoding.
+- Automated CI, GitHub Pages deployment, Android APK build, backend/API compatibility, and real-device tests must be checked against the final commit before declaring release complete. No physical Android GPS/navigation test is implied by this source change.
