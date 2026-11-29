@@ -406,23 +406,24 @@ If the Library copy is unavailable, search for the exact filename. Do not infer 
 
 ## 14. Current handover baseline — concise snapshot
 
-**Current checked state: 29 November 2026 — continuous shift tracking and stationary entrance-pin capture update**
-- **Canonical repository:** samruddhigas/locate, branch main. Latest handover update: 29 November 2026 continuous shift GPS changes (see Section 26). Source commits are listed in Sections 25–26.
-- **Private mirror:** samruddhigas/SAMRUDDHI-DELIVERY-APP. Mirror synchronization was not independently checked during this audit; do not claim it is current without checking its latest workflow.
-- **Production Supabase:** only uggqsvgxjhvdfkddqzyh, ACTIVE_HEALTHY.
-- **Edge Functions:** lpg-api v58 ACTIVE; deliveryapp v3 ACTIVE. lpg-api v57 added server-side stable-cluster checks; v58 extends that same rule to every delivery-role GPS capture mode.
-- **Dashboard:** build label v41; references production lpg-api v58.
-- **Standalone DeliveryApp:** service-worker cache samruddhi-delivery-v25. Every delivery GPS capture mode now waits for a stable stop cluster and always opens the draggable entrance-pin map; the raw GPS evidence and selected pin remain separate.
-- **Native Android DeliveryApp wrapper:** version 1.0.3 / versionCode 4; native foreground shift tracking, offline sample queue, recent stop buffer and WebView bridge. Cloud build and physical installation remain unconfirmed.
-- **Customer location page:** root index.html; requires at least three recent GPS readings spanning at least eight seconds within 20 m of the latest reading before showing the draggable entrance map. The server enforces the same cluster requirement. Raw GPS and selected entrance pin remain separate.
-- **WhatsApp GPS campaign:** secure create_links backend action and wa.me link generation are present in source. Production lpg_gps_links count is 0; no live customer link submission has been verified.
-- **Location bank:** lpg_gps 0; lpg_gps_history 0; lpg_gps_temporary 0; lpg_delivery_location_observations 0; lpg_delivery_location_exceptions 0. Four existing delivery completions have gps_status=not_captured.
-- **GPS safeguards:** backend continues to enforce fresh, positive reported accuracy <=30 m for saved GPS evidence; approved consumer pins are protected; route planning uses approved or eligible temporary pins only. No 7 m guarantee is made.
-- **Validation:** Source re-fetch confirms expected code paths and security settings. A GitHub Actions workflow now checks web JavaScript syntax and builds the APK; its latest run result was not available during this review. Do not claim a successful syntax workflow, APK build, live Pages deployment or real-device test yet.
-- **Data safety:** production change was limited to creating the empty shift-telemetry table and deploying the authenticated API action. No consumer, booking, delivered-cylinder, completion, approved GPS pin or route rows were modified.
+**Snapshot checked: 29 November 2026, after the native Android package repair, GPS contract repair and manual entrance-coordinate implementation. This section supersedes older version/count snapshots above.**
 
----
-
+- **Canonical source:** `https://github.com/samruddhigas/locate`.
+- **DeliveryApp mirror:** `https://github.com/samruddhigas/SAMRUDDHI-DELIVERY-APP`; its scheduled sync now mirrors the complete `android-location/` project as well as the DeliveryApp web assets, API function and migrations. The latest manual-coordinate sync is queued for verification.
+- **Supabase:** only project `uggqsvgxjhvdfkddqzyh` is used. `lpg-api` v60 is deployed and active; `deliveryapp` remains v3. No database migration or customer-data write was made during this repair.
+- **Dashboard:** release label v46 / build v39; it uses `lpg-api` v60. The embedded DeliveryApp now has the same native-first bounded GPS acquisition and entrance-pin correction controls.
+- **DeliveryApp web cache:** service-worker cache `samruddhi-delivery-v32-manual-pin-scroll`; app script URL version `20261129-manual-pin-scroll`.
+- **Native Android:** version 1.0.4, versionCode 5, package/namespace/application ID `com.samruddhigas.delivery`. Both Kotlin source files now use this valid package. `MainActivity` and `ShiftLocationService` compile successfully.
+- **GPS acceptance:** one fresh reading at or below 7 m may proceed to human entrance-pin confirmation. Otherwise at least three readings spanning 8 seconds within a 20 m stationary cluster are required. The 30 m maximum accuracy and 500 m entrance offset safeguards remain enforced.
+- **Entrance pin:** consumer page, standalone DeliveryApp and Dashboard-embedded DeliveryApp support drag, tap-to-place and manual latitude/longitude correction. Raw device coordinates and selected entrance coordinates are persisted separately.
+- **Latest source validation:** 53/53 GPS source contracts passed; API contract tests passed; route-optimizer test passed. Latest validation run: `https://github.com/samruddhigas/locate/actions/runs/46260125875`.
+- **Latest Pages deployment:** succeeded for source commit `4951ae61`; run `https://github.com/samruddhigas/locate/actions/runs/46260125757`.
+- **Latest Android build:** Gradle `assembleDebug` succeeded and artifact was uploaded in run `https://github.com/samruddhigas/locate/actions/runs/46260125569`. The Android 15 emulator install/launch smoke job is still running; do not mark emulator smoke complete until its job result is success.
+- **APK:** version 1.0.4 / code 5, package `com.samruddhigas.delivery`, size 3,048,506 bytes, SHA-256 `714eddb2166fcf227db5ba7143f55a248588efdb6869f5b045807c73836cabad`. This is a debug APK for field testing, not a production-signed release.
+- **Current database counts (read-only verification):** `lpg_masters` 10,988; `lpg_delivered` 8,284; `lpg_pending` 254; `lpg_users` 7; `lpg_delivery_completions` 4. All four completion rows still have `gps_status='not_captured'`.
+- **GPS persistence counts:** `lpg_gps`, `lpg_gps_history`, `lpg_gps_temporary`, `lpg_delivery_location_observations`, `lpg_delivery_location_exceptions` and `lpg_gps_links` are each 0. This confirms no real consumer or delivery GPS capture has yet been verified in production.
+- **Map layers:** OpenStreetMap road tiles and Esri World Imagery satellite tiles are configured in all three entrance-pin surfaces. Actual tile rendering in Android WebView remains a device test, not an automated assertion.
+- **Data protection:** existing customer, booking, delivery and allocation records were not modified by this repair. Fixed delivery areas, office allocation authority and no-auto-transfer rules remain unchanged.
 ## 15. Handover change log
 
 ### 2026-11-24 — Initial permanent handover created
@@ -1331,3 +1332,68 @@ No production customer master, delivered-cylinder, pending-booking, or completio
 - Commits: DeliveryApp `0b40bbdd166c600967bf888e6b99c8541de489f1`; dashboard `3f5f11f3548e4ebacd333f9abdb006b03eb90ca8`; consumer form `1d2f630fca6250c6bfdaa31d94a624ba34be944a`; consumer root `1d2f630fca6250c6bfdaa31d94a624ba34be944a` (same root consumer page update).
 - GPS capture, native Fused Location bridge, entrance marker movement, coordinate validation, and Supabase persistence code were not changed by this map-provider repair.
 - **Verification status:** source updated and repository scan clean. Live GitHub Pages tile rendering on the user's device still requires field confirmation; do not claim device rendering tested from source inspection alone.
+## 28. Project Status Review 11 — 29 November 2026: Android, GPS and entrance-pin completion
+
+### 28.1 Root causes found and repaired
+
+1. **Android compilation failure:** `MainActivity.kt` and `ShiftLocationService.kt` used the reserved Kotlin keyword prefix `in.`. Both declarations, the Gradle namespace and application ID were changed to `com.samruddhigas.delivery`. The canonical native project now compiles as version 1.0.4 / versionCode 5.
+2. **Embedded Dashboard GPS gap:** the embedded delivery capture did not start the native fused one-shot request before browser capture and did not have the full fallback sequence. It now starts native GPS first, then uses browser high-accuracy watch, high-accuracy one-shot fallback and a network-assisted coarse candidate. It supports native-only capture and has a hard 40-second acquisition window.
+3. **Server/client GPS rule mismatch:** the client and consumer-link path allowed one <=7 m reading, but `gps_capture` still rejected every delivery capture with fewer than three readings. `lpg-api` v60 now accepts the documented single <=7 m exception; all other delivery captures still require >=3 readings over >=8 seconds within a 20 m stationary cluster. The 30 m maximum accuracy check remains.
+4. **Manual entrance correction missing:** validated manual latitude/longitude controls were added to the consumer capture page, standalone DeliveryApp and Dashboard-embedded DeliveryApp. Drag, tap, manual coordinates, 500 m offset validation and raw-vs-entrance coordinate separation are retained.
+5. **Cache and release metadata:** DeliveryApp cache is v32; standalone script query is `20261129-manual-pin-scroll`; Dashboard is v46 / build v39 / API v60.
+6. **Repository drift:** the private DeliveryApp repository's sync workflow was changed to mirror the canonical `android-location/` folder as well as the web app and Supabase function. The sync workflow no longer attempts to push workflow files with a token lacking workflow permissions. The latest manual-coordinate sync is queued; verify exact blob equality after it completes.
+
+### 28.2 Failure register
+
+| Failure ID | Root cause | Files changed | Fix | Test/result |
+|---|---|---|---|---|
+| GPS-ANDROID-01 | Kotlin package starts with reserved `in.` keyword | `MainActivity.kt`, `ShiftLocationService.kt`, `app/build.gradle.kts` | Use `com.samruddhigas.delivery` for package, namespace and application ID | Gradle build succeeded; APK manifest confirms package/version |
+| GPS-EMBED-02 | Embedded capture lacked native-first one-shot and complete fallback sequence | `dashboard/index.html` | Native request first, browser watch and one-shot, coarse candidate, native-only support, 40-second bound | GPS source contracts passed |
+| GPS-API-03 | Delivery API rejected a single <=7 m reading accepted by client/consumer path | `supabase/functions/lpg-api/index.ts` | Align server rule with <=7 m exception while retaining stationary-cluster gate | Deployed `lpg-api` v60; API contract tests passed |
+| GPS-PIN-04 | Manual coordinate correction absent on two capture surfaces | `index.html`, `deliveryapp/index.html`, `deliveryapp/app.js`, `dashboard/index.html` | Add validated manual lat/lng controls to all three surfaces | 53/53 source contracts passed |
+| GPS-CACHE-05 | Service worker could continue serving an older DeliveryApp bundle | `deliveryapp/sw.js`, `deliveryapp/index.html` | Bump cache to v32 and update script query | Static validation passed; Pages deployment succeeded |
+| REPO-SYNC-06 | Private mirror did not copy the canonical native Android project | `.github/workflows/sync-from-locate.yml` and mirror files | Mirror complete `android-location/` directory and verify source blobs | Prior sync passed; latest manual-pin sync pending verification |
+
+### 28.3 Completed and verified
+
+- Android Gradle debug build succeeds; artifact uploaded in run `46260125569`.
+- APK manifest verified: package `com.samruddhigas.delivery`, versionName `1.0.4`, versionCode `5`; APK size 3,048,506 bytes; SHA-256 `714eddb2166fcf227db5ba7143f55a248588efdb6869f5b045807c73836cabad`.
+- GPS source contracts: 53/53 passed.
+- API contract tests passed, including exact booking GPS proof, central completion, offline queue, route approval and manual-coordinate checks.
+- Route optimizer regression passed: synthetic route reduced from 804.59 km greedy to 602.01 km after 2-opt.
+- GitHub Pages deployment succeeded for commit `4951ae61`.
+- `lpg-api` v60 deployed to the required existing Supabase project.
+- No database migration, destructive query or customer/booking/delivery data update was made.
+
+### 28.4 Implemented but not yet verified on physical Android
+
+- Native Fused Location Provider acquisition and GNSS/network-assisted fallback on a real phone.
+- Real-world GPS stability, accuracy and freshness at a customer doorway.
+- Road and satellite tile rendering inside Android WebView on actual mobile networks.
+- Drag/tap/manual entrance pin interaction and permanent Supabase save from the consumer link and delivery workflow.
+- Offline delivery/GPS queue and later synchronization.
+- Location deviation, repeated-delivery verification and office exception review using actual visit observations.
+- Android 15 emulator install/launch smoke job is still running; record its result after completion.
+
+### 28.5 Pending and known issues
+
+- Production GPS tables are still empty: `lpg_gps=0`, `lpg_gps_history=0`, `lpg_gps_temporary=0`, `lpg_delivery_location_observations=0`, `lpg_delivery_location_exceptions=0`, `lpg_gps_links=0`.
+- All four existing `lpg_delivery_completions` rows remain `gps_status='not_captured'`. No end-to-end field delivery GPS persistence can be claimed until a real device records a visit.
+- The actual OSM/Esri tile requests and WebView rendering have not been confirmed on a physical phone.
+- The latest private mirror sync for manual entrance controls is queued; compare source/mirror Git blob hashes before marking repository synchronization complete.
+- The APK is a debug build for field testing, not a production-signed release.
+
+### 28.6 Deployment and testing links
+
+- Office Dashboard: `https://samruddhigas.github.io/locate/dashboard/`
+- Consumer Location Capture: `https://samruddhigas.github.io/locate/`
+- Standalone DeliveryApp: `https://samruddhigas.github.io/locate/deliveryapp/`
+- Canonical repository: `https://github.com/samruddhigas/locate`
+- DeliveryApp mirror: `https://github.com/samruddhigas/SAMRUDDHI-DELIVERY-APP`
+- Latest Android build and APK artifact: `https://github.com/samruddhigas/locate/actions/runs/46260125569`
+- Latest source validation: `https://github.com/samruddhigas/locate/actions/runs/46260125875`
+- Latest GitHub Pages deployment: `https://github.com/samruddhigas/locate/actions/runs/46260125757`
+
+### 28.7 Only unavoidable owner action
+
+Install the supplied version 1.0.4 debug APK on an Android phone and perform one real delivery capture plus one consumer-link capture. Confirm that the entrance pin can be moved or manually corrected and submitted. After those two real captures, verify that the GPS and history rows appear in Supabase. No further code investigation or repeated GPS retries should be requested unless those actual field results expose a new defect.
