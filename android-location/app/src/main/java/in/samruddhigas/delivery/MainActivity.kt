@@ -94,6 +94,17 @@ class MainActivity : Activity() {
         }
 
         @JavascriptInterface
+        fun openNavigation(url: String) {
+            runOnUiThread {
+                try {
+                    val uri = android.net.Uri.parse(url)
+                    if (uri.scheme != "https" || uri.host != "www.google.com" || !uri.path.orEmpty().startsWith("/maps/dir/")) return@runOnUiThread
+                    startActivity(Intent(Intent.ACTION_VIEW, uri))
+                } catch (_: Exception) { }
+            }
+        }
+
+        @JavascriptInterface
         fun stopShiftTracking() { runOnUiThread { stopService(Intent(this@MainActivity, ShiftLocationService::class.java)) } }
 
         @JavascriptInterface
