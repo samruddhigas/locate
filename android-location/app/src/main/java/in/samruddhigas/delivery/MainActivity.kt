@@ -118,8 +118,9 @@ class MainActivity : Activity() {
             if (!finished && isFreshLocation(location) &&
                 (best == null || location.accuracy < best!!.accuracy)) best = location
             val candidate = best
-            if (!finished && candidate != null && candidate.accuracy <= 30f &&
-                System.currentTimeMillis() - startedAt >= 5_000) finish()
+            if (!finished && candidate != null && ((candidate.accuracy <= 7f && System.currentTimeMillis() - startedAt >= 3_000) ||
+                    (candidate.accuracy <= 10f && System.currentTimeMillis() - startedAt >= 5_000) ||
+                    (candidate.accuracy <= 30f && System.currentTimeMillis() - startedAt >= 15_000))) finish()
         }
 
         var requested = false
