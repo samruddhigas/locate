@@ -1692,3 +1692,6 @@ Section 35's Google Maps app handoff was based on a misunderstanding and is supe
 - GPS sync retains NULL accuracy for manual pins; profile and map labels explicitly identify office-entered coordinates as unverified and not device GPS.
 - The 27-stop navigation regression fixture checks exact 9-stop batches: 1–9, 10–18, 19–27.
 - Route-stop metadata migration is applied to the selected new Supabase project and Edge Function `lpg-api` is deployed at version 62. Android hardware validation, production Pages completion and a fresh APK are not yet verified.
+
+
+- Final audit follow-up: dashboard route optimization now reads valid non-rejected coordinates from the pending GPS approval queue as well as permanent and temporary location stores. This was necessary because the first pass correctly retained pending pins in `STATE.gpsApprovals` but the optimizer only read `STATE.consumerGPS`; that omission is now corrected. Blank coordinate fields are rejected instead of being coerced to 0,0, and address-geocoded starting coordinates are copied into the manual coordinate fields.
