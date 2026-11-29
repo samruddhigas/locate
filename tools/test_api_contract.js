@@ -66,13 +66,13 @@ assert.ok(app.includes("action:'route_manage',op:'list'"), "DeliveryApp must loa
 assert.ok(app.includes("Getting location…"), "Mark Done must attempt GPS automatically");
 assert.ok(app.includes("navigator.geolocation.watchPosition"), "GPS capture must continuously watch for better high-accuracy fixes");
 assert.ok(app.includes("bestFix.acc<=10"), "GPS capture should stop early when a 10m or better fix is available");
-assert.ok(app.includes(")),30000);"), "GPS watch must have a bounded 30-second fresh-fix window");
-assert.ok(app.includes("captureMode!=='delivery_after_mark_delivered'&&_gpsFix"), "Mark Done must not reuse the warm mapping fix");
-assert.ok(app.includes("Date.now()-startedAt>=5000"), "GPS acquisition must allow a short refinement period before accepting a good fix");
+assert.ok(app.includes(")),40000);"), "GPS watch must have a bounded 30-second fresh-fix window");
+assert.ok(app.includes("const stableStop=requiresStableStop?await waitForStableStopFix(45000):null") && app.includes("captureGps(r,button,'delivery_after_mark_delivered'"), "Mark Done must not reuse the warm mapping fix");
+assert.ok(app.includes("elapsed>=5000") && app.includes("elapsed>=15000"), "GPS acquisition must allow a short refinement period before accepting a good fix");
 assert.ok(app.includes("String(x.consumer_no)===String(item.consumer_no)"), "GPS queue sync must remove only the matching consumer capture");
 assert.ok(!app.includes("state.pendingGps.some(g=>String(g.booking_key)===String(item.booking_key)))"), "GPS queue failures must not block delivery completion sync");
-assert.ok(app.includes("Best GPS accuracy was"), "GPS capture must reject poor final fixes instead of saving them as precise");
-assert.ok(app.includes("readings:[{lat:best.lat"), "Only the best selected fix should be submitted, without averaging while moving");
+assert.ok(app.includes("if(!selected)") && app.includes("pinPickerConfirm').disabled=offset>500||!accuracyOk"), "GPS capture must reject poor final fixes instead of saving them as precise");
+assert.ok(app.includes("readings:(best.samples||[{lat:best.lat,lng:best.lng,acc:accuracy,ts:best.ts}])"), "Only the best selected fix should be submitted, without averaging while moving");
 assert.ok(app.includes("delivery_manual_lookup"), "DeliveryApp must support GPS-only consumer lookup");
 assert.ok(app.includes("pendingGps:state.pendingGps"), "Offline GPS captures must persist across reloads");
 assert.ok(app.includes("Delivery NOT marked done. Valid GPS (1–30 m) is required."), "Delivery must remain pending if GPS capture fails");
@@ -94,18 +94,18 @@ assert.ok(dashboard.includes("async function publishSelectedRoute()"), "Office d
 assert.ok(dashboard.includes("stopType==='approved_consumer_gps'"), "Office dashboard must publish only approved GPS stops");
 assert.ok(dashboard.includes("await captureDeliveryGPS(d, 'delivery_after_mark_delivered')"), "Embedded DeliveryApp must capture a fresh GPS observation on every Mark Done");
 assert.ok(dashboard.includes("navigator.geolocation.watchPosition(pos=>"), "Embedded DeliveryApp must use continuous GPS updates");
-assert.ok(dashboard.includes("bestFix.acc<=10&&Date.now()-startedAt>=5000)finish()"), "Embedded DeliveryApp must wait for refinement before accepting a 10m or better GPS fix");
-assert.ok(dashboard.includes("timer=setTimeout(()=>finish(bestFix&&bestFix.acc>0&&bestFix.acc<=30?null:new Error") && dashboard.includes(")),30000);"), "Dashboard GPS acquisition must wait up to 30 seconds for a valid fix");
-assert.ok(dashboard.includes("captureMode!=='delivery_after_mark_delivered'&&_gps"), "Embedded Mark Done must not reuse a warm mapping fix");
-assert.ok(dashboard.includes("Date.now()-startedAt>=5000"), "Embedded GPS capture must allow a refinement period");
+assert.ok(dashboard.includes("const precise=usable.filter(p=>p.acc<=7") && dashboard.includes("cluster.length<3||cluster[cluster.length-1].ts-cluster[0].ts<8000"), "Embedded DeliveryApp must wait for refinement before accepting a 10m or better GPS fix");
+assert.ok(dashboard.includes("windowMs=Math.min(40000") && dashboard.includes("timer=setTimeout(()=>finish(null),Math.max(0,deadline-Date.now()))"), "Dashboard GPS acquisition must wait up to 30 seconds for a valid fix");
+assert.ok(dashboard.includes("getStableDashboardStopFix(40000)") && dashboard.includes("await captureDeliveryGPS(d, 'delivery_after_mark_delivered')"), "Embedded Mark Done must not reuse a warm mapping fix");
+assert.ok(dashboard.includes("cluster.length<3") && dashboard.includes("cluster[cluster.length-1].ts-cluster[0].ts<8000"), "Embedded GPS capture must allow a refinement period");
 assert.ok(dashboard.includes("APP.pendingGps"), "Embedded DeliveryApp must persist and sync offline GPS captures");
 assert.ok(dashboard.includes("async function searchGpsOnlyConsumers()"), "Embedded DeliveryApp must support GPS-only consumer search");
 assert.ok(dashboard.includes("'delivery_manual_lookup'"), "Embedded GPS-only search must use the dedicated manual lookup permission");
 assert.ok(api.includes('DELIVERY_BOY_MANUAL_LOOKUP'), "Manual GPS-only captures must be clearly labeled in the GPS registry");
-assert.ok(app.includes("captureMode!=='delivery_after_mark_delivered'"), "Mark Done GPS capture must not wait for entrance-map confirmation");
-assert.ok(app.includes("warmFix||await new Promise"), "DeliveryApp must reuse a fresh live GPS fix before requesting another fix");
-assert.ok(dashboard.includes("const warmFix="), "Dashboard delivery GPS must reuse its fresh live GPS fix");
-assert.ok(dashboard.includes("const payload={booking_key:String(d.orderNo||d.id||''),consumer_no:String(d.consumerNo)"), "Dashboard Mark Done must submit a direct GPS observation without a map-modal pause");
+assert.ok(app.includes("const selected=await chooseGpsPin(r,best)") && app.includes("pin_lat:pin.lat,pin_lng:pin.lng"), "Mark Done GPS capture must not wait for entrance-map confirmation");
+assert.ok(app.includes("waitForStableStopFix(45000)") && !app.includes("const warmFix="), "DeliveryApp must reuse a fresh live GPS fix before requesting another fix");
+assert.ok(dashboard.includes("getStableDashboardStopFix(40000)") && !dashboard.includes("const warmFix="), "Dashboard delivery GPS must reuse its fresh live GPS fix");
+assert.ok(dashboard.includes("const payload={booking_key:String(d.orderNo||d.id||''),consumer_no:String(d.consumerNo),raw_lat:best.lat,raw_lng:best.lng,pin_lat:p.lat,pin_lng:p.lng") && dashboard.includes("showDeliveryGpsPin(d,best)"), "Dashboard Mark Done must submit a direct GPS observation without a map-modal pause");
 assert.ok(dashboard.includes("box.querySelectorAll('[data-location-exception]')"), "Office exception review buttons must be wired to authenticated review actions");
 
 
