@@ -1701,3 +1701,54 @@ Section 35's Google Maps app handoff was based on a misunderstanding and is supe
 
 
 - Backend hardening: all office-manual evidence (including legacy `save` calls with `staff_pin` / `office_manual`) remains `unverified` unless the explicit `approve` operation is used. Selected new Supabase project `uggqsvgxjhvdfkddqzyh` Edge Function `lpg-api` deployed and active at version 64; deployed source was verified against the canonical repository source.
+
+
+## 39. 2 December 2026 — DeliveryApp navigation, route authority, map rendering and fast GPS capture
+
+### Root causes identified
+- The worker screenshot showed 61 assigned/pending bookings but only 3 booking rows had direct coordinates. The old worker-side button therefore offered local nearest-distance sorting for only those 3 coordinates and then appended the other bookings by area. This was not the office-published route optimizer and contradicted the office-controlled allocation rule.
+- The standalone DeliveryApp's delivery GPS path waited for a stable multi-reading cluster (up to 45 seconds) for normal 8–30 m fixes. The consumer LocationCapture page also waited for a three-reading cluster unless a fix was <=7 m.
+- The backend independently enforced the same three-reading / eight-second / 20-metre cluster rule for most 1–30 m captures. A client-only speed change would therefore have been rejected by the server.
+- The entrance map used a separate raster road-tile path and could fail while the route map used MapLibre. The two capture surfaces were not using the same road renderer/fallback.
+
+### Implemented
+- DeliveryApp local nearest-neighbour sorting is removed. Delivery phones now preserve the office-assigned booking order unless a matching office-published route exists. The route control now reports published stop count and exact GPS coverage (for example, 3 GPS bookings out of 61), rather than implying that a partial set is a complete route.
+- Blank/null route coordinates are rejected; they can no longer be coerced to a fake 0,0 location.
+- Standalone DeliveryApp GPS capture now accepts one fresh device reading in the 1–30 m range to open the mandatory movable entrance-pin confirmation. The foreground wait is capped at 18 seconds; the old pre-capture native history query was removed to avoid adding a separate delay. Raw GPS evidence remains separate from the manually adjusted entrance pin.
+- The consumer LocationCapture page now uses the same single-fix 1–30 m path and an 18-second bounded capture window before opening the same movable entrance-pin step.
+- Both standalone capture maps now use the free OpenFreeMap MapLibre vector road style, an Esri World Street Map fallback, and Esri World Imagery satellite tiles. The map enables touch/double-click/scroll zoom, uses native imagery zoom up to 19, catches vector-renderer initialization errors, and invalidates the map after the dialog/panel becomes visible.
+- Server validation was aligned in both `gps_capture` (delivery/staff) and `gps_link_capture` (consumer links): one valid 1–30 m reading can proceed to entrance-pin confirmation. Consumer single readings must be within 60 seconds. Delivery captures retain the 48-hour timestamp window needed for offline sync. If multiple readings are supplied, the existing 3-reading, 8-second, 20-metre cluster check remains.
+- Existing safeguards remain: coordinate range checks, accuracy <=30 m, 500 m maximum entrance-pin offset, signed-in delivery identity, current booking assignment checks, exact booking/consumer GPS-history proof for delivery completion, offline queue, office review/approval and no automatic GPS approval.
+- No booking allocation, delivery completion, customer master, GPS history, or other database rows were rewritten. No schema migration was needed. No native Android binary change was required; the WebView continues to load the hosted DeliveryApp, so this release is delivered as web assets and the in-app Force update/service-worker path, not a new APK.
+
+### Release and synchronization
+- Canonical DeliveryApp script build: `20261202-v45`.
+- DeliveryApp HTML cache-bust: `app.js?v=20261202-gps-map-route-v45`.
+- Service-worker cache name: `samruddhi-delivery-v45-gps-map-route`.
+- Canonical source repository: `samruddhigas/locate`.
+- Latest DeliveryApp app.js blob: `2dee5ce16f181806e01f767bda49c4dd6cc65d6e`; the private `SAMRUDDHI-DELIVERY-APP/app.js` mirror was re-fetched and has the same blob SHA.
+- Consumer LocationCapture root page updated in the canonical repository; its map libraries now load MapLibre GL and the Leaflet adapter.
+- Supabase project used: `uggqsvgxjhvdfkddqzyh` only. The project was confirmed ACTIVE_HEALTHY. Edge Function `lpg-api` was deployed and re-read as ACTIVE version 65 with `verify_jwt=false`; its source retains the hard guard requiring `https://uggqsvgxjhvdfkddqzyh.supabase.co`. The retired project was not touched.
+- Private mirror README updated to record DeliveryApp v45 and lpg-api v65.
+
+### Verification completed
+- DeliveryApp JavaScript syntax check: passed.
+- Service-worker JavaScript syntax check: passed.
+- Consumer LocationCapture inline JavaScript syntax check: passed.
+- API contract regression test: passed (central completion, offline GPS queue, exact booking GPS proof, one-fix acceptance, multi-reading cluster fallback, route and security contracts).
+- Delivery navigation regression test: passed (no external map-app handoff, MapLibre/OpenFreeMap, live GPS hooks, turn instructions, 9-stop batches with shared boundary anchors, sequential Next Stop, persistent progress and restart).
+- Route optimizer regression test: passed; synthetic route improved from 804.59 km greedy to 602.01 km after 2-opt, with all stops preserved and no input mutation.
+- Supabase deployment verification: version 65 is ACTIVE and the live function source contains both single-fix branches and the retained multi-reading cluster checks. A live HTTP invocation could not be performed from this execution environment because outbound DNS/network access to the Supabase endpoint was unavailable.
+- GitHub Actions / full Python `tools/validate_static.py` result was not available for this run. Do not mark the full CI suite as passed based only on the source-level checks above.
+
+### Important route coverage boundary
+- The screenshot's 3/61 figure is a GPS coverage fact, not an optimizer crash: only 3 of the 61 assigned booking records currently carry exact customer coordinates in the worker data.
+- The office dashboard can plan with approximate area geocodes, but route publishing deliberately excludes area-centre estimates from exact customer entrance navigation. The other 58 assigned customers need entrance GPS pins (consumer capture, delivery capture, or office manual pin) before they can become exact numbered navigation stops.
+- No automatic transfer/reallocation was introduced. Office allocation remains final and route optimization remains office-controlled.
+
+### Still requires real-device verification
+- Open the hosted DeliveryApp and use **Force update** after GitHub Pages finishes publishing the commits.
+- Test road/satellite switching, pinch zoom, plus/minus zoom, pin dragging and map rendering on the actual Samsung Android device.
+- Test GPS capture in open sky and near a building, checking actual elapsed time and displayed accuracy. Confirm that a 15–30 m fresh fix opens the pin map and that the server accepts it only after pin confirmation.
+- Publish an office route and verify numbered stops, start, turn instruction, Next Stop, batch transitions, and final stop in the same app.
+- The source-level changes are implemented; physical Android/GitHub Pages runtime verification remains pending.
