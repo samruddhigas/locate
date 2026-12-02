@@ -1727,7 +1727,7 @@ Section 35's Google Maps app handoff was based on a misunderstanding and is supe
 - DeliveryApp HTML cache-bust: `app.js?v=20261202-gps-map-route-v45`.
 - Service-worker cache name: `samruddhi-delivery-v45-gps-map-route`.
 - Canonical source repository: `samruddhigas/locate`.
-- Latest DeliveryApp app.js blob: `d922d2564918fdaf3668fc187763aef08b0f6128`; the private `SAMRUDDHI-DELIVERY-APP/app.js` mirror was re-fetched and has the same blob SHA.
+- Latest DeliveryApp app.js blob: `319a35af4a1a35ec7661829ea0f3bcaac30369b4`; the private `SAMRUDDHI-DELIVERY-APP/app.js` mirror was re-fetched and has the same blob SHA.
 - Consumer LocationCapture root page updated in the canonical repository; its map libraries now load MapLibre GL and the Leaflet adapter.
 - Supabase project used: `uggqsvgxjhvdfkddqzyh` only. The project was confirmed ACTIVE_HEALTHY. Edge Function `lpg-api` was deployed and re-read as ACTIVE version 65 with `verify_jwt=false`; its source retains the hard guard requiring `https://uggqsvgxjhvdfkddqzyh.supabase.co`. The retired project was not touched.
 - Private mirror README updated to record DeliveryApp v45 and lpg-api v65.
@@ -1745,7 +1745,7 @@ Section 35's Google Maps app handoff was based on a misunderstanding and is supe
 ### Important route coverage boundary
 - Read-only Supabase audit confirmed the screenshot exactly: SANDIP has 61 assigned bookings; 3 consumers have approved GPS pins, 2 more have records in `capturing` status, and 56 have no GPS record. The DeliveryApp API exposes approved/staff pins to the worker; it does not expose unapproved pins as route coordinates.
 - The only SANDIP route in `lpg_delivery_routes` is dated 2026-11-29 and has 3 stops. There is no SANDIP route published for 2026-12-02 (the date displayed in the screenshot). This is the direct reason the current-day in-app navigation panel has no route to start; the app correctly waits for the office to publish today's route.
-- The office dashboard can plan with approximate area geocodes, but route publishing deliberately excludes area-centre estimates from exact customer entrance navigation. The 56 no-GPS customers need entrance GPS pins (consumer capture, delivery capture, or office manual pin) before they can become exact numbered navigation stops. The 2 capturing records remain unapproved and must pass office review/verification; they were not auto-approved.
+- The office dashboard can plan with approximate area geocodes, but route publishing deliberately excludes area-centre estimates from exact customer entrance navigation. The 56 no-GPS customers need entrance GPS pins (consumer capture, delivery capture, or office manual pin) before they can become exact numbered navigation stops. The 2 capturing records remain unapproved; the office can explicitly choose to include them in a published route as visibly labelled UNVERIFIED stops, but that does not auto-approve their GPS records.
 - No automatic transfer/reallocation was introduced. Office allocation remains final and route optimization remains office-controlled.
 
 ### Still requires real-device verification
