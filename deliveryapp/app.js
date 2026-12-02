@@ -567,7 +567,7 @@ async function setupInAppUpdates(){
    });
   });
   if(registration.waiting){setStatus('An app update is ready to install.',true);}
-  else setStatus('App update check is available.');
+  else setStatus('Build '+APP_BUILD+' loaded.');
   button.addEventListener('click',async()=>{
    button.disabled=true;status.textContent='Checking and downloading the latest app version…';
    try{
