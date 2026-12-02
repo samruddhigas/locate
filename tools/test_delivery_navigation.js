@@ -39,7 +39,7 @@ const ctx={state:{user:{name:"Driver A"},publishedRouteInfo:{route_date:"2026-11
  {stop_order:2,booking_key:"B2",consumer_no:"C2",lat:21.1,lng:79.1}],
  rows:[{booking:"B1",name:"Customer 1",consumer:"C1"},{booking:"B2",name:"Customer 2",consumer:"C2"},{booking:"B3",name:"Customer 3",consumer:"C3"}]},
  localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,String(v))},
- $:id=>els[id],localDateKey:()=>"2026-11-29",renderPublishedRouteMap:()=>{},_navActive:false,window:{},navigator:{}};
+ $:id=>els[id],localDateKey:()=>"2026-11-29",getCoords:r=>{if(r.lat===null||r.lat===undefined||r.lat===""||r.lng===null||r.lng===undefined||r.lng==="")return null;const lat=Number(r.lat),lng=Number(r.lng);return Number.isFinite(lat)&&lat>=-90&&lat<=90&&Number.isFinite(lng)&&lng>=-180&&lng<=180?{lat,lng}:null;},renderPublishedRouteMap:()=>{},_navActive:false,window:{},navigator:{}};
 vm.createContext(ctx);vm.runInContext(code,ctx);
 const f=ctx.testFns;
 ctx.renderPublishedRouteMap=()=>f.renderRouteNavigation();
