@@ -13,6 +13,14 @@ function extract(name){
 assert(!/google\.com\/maps|openGoogleMapsNavigation|AndroidLocation\.openNavigation|window\.open\(/i.test(source),"External map-app handoff remains");
 assert(!/fun openNavigation\s*\(/.test(native),"Native external navigation bridge remains");
 assert(source.includes("tiles.openfreemap.org/styles/liberty"),"OpenFreeMap vector style missing");
+assert(source.includes("fresh_single_fix_with_entrance_confirmation") && source.includes("p.acc<=30"),"A fresh GPS fix within 30 m must open the movable entrance-pin map");
+assert(source.includes("waitForStableStopFix(18000)") && !source.includes("waitForStableStopFix(45000)"),"Delivery GPS capture must not wait 45 seconds");
+assert(source.includes("Office route pending · ") && !source.includes("Arrange by GPS distance"),"DeliveryApp must not locally optimize a partial GPS subset");
+assert(source.includes("streetFallback") && source.includes("maxNativeZoom:19"),"Location pin map must have a road fallback and usable satellite zoom");
+const getCoordsSource=source.slice(source.indexOf("function getCoords(r){"),source.indexOf("function localDateKey(){"));
+const getCoordsFn=new Function("pick",getCoordsSource+"; return getCoords;")((r,keys)=>{for(const k of keys){if(r[k]!==undefined&&r[k]!==null&&String(r[k]).trim()!=="")return r[k]}return "";});
+assert.equal(getCoordsFn({lat:null,lng:null}),null,"Null coordinates must not become a fake 0,0 pin");
+assert.equal(getCoordsFn({lat:"",lng:""}),null,"Blank coordinates must not become a fake 0,0 pin");
 assert(html.includes("maplibre-gl.js")&&html.includes("leaflet-maplibre-gl.js"),"MapLibre/Leaflet adapter missing");
 assert(html.includes('id="routeNavInstruction"')&&html.includes('id="routeNavNext"')&&html.includes('id="routeNavFollow"'),"In-app navigation controls missing");
 assert(source.includes("watchPosition(onNavPosition")&&source.includes("requestNativeGps(onNavPosition"),"Navigation must use browser and native live GPS");
