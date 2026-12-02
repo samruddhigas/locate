@@ -17,6 +17,7 @@ assert(source.includes("tiles.openfreemap.org/styles/liberty"),"OpenFreeMap vect
 assert(source.includes("fresh_single_fix_with_entrance_confirmation") && source.includes("p.acc<=30"),"A fresh GPS fix within 30 m must open the movable entrance-pin map");
 assert(source.includes("waitForStableStopFix(18000)") && !source.includes("waitForStableStopFix(45000)"),"Delivery GPS capture must not wait 45 seconds");
 assert(source.includes("Office route pending · ") && !source.includes("Arrange by GPS distance"),"DeliveryApp must not locally optimize a partial GPS subset");
+assert(source.includes("const APP_BUILD='20261202-v45'") && source.includes("Build '+APP_BUILD+' loaded."),"Force-update banner must expose the currently loaded build");
 assert(source.includes("streetFallback") && source.includes("maxNativeZoom:19"),"Location pin map must have a road fallback and usable satellite zoom");
 assert(consumer.includes("tiles.openfreemap.org/styles/liberty") && consumer.includes("World_Street_Map"),"Consumer location capture must use the same OpenFreeMap road map and Esri fallback");
 assert(consumer.includes("if(acc<=30){_stableReadings=") && consumer.includes("}},18000);"),"Consumer location capture must open the entrance pin from one fresh <=30 m fix within 18 seconds");
