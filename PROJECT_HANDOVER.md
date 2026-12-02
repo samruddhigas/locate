@@ -1717,6 +1717,7 @@ Section 35's Google Maps app handoff was based on a misunderstanding and is supe
 - Standalone DeliveryApp GPS capture now accepts one fresh device reading in the 1–30 m range to open the mandatory movable entrance-pin confirmation. The foreground wait is capped at 18 seconds; the old pre-capture native history query was removed to avoid adding a separate delay. Raw GPS evidence remains separate from the manually adjusted entrance pin.
 - The consumer LocationCapture page now uses the same single-fix 1–30 m path and an 18-second bounded capture window before opening the same movable entrance-pin step.
 - Both standalone capture maps now use the free OpenFreeMap MapLibre vector road style, an Esri World Street Map fallback, and Esri World Imagery satellite tiles. The map enables touch/double-click/scroll zoom, uses native imagery zoom up to 19, catches vector-renderer initialization errors, and invalidates the map after the dialog/panel becomes visible.
+- The in-app navigation overview map also has an Esri street-map fallback and full touch zoom. Turn-by-turn and route-overview requests retry through the free OSRM public router if the primary OpenStreetMap routing endpoint fails; routing requests are made only for the active route/stop.
 - Server validation was aligned in both `gps_capture` (delivery/staff) and `gps_link_capture` (consumer links): one valid 1–30 m reading can proceed to entrance-pin confirmation. Consumer single readings must be within 60 seconds. Delivery captures retain the 48-hour timestamp window needed for offline sync. If multiple readings are supplied, the existing 3-reading, 8-second, 20-metre cluster check remains.
 - Existing safeguards remain: coordinate range checks, accuracy <=30 m, 500 m maximum entrance-pin offset, signed-in delivery identity, current booking assignment checks, exact booking/consumer GPS-history proof for delivery completion, offline queue, office review/approval and no automatic GPS approval.
 - Office route optimizer status now displays the number of assigned bookings with approved/temporary GPS and the number of captured pins awaiting office review, so the office can see coverage gaps before publishing.
@@ -1727,7 +1728,7 @@ Section 35's Google Maps app handoff was based on a misunderstanding and is supe
 - DeliveryApp HTML cache-bust: `app.js?v=20261202-gps-map-route-v45`.
 - Service-worker cache name: `samruddhi-delivery-v45-gps-map-route`.
 - Canonical source repository: `samruddhigas/locate`.
-- Latest DeliveryApp app.js blob: `319a35af4a1a35ec7661829ea0f3bcaac30369b4`; the private `SAMRUDDHI-DELIVERY-APP/app.js` mirror was re-fetched and has the same blob SHA.
+- Latest DeliveryApp app.js blob: `5d4fd28915dbeac88bba284463b0fa6cc57e941c`; the private `SAMRUDDHI-DELIVERY-APP/app.js` mirror was re-fetched and has the same blob SHA.
 - Consumer LocationCapture root page updated in the canonical repository; its map libraries now load MapLibre GL and the Leaflet adapter.
 - Supabase project used: `uggqsvgxjhvdfkddqzyh` only. The project was confirmed ACTIVE_HEALTHY. Edge Function `lpg-api` was deployed and re-read as ACTIVE version 65 with `verify_jwt=false`; its source retains the hard guard requiring `https://uggqsvgxjhvdfkddqzyh.supabase.co`. The retired project was not touched.
 - Private mirror README updated to record DeliveryApp v45 and lpg-api v65.
