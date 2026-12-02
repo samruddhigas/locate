@@ -19,6 +19,7 @@ assert(source.includes("waitForStableStopFix(18000)") && !source.includes("waitF
 assert(source.includes("Office route pending · ") && !source.includes("Arrange by GPS distance"),"DeliveryApp must not locally optimize a partial GPS subset");
 assert(source.includes("const APP_BUILD='20261202-v45'") && source.includes("Build '+APP_BUILD+' loaded."),"Force-update banner must expose the currently loaded build");
 assert(source.includes("streetFallback") && source.includes("maxNativeZoom:19"),"Location pin map must have a road fallback and usable satellite zoom");
+assert(source.includes("MapLibre road tiles unavailable. Esri street-map fallback is active.") && source.includes("touchZoom:true") && source.includes("doubleClickZoom:true"),"In-app navigation map must fall back to Esri and retain touch zoom");
 assert(consumer.includes("tiles.openfreemap.org/styles/liberty") && consumer.includes("World_Street_Map"),"Consumer location capture must use the same OpenFreeMap road map and Esri fallback");
 assert(consumer.includes("if(acc<=30){_stableReadings=") && consumer.includes("}},18000);"),"Consumer location capture must open the entrance pin from one fresh <=30 m fix within 18 seconds");
 const getCoordsSource=source.slice(source.indexOf("function getCoords(r){"),source.indexOf("function localDateKey(){"));
