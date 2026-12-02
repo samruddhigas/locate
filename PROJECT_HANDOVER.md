@@ -1728,7 +1728,7 @@ Section 35's Google Maps app handoff was based on a misunderstanding and is supe
 - DeliveryApp HTML cache-bust: `app.js?v=20261202-gps-map-route-v45`.
 - Service-worker cache name: `samruddhi-delivery-v45-gps-map-route`.
 - Canonical source repository: `samruddhigas/locate`.
-- Latest DeliveryApp app.js blob: `5d4fd28915dbeac88bba284463b0fa6cc57e941c`; the private `SAMRUDDHI-DELIVERY-APP/app.js` mirror was re-fetched and has the same blob SHA.
+- Latest DeliveryApp app.js blob: `6153fe9001a2a7b03251666c73fd86c39acf5993`; the private `SAMRUDDHI-DELIVERY-APP/app.js` mirror was re-fetched and has the same blob SHA.
 - Consumer LocationCapture root page updated in the canonical repository; its map libraries now load MapLibre GL and the Leaflet adapter.
 - Supabase project used: `uggqsvgxjhvdfkddqzyh` only. The project was confirmed ACTIVE_HEALTHY. Edge Function `lpg-api` was deployed and re-read as ACTIVE version 65 with `verify_jwt=false`; its source retains the hard guard requiring `https://uggqsvgxjhvdfkddqzyh.supabase.co`. The retired project was not touched.
 - Private mirror README updated to record DeliveryApp v45 and lpg-api v65.
