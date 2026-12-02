@@ -271,7 +271,7 @@
   }
 .secondary-map-btn{flex:1;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:#f5f5f4;color:#292524;font-weight:700;font-size:12px;cursor:pointer}
 </style>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.css"><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script src="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.js"></script><script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet/leaflet-maplibre-gl.js"></script>
 </head>
 <body>
 
@@ -461,7 +461,7 @@ function startCapture(){
     try{navigator.geolocation.getCurrentPosition(onGPSReading,onGPSError,{enableHighAccuracy:false,timeout:15000,maximumAge:0});}catch(_){ }
   }
   if(!nativeRequested&&!browserGps){_capturing=false;showError('No supported location provider is available on this device.');resetBtn();return;}
-  _captureTimer=setTimeout(()=>{if(_capturing){_capturing=false;stopWatch();document.getElementById('accMeter').classList.remove('visible');showError('A stable entrance GPS cluster was not available within 45 seconds. Keep Location enabled, stay near the entrance, move to an open area if possible, then retry. No location was submitted.');resetBtn();}},45000);
+  _captureTimer=setTimeout(()=>{if(_capturing){_capturing=false;stopWatch();document.getElementById('accMeter').classList.remove('visible');showError('No fresh GPS fix within 18 seconds. Keep Precise location enabled and retry near an open area. No location was submitted.');resetBtn();}},18000);
 }
 function readingCentre(a){return{lat:a.reduce((s,r)=>s+r.lat,0)/a.length,lng:a.reduce((s,r)=>s+r.lng,0)/a.length};}
 function pointDistance(a,b,c,d){const R=6371000,x=Math.sin((c-a)*Math.PI/360)**2+Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.sin((d-b)*Math.PI/360)**2;return 2*R*Math.asin(Math.sqrt(x));}
@@ -475,19 +475,10 @@ function onGPSReading(pos){
   _readings.push(fix);if(_readings.length>20)_readings.shift();
   if(!_bestFix||acc<_bestFix.acc)_bestFix=fix;
   updateAccMeter(_bestFix.acc);
-  // A single fresh <=7 m fix opens the same movable entrance-pin step used by DeliveryApp.
-  // The pin is still manually confirmed; this does not auto-approve or skip the map.
-  if(acc<=7){_stableReadings=[{lat,lng,acc,ts}];showEntranceMap(fix);return;}
-  // For fixes above 7 m, require a stationary cluster before showing the entrance pin.
-  const recent=_readings.filter(r=>r.acc>0&&r.acc<=30&&Date.now()-r.ts<=30000).slice(-12);
-  if(recent.length<3)return;
-  const anchor=recent[recent.length-1];
-  const cluster=recent.filter(r=>pointDistance(anchor.lat,anchor.lng,r.lat,r.lng)<=20&&anchor.ts-r.ts<=30000);
-  if(cluster.length<3||cluster[cluster.length-1].ts-cluster[0].ts<8000)return;
-  _stableReadings=cluster.map(r=>({lat:r.lat,lng:r.lng,acc:r.acc,ts:r.ts}));
-  const stableBest=cluster.reduce((a,b)=>b.acc<a.acc?b:a);
-  const elapsed=Date.now()-_captureStartedAt;
-  if((stableBest.acc<=7&&elapsed>=5000)||(stableBest.acc<=10&&elapsed>=8000)||(stableBest.acc<=30&&elapsed>=15000))showEntranceMap(stableBest);
+  // A fresh fix within the server's 1–30 m acceptance range opens the same
+  // movable entrance-pin step used by DeliveryApp. The person confirms the doorway;
+  // device evidence remains separate and the server still performs its validation.
+  if(acc<=30){_stableReadings=[{lat,lng,acc,ts}];showEntranceMap(fix);return;}
 }
 function onGPSError(err){
   if(!_capturing)return;
@@ -498,7 +489,7 @@ function onGPSError(err){
   }
   if(err&&err.code===1){document.getElementById('accHint').textContent='Browser permission unavailable; waiting for Android native location…';return;}
   // POSITION_UNAVAILABLE and TIMEOUT can be transient on Android fused location.
-  // Keep the watcher alive; the overall 45-second deadline controls failure.
+  // Keep the watcher alive; the overall 18-second deadline controls failure.
   document.getElementById('accHint').textContent='GPS is still searching. Keep this screen open; transient GPS errors will be retried automatically…';
 }
 function updateAccMeter(acc){
@@ -506,8 +497,8 @@ function updateAccMeter(acc){
   const pct=Math.max(0,Math.min(100,100-(acc/30*100)));
   let color,cls,msg;
   if(acc<=10){color='#16a34a';cls='green';msg='✅ Good GPS fix — opening the entrance pin map…';}
-  else if(acc<=20){color='#d97706';cls='yellow';msg='⏳ Improving GPS — best fix so far is being tracked…';}
-  else{color='#dc2626';cls='red';msg='📡 Searching for a stronger GPS signal…';}
+  else if(acc<=30){color='#d97706';cls='yellow';msg='✓ Usable GPS fix — confirming the customer entrance…';}
+  else{color='#dc2626';cls='red';msg='📡 Searching for a GPS fix within 30 m…';}
   fill.style.width=pct+'%';fill.style.background=color;value.textContent='±'+Math.round(acc)+'m';value.className='acc-value '+cls;hint.textContent=msg;
 }
 function showEntranceMap(c,allowWeakFix=false){
@@ -526,14 +517,14 @@ function showEntranceMap(c,allowWeakFix=false){
   document.getElementById('pinMapPanel').style.display='block';
   if(!window.L){document.getElementById('pinDistance').textContent='Map unavailable; GPS accuracy must be 30 m or better before submitting.';updateEntranceDistance();return;}
   if(!_consumerMap){
-    _consumerMap=L.map('consumerPinMap',{zoomControl:true,scrollWheelZoom:true,zoomSnap:0.5,zoomDelta:1,maxZoom:22}).setView([c.lat,c.lng],18);
-    _consumerStreetLayer=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:22,maxNativeZoom:19,keepBuffer:4,updateWhenIdle:true,attribution:'Tiles © Esri'});
-    _consumerOsmFallback=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:22,maxNativeZoom:19,keepBuffer:3,updateWhenIdle:true,attribution:'© OpenStreetMap contributors'});
-    _consumerSatelliteLayer=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:22,maxNativeZoom:17,keepBuffer:4,updateWhenIdle:true,attribution:'Tiles © Esri'});
-    _consumerStreetFailed=false;
-    _consumerStreetLayer.on('tileerror',()=>{if(!_consumerStreetFailed){_consumerStreetFailed=true;_consumerMap.removeLayer(_consumerStreetLayer);_consumerOsmFallback.addTo(_consumerMap);}const el=document.getElementById('pinDistance');if(el)el.textContent='Using OpenStreetMap fallback for road details.';});
-    _consumerStreetLayer.on('load',()=>{_consumerStreetFailed=false;});
-    _consumerSatelliteLayer.on('tileerror',()=>{const el=document.getElementById('pinDistance');if(el)el.textContent='Satellite imagery is unavailable at this zoom or network. Switch to Road map or zoom out.';});
+    _consumerMap=L.map('consumerPinMap',{zoomControl:true,scrollWheelZoom:true,doubleClickZoom:true,touchZoom:true,zoomSnap:0.5,zoomDelta:1,maxZoom:22}).setView([c.lat,c.lng],18);
+    _consumerOsmFallback=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:22,maxNativeZoom:19,keepBuffer:4,updateWhenIdle:true,attribution:'Tiles © Esri'});
+    try{_consumerStreetLayer=typeof L.maplibreGL==='function'?L.maplibreGL({style:'https://tiles.openfreemap.org/styles/liberty'}):_consumerOsmFallback;}
+    catch(_){_consumerStreetLayer=_consumerOsmFallback;}
+    _consumerStreetFailed=_consumerStreetLayer===_consumerOsmFallback;
+    _consumerSatelliteLayer=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:22,maxNativeZoom:19,keepBuffer:5,updateWhenIdle:true,attribution:'Tiles © Esri'});
+    if(!_consumerStreetFailed)_consumerStreetLayer.on('error',()=>{if(!_consumerStreetFailed){_consumerStreetFailed=true;if(_consumerMap.hasLayer(_consumerStreetLayer))_consumerMap.removeLayer(_consumerStreetLayer);_consumerOsmFallback.addTo(_consumerMap);}const el=document.getElementById('pinDistance');if(el)el.textContent='Road map fallback active. The entrance pin remains adjustable.';});
+    _consumerSatelliteLayer.on('tileerror',()=>{const el=document.getElementById('pinDistance');if(el)el.textContent='Satellite imagery could not load. Switch to Road map; the entrance pin remains adjustable.';});
     _consumerStreetLayer.addTo(_consumerMap);_consumerMapLayer='street';
     _consumerMap.on('click',e=>{if(_consumerMarker){_consumerMarker.setLatLng(e.latlng);updateEntranceDistance();}});
   }else _consumerMap.setView([c.lat,c.lng],18);
@@ -549,10 +540,11 @@ function showEntranceMap(c,allowWeakFix=false){
 }
 function setConsumerMapLayer(which){
   if(!_consumerMap)return;
-  if(_consumerMapLayer==='street'&&_consumerStreetLayer){_consumerMap.removeLayer(_consumerStreetLayer);if(_consumerOsmFallback)_consumerMap.removeLayer(_consumerOsmFallback);}
-  if(_consumerMapLayer==='satellite'&&_consumerSatelliteLayer)_consumerMap.removeLayer(_consumerSatelliteLayer);
+  if(_consumerMapLayer==='street'&&_consumerStreetLayer){if(_consumerMap.hasLayer(_consumerStreetLayer))_consumerMap.removeLayer(_consumerStreetLayer);if(_consumerOsmFallback&&_consumerMap.hasLayer(_consumerOsmFallback))_consumerMap.removeLayer(_consumerOsmFallback);}
+  if(_consumerMapLayer==='satellite'&&_consumerSatelliteLayer&&_consumerMap.hasLayer(_consumerSatelliteLayer))_consumerMap.removeLayer(_consumerSatelliteLayer);
   _consumerMapLayer=which==='satellite'?'satellite':'street';
-  (_consumerMapLayer==='satellite'?_consumerSatelliteLayer:(_consumerStreetFailed?_consumerOsmFallback:_consumerStreetLayer)).addTo(_consumerMap);
+  if(_consumerMapLayer==='satellite')_consumerSatelliteLayer.addTo(_consumerMap);
+  else (_consumerStreetFailed?_consumerOsmFallback:_consumerStreetLayer).addTo(_consumerMap);
   _consumerMap.invalidateSize(true);
 }
 function updateEntranceDistance(){
