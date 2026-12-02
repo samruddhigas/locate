@@ -1,4 +1,5 @@
 'use strict';
+const APP_BUILD='20261202-v45';
 const API_URL='https://uggqsvgxjhvdfkddqzyh.supabase.co/functions/v1/lpg-api';
 const PUBLISHABLE_KEY='sb_publishable_gvys5Rb8ugEbQrBk2unNQQ_6ZmJSV4q';
 const $=id=>document.getElementById(id);
@@ -188,7 +189,9 @@ async function waitForStableStopFix(timeoutMs=45000){
    source:best.acc<=7?'high_accuracy_single_fix':'fresh_single_fix_with_entrance_confirmation',
    sampleCount:1,samples:[{lat:best.lat,lng:best.lng,acc:best.acc,ts:best.ts}]};
  };
- try{const existing=await requestNativeTrackSamples();existing.forEach(p=>addPosition({coords:{latitude:p.lat,longitude:p.lng,accuracy:p.accuracy_m,speed:p.speed_mps},timestamp:p.captured_at}));}catch(e){diag.lastError='Native shift samples: '+(e.message||e);}
+ // Reuse the live foreground fix and cached browser samples. Do not wait for a
+ // second native history query before starting the current-location request.
+ if(_gpsFix)addPosition({coords:{latitude:_gpsFix.lat,longitude:_gpsFix.lng,accuracy:_gpsFix.acc},timestamp:_gpsFix.ts});
  _browserTrackSamples.filter(p=>p.owner===(state.user?.name||'')&&p.track_session_id===getTrackSessionId())
   .forEach(p=>addPosition({coords:{latitude:p.lat,longitude:p.lng,accuracy:p.accuracy_m,speed:p.speed_mps},timestamp:p.captured_at}));
  return await new Promise(resolve=>{
@@ -570,7 +573,7 @@ async function setupInAppUpdates(){
     await registration.update();
     if(registration.waiting){registration.waiting.postMessage({type:'SKIP_WAITING'});status.textContent='Installing update…';}
     else if(registration.installing){status.textContent='Downloading update… app will refresh automatically.';}
-    else setStatus('You are already using the latest app version.');
+    else setStatus('Build '+APP_BUILD+' is current.');
    }catch(error){setStatus('Update check failed. Check internet and tap Force update again.');}
   });
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')registration.update().catch(()=>{});});
