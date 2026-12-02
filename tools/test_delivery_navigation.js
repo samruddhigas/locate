@@ -17,6 +17,7 @@ assert(source.includes("tiles.openfreemap.org/styles/liberty"),"OpenFreeMap vect
 assert(source.includes("fresh_single_fix_with_entrance_confirmation") && source.includes("p.acc<=30"),"A fresh GPS fix within 30 m must open the movable entrance-pin map");
 assert(source.includes("waitForStableStopFix(18000)") && !source.includes("waitForStableStopFix(45000)"),"Delivery GPS capture must not wait 45 seconds");
 assert(source.includes("Office route pending · ") && !source.includes("Arrange by GPS distance"),"DeliveryApp must not locally optimize a partial GPS subset");
+assert(source.includes("Office-published optimized route") && source.includes("UNVERIFIED"),"Route UI must distinguish office publication from GPS approval status");
 assert(source.includes("const APP_BUILD='20261202-v45'") && source.includes("Build '+APP_BUILD+' loaded."),"Force-update banner must expose the currently loaded build");
 assert(source.includes("streetFallback") && source.includes("maxNativeZoom:19"),"Location pin map must have a road fallback and usable satellite zoom");
 assert(source.includes("MapLibre road tiles unavailable. Esri street-map fallback is active.") && source.includes("touchZoom:true") && source.includes("doubleClickZoom:true"),"In-app navigation map must fall back to Esri and retain touch zoom");
