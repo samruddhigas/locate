@@ -292,7 +292,7 @@ function updateRouteControl(){
  const matched=state.publishedRoute.filter(s=>{const r=assigned.get(String(s.booking_key));return !!r&&String(r.consumer)===String(s.consumer_no)&&!!getCoords(s)});
  const exact=state.rows.filter(r=>!!getCoords(r.raw)).length,total=state.rows.length;
  $('sortBtn').disabled=!matched.length;
- $('sortBtn').textContent=matched.length?'Refresh office route ('+matched.length+' stops)':'Office route pending · '+exact+'/'+total+' booking GPS';
+ $('sortBtn').textContent=matched.length?'Refresh office route ('+matched.length+'/'+total+' · GPS '+exact+')':'Office route pending · '+exact+'/'+total+' booking GPS';
 }
 function sortRows(rows){
  if(state.sortMode==='published'&&state.publishedRoute.length){
@@ -400,7 +400,8 @@ function chooseGpsPin(r,best){
    dlg.showModal();
    map=L.map(mapEl,{zoomControl:true,scrollWheelZoom:true,doubleClickZoom:true,touchZoom:true,zoomSnap:0.5,zoomDelta:1,maxZoom:22}).setView([best.lat,best.lng],18);
    streetFallback=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:22,maxNativeZoom:19,keepBuffer:4,updateWhenIdle:true,attribution:'Tiles © Esri'});
-   street=typeof L.maplibreGL==='function'?L.maplibreGL({style:'https://tiles.openfreemap.org/styles/liberty'}):streetFallback;
+   try{street=typeof L.maplibreGL==='function'?L.maplibreGL({style:'https://tiles.openfreemap.org/styles/liberty'}):streetFallback;}
+   catch(_){street=streetFallback;}
    let streetFailed=street===streetFallback;
    if(street!==streetFallback)street.on('error',()=>{if(!streetFailed){streetFailed=true;if(map.hasLayer(street))map.removeLayer(street);streetFallback.addTo(map);} $('pinPickerCoords').textContent='Road map fallback active. You can continue adjusting the entrance pin.';});
    satellite=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:22,maxNativeZoom:19,keepBuffer:5,updateWhenIdle:true,attribution:'Tiles © Esri'});
