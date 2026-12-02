@@ -3,6 +3,7 @@
 const fs=require("fs"),vm=require("vm"),assert=require("assert"),path=require("path");
 const source=fs.readFileSync(path.join(__dirname,"..","deliveryapp","app.js"),"utf8");
 const html=fs.readFileSync(path.join(__dirname,"..","deliveryapp","index.html"),"utf8");
+const consumer=fs.readFileSync(path.join(__dirname,"..","index.html"),"utf8");
 const native=fs.readFileSync(path.join(__dirname,"..","android-location","app/src/main/java/in/samruddhigas/delivery/MainActivity.kt"),"utf8");
 function extract(name){
  const marker="function "+name+"(",start=source.indexOf(marker);assert(start>=0,"Missing "+name);
@@ -17,6 +18,8 @@ assert(source.includes("fresh_single_fix_with_entrance_confirmation") && source.
 assert(source.includes("waitForStableStopFix(18000)") && !source.includes("waitForStableStopFix(45000)"),"Delivery GPS capture must not wait 45 seconds");
 assert(source.includes("Office route pending · ") && !source.includes("Arrange by GPS distance"),"DeliveryApp must not locally optimize a partial GPS subset");
 assert(source.includes("streetFallback") && source.includes("maxNativeZoom:19"),"Location pin map must have a road fallback and usable satellite zoom");
+assert(consumer.includes("tiles.openfreemap.org/styles/liberty") && consumer.includes("World_Street_Map"),"Consumer location capture must use the same OpenFreeMap road map and Esri fallback");
+assert(consumer.includes("if(acc<=30){_stableReadings=") && consumer.includes("}},18000);"),"Consumer location capture must open the entrance pin from one fresh <=30 m fix within 18 seconds");
 const getCoordsSource=source.slice(source.indexOf("function getCoords(r){"),source.indexOf("function localDateKey(){"));
 const getCoordsFn=new Function("pick",getCoordsSource+"; return getCoords;")((r,keys)=>{for(const k of keys){if(r[k]!==undefined&&r[k]!==null&&String(r[k]).trim()!=="")return r[k]}return "";});
 assert.equal(getCoordsFn({lat:null,lng:null}),null,"Null coordinates must not become a fake 0,0 pin");
