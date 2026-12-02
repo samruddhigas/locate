@@ -558,13 +558,16 @@ Deno.serve(async (req) => {
       const readings = Array.isArray(body.readings) ? body.readings.slice(-20) : [];
       const cleanReadings = readings.map((r:any) => ({lat:Number(r?.lat),lng:Number(r?.lng),acc:Number(r?.acc),ts:Number(r?.ts)}))
         .filter((r:any) => validCoord(r.lat,r.lng) && Number.isFinite(r.acc) && r.acc > 0 && r.acc <= 30 && Number.isFinite(r.ts) && Math.abs(Date.now()-r.ts) <= 5*60*1000);
-      if (cleanReadings.length < 3)
-        return Response.json({error:"At least three stable GPS readings are required before confirming the entrance pin"},{status:400,headers:cors});
-      const latestReading=cleanReadings.reduce((a:any,b:any)=>b.ts>a.ts?b:a);
-      const readingSpan=Math.max(...cleanReadings.map((r:any)=>r.ts))-Math.min(...cleanReadings.map((r:any)=>r.ts));
-      const clusterSpread=Math.max(...cleanReadings.map((r:any)=>Math.hypot((r.lat-latestReading.lat)*111320,(r.lng-latestReading.lng)*111320*Math.cos(latestReading.lat*Math.PI/180))));
-      if(readingSpan<8000||clusterSpread>20)
-        return Response.json({error:"GPS readings are not a stable entrance cluster yet. Stay near the entrance and retry."},{status:400,headers:cors});
+      const singleFreshFix=cleanReadings.length===1&&acc<=30&&cleanReadings[0].acc<=30&&Math.abs(Date.now()-cleanReadings[0].ts)<=60*1000;
+      if(!singleFreshFix){
+        if(cleanReadings.length<3)
+          return Response.json({error:"One fresh GPS fix within 30 metres or three stable readings are required before confirming the entrance pin"},{status:400,headers:cors});
+        const latestReading=cleanReadings.reduce((a:any,b:any)=>b.ts>a.ts?b:a);
+        const readingSpan=Math.max(...cleanReadings.map((r:any)=>r.ts))-Math.min(...cleanReadings.map((r:any)=>r.ts));
+        const clusterSpread=Math.max(...cleanReadings.map((r:any)=>Math.hypot((r.lat-latestReading.lat)*111320,(r.lng-latestReading.lng)*111320*Math.cos(latestReading.lat*Math.PI/180))));
+        if(readingSpan<8000||clusterSpread>20)
+          return Response.json({error:"GPS readings are not a stable entrance cluster yet. Stay near the entrance and retry."},{status:400,headers:cors});
+      }
       if (cleanReadings.some((r:any) => r.acc > 30))
         return Response.json({error:"GPS reading accuracy exceeds 30 metres"},{status:400,headers:cors});
       const pinOffset=Math.hypot((pinLat-rawLat)*111320,(pinLng-rawLng)*111320*Math.cos(rawLat*Math.PI/180));
@@ -1055,12 +1058,12 @@ Deno.serve(async (req) => {
         .filter((r:any)=>Number.isFinite(r.lat)&&r.lat>=-90&&r.lat<=90&&Number.isFinite(r.lng)&&r.lng>=-180&&r.lng<=180&&Number.isFinite(r.acc)&&r.acc>0&&r.acc<=30&&Number.isFinite(r.ts)&&r.ts<=nowMs+60*1000&&r.ts>=nowMs-gpsMaxAgeMs);
       if(cleanReadings.length<1) return Response.json({error:"At least one valid GPS reading is required within the allowed capture window"},{status:400,headers:cors});
       if(user.role==="delivery"&&captureMode.startsWith("delivery_")){
-        // Match the consumer-link rule: one genuinely precise <=7 m fix may proceed
-        // to the mandatory human-confirmed entrance pin. All other captures still
-        // require >=3 readings spanning >=8 seconds within a 20 m stationary cluster.
-        const preciseSingle=cleanReadings.length===1&&acc<=7&&cleanReadings[0].acc<=7;
-        if(!preciseSingle){
-          if(cleanReadings.length<3) return Response.json({error:"At least three stable GPS readings are required unless one fresh fix is within 7 metres"},{status:400,headers:cors});
+        // A single valid 1–30 m reading may proceed to the mandatory human-confirmed
+        // entrance pin. When several readings are supplied, retain the stronger
+        // stationary-cluster checks. This matches the device's capture and server limit.
+        const singleValidFix=cleanReadings.length===1&&acc<=30&&cleanReadings[0].acc<=30;
+        if(!singleValidFix){
+          if(cleanReadings.length<3) return Response.json({error:"One valid GPS fix within 30 metres or three stable GPS readings are required"},{status:400,headers:cors});
           const latestReading=cleanReadings.reduce((a:any,b:any)=>b.ts>a.ts?b:a);
           const readingSpan=Math.max(...cleanReadings.map((r:any)=>r.ts))-Math.min(...cleanReadings.map((r:any)=>r.ts));
           const clusterSpread=Math.max(...cleanReadings.map((r:any)=>Math.hypot((r.lat-latestReading.lat)*111320,(r.lng-latestReading.lng)*111320*Math.cos(latestReading.lat*Math.PI/180))));
