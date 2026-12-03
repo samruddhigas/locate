@@ -16,9 +16,9 @@ assert(!/fun openNavigation\s*\(/.test(native),"Native external navigation bridg
 assert(source.includes("tiles.openfreemap.org/styles/liberty"),"OpenFreeMap vector style missing");
 assert(source.includes("fresh_single_fix_with_entrance_confirmation") && source.includes("p.acc<=30"),"A fresh GPS fix within 30 m must open the movable entrance-pin map");
 assert(source.includes("waitForStableStopFix(18000)") && !source.includes("waitForStableStopFix(45000)"),"Delivery GPS capture must not wait 45 seconds");
-assert(source.includes("Office route pending · ") && !source.includes("Arrange by GPS distance"),"DeliveryApp must not locally optimize a partial GPS subset");
-assert(source.includes("Office-published optimized route") && source.includes("UNVERIFIED"),"Route UI must distinguish office publication from GPS approval status");
-assert(source.includes("const APP_BUILD='20261202-v45'") && source.includes("Build '+APP_BUILD+' loaded."),"Force-update banner must expose the currently loaded build");
+assert(source.includes("Refresh live route (") && source.includes("No daily publishing or booking transfer required."),"DeliveryApp must generate a live route from pending assignments without daily publishing");
+assert(source.includes("Live route · assigned pending bookings") && source.includes("UNVERIFIED"),"Route UI must distinguish live assigned route and unverified GPS status");
+assert(source.includes("const APP_BUILD='20261203-v46'") && source.includes("Build '+APP_BUILD+' loaded."),"Force-update banner must expose the currently loaded build");
 assert(source.includes("streetFallback") && source.includes("maxNativeZoom:19"),"Location pin map must have a road fallback and usable satellite zoom");
 assert(source.includes("MapLibre road tiles unavailable. Esri street-map fallback is active.") && source.includes("touchZoom:true") && source.includes("doubleClickZoom:true"),"In-app navigation map must fall back to Esri and retain touch zoom");
 assert(source.includes("router.project-osrm.org/route/v1/driving/") && source.includes("fetchRoutingData(url)") && source.includes("OSRM fallback"),"In-app directions must retry through the free OSRM fallback if the primary router fails");
@@ -32,6 +32,9 @@ assert(html.includes("maplibre-gl.js")&&html.includes("leaflet-maplibre-gl.js"),
 assert(html.includes('id="routeNavInstruction"')&&html.includes('id="routeNavNext"')&&html.includes('id="routeNavFollow"'),"In-app navigation controls missing");
 assert(source.includes("watchPosition(onNavPosition")&&source.includes("requestNativeGps(onNavPosition"),"Navigation must use browser and native live GPS");
 assert(source.includes("steps=true")&&source.includes("ROUTING_BASE"),"Turn-by-turn road instructions are not requested");
+assert(source.includes("function rowsForNavigation()") && source.includes("state.publishedRoute.filter(s=>!!getCoords(s))"),"Live navigation must use the generated GPS-located pending stops");
+assert(source.includes("await refreshLiveRoute(false,true)") && source.includes("Remaining pending route recalculated automatically."),"Completing a delivery must trigger a fresh remaining route");
+assert(html.includes("No daily office publishing is required") && html.includes("When you mark a delivery Done"),"The worker instructions must explain automatic daily route generation and recalculation");
 assert(source.includes("localStorage.setItem(routeProgressKey()"),"Route progress is not persisted");
 const names=["buildNavigationBatches","currentNavigationBatchIndex","currentNavigationBatchLabel","rowsForNavigation","routeProgressKey","getRouteProgress","setRouteProgress","navInstruction","inAppNavDistance","renderRouteNavigation"];
 const code=names.map(extract).join("\n")+"\nfunction startInAppNavigation(){} function stopInAppNavigation(){} function stopNavGps(){} function setNavStatus(){} function navigateToRouteStop(){} let _navRouteOrigin=null,_navSteps=[],_navStep=0,_navFollow=true,_navFix=null,_publishedMap=null; ;globalThis.testFns={buildNavigationBatches,currentNavigationBatchIndex,currentNavigationBatchLabel,rowsForNavigation,routeProgressKey,getRouteProgress,setRouteProgress,navInstruction,inAppNavDistance,renderRouteNavigation};";
