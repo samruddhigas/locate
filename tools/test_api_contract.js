@@ -35,6 +35,7 @@ assert.ok(routes.includes('status==="approved"') || routes.includes('status === 
 assert.ok(routes.includes('if (user.role === "delivery")'), "Delivery users must receive a live route without office publication");
 assert.ok(routes.includes('from("lpg_pending")') && routes.includes('from("lpg_delivery_completions")'), "Live route must derive only from currently assigned pending bookings and exclude completed bookings");
 assert.ok(routes.includes('from("lpg_gps")') && routes.includes('from("lpg_gps_temporary")'), "Live route must use approved and three-visit temporary customer GPS pins");
+assert.ok(routes.includes('const allowed=g.status==="approved"') && !routes.includes('g.source==="staff_pin"||g.source==="office_manual"'), "Unverified manual office pins must not become exact route stops until explicitly approved");
 assert.ok(routes.includes('while(remaining.length)') && routes.includes('2-opt') && routes.includes('generated_live:true') && routes.includes('requires_publication:false'), "Live route must run nearest-neighbour plus 2-opt and return without daily publishing");
 assert.ok(routes.includes('from("lpg_delivery_routes")') && routes.includes('from("lpg_delivery_route_stops")'), "Office route publication support remains available to office accounts");
 
