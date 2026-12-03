@@ -5455,9 +5455,7 @@ function exportCurrentView(){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='LPG_'+_currentTab+'_'+new Date().toLocaleDateString('en-IN').replace(/\//g,'-')+'.csv';a.click();
 }
 function exportTable(id){exportCurrentView();}
-function printTable(tableId){const t=document.getElementById(tableId);if(!t) return;const w=window.open('','_blank');w.document.write(`<html><head><title>LPG Records</title><style>body{font-family:sans-serif;font-size:11px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccc;padding:4px 8px}th{background:#f0f0f0}</style></head><body>${t.outerHTML}<script src="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.js"></script>
-<script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet/leaflet-maplibre-gl.js"></script>
-</body></html>`);w.print();}
+function printTable(tableId){const t=document.getElementById(tableId);if(!t) return;const w=window.open('','_blank');w.document.write(`<html><head><title>LPG Records</title><style>body{font-family:sans-serif;font-size:11px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccc;padding:4px 8px}th{background:#f0f0f0}</style></head><body>${t.outerHTML}</body></html>`);w.print();}
 // ================================================================
 // SHARE DELIVERY LISTS
 // ================================================================
@@ -9723,5 +9721,7 @@ async function generateGpsCampaignLinks(){
 
 </script>
 
+<script src="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet/leaflet-maplibre-gl.js"></script>
 </body>
 </html>
