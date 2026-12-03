@@ -1,4 +1,4 @@
-<!-- Samruddhi Gas Agency Dashboard: unified entrance-pin GPS release v47; connected to production lpg-api v60. -->
+<!-- Samruddhi Gas Agency Dashboard: office and DeliveryApp synchronization release v48; connected to production lpg-api v67. -->
 <!-- This file does not include service-role credentials. Live DB workflows still require in-browser verification. -->
 <!-- Audit notes: fixed numeric keyset paging, mutation result checks, report source/XSS, GPS legacy review policy, role gates and secure consumer capture URL. -->
 <!DOCTYPE html>
@@ -972,7 +972,7 @@ body.delivery-restricted .logged-in-bar #loggedInRole { display:none !important;
 </style>
 </head>
 <body>
-<div style="padding:10px 16px;background:#fff3cd;color:#664d03;border-bottom:1px solid #ffecb5;font:600 13px system-ui">API-ONLY DASHBOARD · Build v41 · GPS requires a fresh <=7 m fix or stable 3-reading cluster; entrance map starts at zoom 18, caps native tile zooms and reports tile failures. Browser database requests use the authenticated lpg-api; no service-role key is stored here. PIN-based live login and database read/write testing are still required before production use. Backup/Restore and some advanced security controls are not available in the current deployment and are disabled below.</div>
+<div style="padding:10px 16px;background:#fff3cd;color:#664d03;border-bottom:1px solid #ffecb5;font:600 13px system-ui">API-ONLY DASHBOARD · Build v48 · DeliveryApp uses fresh 1–30 m GPS plus confirmed movable entrance pins; route-ready pins require approval or 3 consistent visits 18, caps native tile zooms and reports tile failures. Browser database requests use the authenticated lpg-api; no service-role key is stored here. PIN-based live login and database read/write testing are still required before production use. Backup/Restore and some advanced security controls are not available in the current deployment and are disabled below.</div>
 
 <!-- ================================================================
      LOGIN OVERLAY
@@ -1703,7 +1703,7 @@ body.delivery-restricted .logged-in-bar #loggedInRole { display:none !important;
         <!-- Generate Delivery Apps -->
         <div style="padding:12px 16px 0;">
           <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:12px;">
-            <div style="font-size:11px;font-weight:700;color:var(--text2);margin-bottom:10px;">📱 GENERATE DELIVERY APPS</div>
+            <div style="font-size:11px;font-weight:700;color:var(--text2);margin-bottom:10px;">📱 DELIVERY APP ACCESS</div>
             <div id="dmAppButtons" style="display:flex;gap:8px;flex-wrap:wrap;">
               <span style="font-size:11px;color:var(--text3)">Load pending orders to see delivery men</span>
             </div>
@@ -6652,13 +6652,13 @@ function buildShareContent() {
           <span style="font-size:10px;color:var(--text3)">${areas.slice(0,3).map(escHtml).join(', ')}${areas.length>3?' +more':''}</span>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button class="btn btn-primary" data-share-action="open-app" data-dm="${escAttr(dm)}" style="font-size:12px;padding:8px 14px;">📱 Open App for ${escHtml(dm)}</button>
+          <button class="btn btn-primary" data-share-action="open-app" data-dm="${escAttr(dm)}" style="font-size:12px;padding:8px 14px;">📱 Copy DeliveryApp link for ${escHtml(dm)}</button>
           <button class="btn" data-share-action="copy-text" data-dm="${escAttr(dm)}" style="font-size:12px;padding:8px 14px;">💬 Copy WhatsApp Text</button>
         </div>
       </div>`;
     }).join('')}
     <div style="font-size:11px;color:var(--text3);margin-top:8px;line-height:1.6;">
-      💡 <strong style="color:var(--text2)">Open App</strong> — opens delivery app pre-loaded with that person's office-allocated data. Save as HTML file and send on WhatsApp.<br>
+      💡 <strong style="color:var(--text2)">Copy DeliveryApp link</strong> — share the official app link with the delivery person. They sign in and the server loads only their current office-assigned pending bookings; no customer-data HTML export is created.<br>
       💬 <strong style="color:var(--text2)">WhatsApp Text</strong> — copies a simple text list to paste in WhatsApp.<br><br>
       📍 <strong style="color:var(--text2)">GPS sync:</strong> Delivery GPS is submitted through the authenticated API. The on-phone Done mark is local progress only; it is not an official HPCL delivery confirmation.
     </div>`;
@@ -6667,85 +6667,18 @@ function buildShareContent() {
 }
 
 function generateDeliveryApp(dmName) {
-  const deliveries = STATE.pending.filter(p => p.deliveryMan && p.deliveryMan.toLowerCase().trim() === dmName.toLowerCase().trim());
-
-  // Inject known GPS approved coords so delivery app can seed them
-  const knownGPS = {};
-  deliveries.forEach(p => {
-    const g = STATE.consumerGPS[p.consumerNo];
-    if (g && g.lat && g.lng) knownGPS[p.consumerNo] = { lat:g.lat, lng:g.lng, acc:g.source==='staff_pin'?null:(g.acc||3), source:g.source||'device_gps', status:g.status||'approved' };
-  });
-
-  const data = {
-    dmName,
-    date: new Date().toLocaleDateString('en-IN'),
-    deliveries: deliveries.map(p => ({
-      // ── Delivery fields only — no eKYC, hose, MI, IVRS, compliance data ──
-      consumerNo:   p.consumerNo,
-      consumerName: p.consumerName,
-      address:      p.address || p.area,
-      area:         p.area,
-      mobile:       p.mobile,
-      qty:          p.qty || 1,
-      orderNo:      p.orderNo,
-      deliveryMan:  p.deliveryMan,
-      // Include approved GPS coords so navigate works from day 1
-      lat:          STATE.consumerGPS[p.consumerNo]?.lat  || p.lat  || null,
-      lng:          STATE.consumerGPS[p.consumerNo]?.lng  || p.lng  || null,
-    }))
+  const deliveryCount=STATE.pending.filter(p=>p.deliveryMan&&p.deliveryMan.toLowerCase().trim()===String(dmName||'').toLowerCase().trim()).length;
+  if(!deliveryCount){showToastMain('No currently assigned pending bookings for '+dmName);return;}
+  const appUrl='https://samruddhigas.github.io/locate/deliveryapp/';
+  const message='Samruddhi Gas Agency — DeliveryApp for '+dmName+'\n'+appUrl+'\nSign in with your registered delivery account. Your current office-assigned pending bookings load automatically. Do not share your PIN.';
+  const fallback=()=>{
+    const ta=document.createElement('textarea');ta.value=message;document.body.appendChild(ta);ta.select();
+    const copied=document.execCommand('copy');document.body.removeChild(ta);
+    showToastMain(copied?'✅ DeliveryApp link copied. Share it with '+dmName:'Open '+appUrl+' and share this link with '+dmName);
   };
-
-  // Inject delivery data + Supabase config + depot for route optimization
-  const sbUrl = NEW_PROJECT_URL;
-  const sbKey = localStorage.getItem('sb_key') || '';
-  if (!isAllowedClientKey(sbKey)) { alert('Configure the NEW project publishable/anon key before generating a delivery app.'); return; }
-  let depot = null;
-  try { const dp = localStorage.getItem('depot_pin'); if (dp) depot = JSON.parse(dp); } catch(e) {}
-  const safeScriptJson = value => JSON.stringify(value).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
-  const dataScript = `\n<script>
-window.DELIVERY_DATA = ${safeScriptJson(data)};
-window.KNOWN_GPS = ${safeScriptJson(knownGPS)};
-window.SUPABASE_CONFIG = ${safeScriptJson({ url:sbUrl, key:sbKey })};
-window.SB_URL = ${safeScriptJson(sbUrl)};
-window.SB_ANON = ${safeScriptJson(sbKey)};
-window.DEPOT = ${safeScriptJson(depot)};
-const NEW_PROJECT_API = 'https://uggqsvgxjhvdfkddqzyh.supabase.co/functions/v1/lpg-api';
-async function newProjectApiPost(body, token) {
-  const key=window.SB_ANON||'';
-  if (!key) throw new Error('Office API key is missing. Ask the office to regenerate the delivery app.');
-  const headers={'Content-Type':'application/json','apikey':key,'Authorization':'Bearer '+key};
-  if (token) headers['x-session-token']=token;
-  const response=await fetch(NEW_PROJECT_API,{method:'POST',headers,body:JSON.stringify(body)});
-  let result={}; try { result=await response.json(); } catch(e) {}
-  if (!response.ok || result.error) throw new Error(result.error||('API request failed ('+response.status+')'));
-  return result;
-}
-function createApiClient(tokenProvider) {
-  return {table(table) { return {upsert(rows,options={}) {
-    const row=Array.isArray(rows)?rows[0]:rows;
-    const body=table==='lpg_gps' ? {action:'gps_capture',...row} : {action:'db',table,op:'upsert',rows,onConflict:options.onConflict||null};
-    return newProjectApiPost(body,tokenProvider()).then(r=>({data:r.data||null,error:null})).catch(e=>({data:null,error:{message:e.message}}));
-  }}; }};
-}
-<\/script>\n`;
-  const finalHtml = DELIVERY_APP_HTML.replace('</head>', dataScript + '</head>');
-
-  // Use Blob URL — reliable in all browsers, preserves injected data
-  const blob = new Blob([finalHtml], { type: 'text/html' });
-  const url  = URL.createObjectURL(blob);
-  const win  = window.open(url, '_blank');
-  // Revoke after 30s (tab already loaded by then)
-  setTimeout(() => URL.revokeObjectURL(url), 30000);
-  if (!win) {
-    // Popup blocked — offer download instead
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `Delivery_${dmName.replace(/\s+/g,'_')}_${new Date().toLocaleDateString('en-IN').replace(/\//g,'-')}.html`;
-    a.click();
-    showToastMain(`📥 Downloaded app for ${dmName} (popup was blocked)`);
-  } else {
-    showToastMain(`📱 App opened for ${dmName}`);
-  }
+  if(navigator.clipboard?.writeText){
+    navigator.clipboard.writeText(message).then(()=>showToastMain('✅ Official DeliveryApp link copied for '+dmName+' · '+deliveryCount+' assigned bookings load after login')).catch(fallback);
+  }else fallback();
 }
 
 function copyWhatsAppText(dmName) {
