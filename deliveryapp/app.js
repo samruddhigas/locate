@@ -1,5 +1,5 @@
 'use strict';
-const APP_BUILD='20261203-v48';
+const APP_BUILD='20261203-v49';
 const API_URL='https://uggqsvgxjhvdfkddqzyh.supabase.co/functions/v1/lpg-api';
 const PUBLISHABLE_KEY='sb_publishable_gvys5Rb8ugEbQrBk2unNQQ_6ZmJSV4q';
 const $=id=>document.getElementById(id);
