@@ -1770,7 +1770,7 @@ Section 35's Google Maps app handoff was based on a misunderstanding and is supe
 ### Implemented in canonical source
 - The authenticated `route_manage/list` API now has a delivery-role-specific live route branch. It reads only `lpg_pending` rows assigned to the signed-in delivery user's exact account name.
 - It excludes booking keys already present in `lpg_delivery_completions` for that delivery user. Thus the live route consists of remaining pending assigned bookings, not yesterday's published route and not already-completed stops.
-- It reads approved customer GPS from `lpg_gps` and eligible three-visit `temporary_approved` pins from `lpg_gps_temporary`. Unapproved `capturing` pins are not silently promoted or used as exact navigation points.
+- It reads permanent GPS only when `lpg_gps.status='approved'` (a `staff_pin` / `office_manual` source label alone is insufficient) and eligible three-visit `temporary_approved` pins from `lpg_gps_temporary`. Unapproved `capturing` or manual office pins are not silently promoted or used as exact navigation points.
 - GPS-located pending bookings are ordered server-side using nearest-neighbour from the shared default depot (or a GPS stop fallback if no depot is configured), followed by up to eight 2-opt improvement passes.
 - All remaining assigned pending bookings are returned. Bookings without an eligible GPS pin are appended in their original assigned order with null coordinates and `gps_missing` status. They remain visible in the assigned booking list/route stop list but are not presented as exact map pins or GPS navigation destinations.
 - The live route response is ephemeral/read-only: `generated_live:true`, `requires_publication:false`. The delivery branch does not insert or update `lpg_delivery_routes` or `lpg_delivery_route_stops`. Existing office route publishing remains available for office roles, but is no longer required by DeliveryApp.
@@ -1779,7 +1779,7 @@ Section 35's Google Maps app handoff was based on a misunderstanding and is supe
 - Original booking allotments and assigned booking rows are not changed. Completed bookings remain available in the delivery history/list as completed, while route planning excludes them.
 - Canonical DeliveryApp build updated to `20261203-v46`; HTML script cache-bust `app.js?v=20261203-live-pending-route-v46`; service worker cache `samruddhi-delivery-v46-live-pending-route`.
 - Private `SAMRUDDHI-DELIVERY-APP/app.js` mirror was synchronized and verified to have the same blob SHA as canonical `locate/deliveryapp/app.js`.
-- Supabase project `uggqsvgxjhvdfkddqzyh` only: Edge Function `lpg-api` deployed as ACTIVE version 66, `verify_jwt=false` with custom session/role authentication retained. Re-read deployed source confirms live pending route branch, completed-booking exclusion, approved/temporary GPS sources, nearest-neighbour, 2-opt and no-publication response. Project guard still points to the selected new project. No other/retired Supabase project was touched.
+- Supabase project `uggqsvgxjhvdfkddqzyh` only: Edge Function `lpg-api` deployed as ACTIVE version 67, `verify_jwt=false` with custom session/role authentication retained. Re-read deployed source confirms live pending route branch, completed-booking exclusion, approved/temporary GPS sources, nearest-neighbour, 2-opt and no-publication response. Project guard still points to the selected new project. No other/retired Supabase project was touched.
 
 ### Data coverage context from read-only production audit
 - SANDIP's assigned workload was 61 pending bookings at the prior audit: 3 approved GPS pins, 2 valid-coordinate records still in `capturing` (unverified), and 56 customers with no GPS record.
@@ -1787,7 +1787,7 @@ Section 35's Google Maps app handoff was based on a misunderstanding and is supe
 - This GPS coverage limitation is separate from route generation. The route now generates without office publishing, but missing entrance GPS cannot be converted into exact customer navigation by route optimization alone.
 
 ### Verification completed
-- Edge Function deployed and re-read as ACTIVE version 66; deployed source contains all dynamic route-generation branches and retains the expected-project guard.
+- Edge Function deployed and re-read as ACTIVE version 67; deployed source contains all dynamic route-generation branches, requires explicit approved status for permanent GPS pins, and retains the expected-project guard.
 - DeliveryApp app.js, service worker and regression-test JavaScript syntax checks passed.
 - DeliveryApp API contract regression tests passed, including dynamic assigned-pending route source checks, completion exclusion, GPS source eligibility and no-daily-publication response.
 - Delivery navigation regression tests passed, including live-route UI/build checks, in-app navigation controls, sequential stop progression and no external map-app handoff.
