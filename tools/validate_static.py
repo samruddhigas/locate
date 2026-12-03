@@ -200,6 +200,7 @@ native_gradle_path = ROOT / "android-location" / "app" / "build.gradle.kts"
 native_gradle_source = native_gradle_path.read_text(encoding="utf-8") if native_gradle_path.exists() else ""
 gps_migration = ROOT / "supabase" / "migrations" / "20261126061457_gps_capture_integrity_and_required_delivery_visit_fix.sql"
 gps_checks = [
+    ("Dashboard shares the canonical standalone DeliveryApp link instead of exporting customer-data HTML", "https://samruddhigas.github.io/locate/deliveryapp/" in dashboard_source and "function generateDeliveryApp(dmName)" in dashboard_source and "const finalHtml = DELIVERY_APP_HTML.replace" not in dashboard_source and "window.open(url" not in dashboard_source),
     ("consumer GPS watch uses fresh high-accuracy readings", "timeout:45000,maximumAge:0" in consumer_source),
     ("consumer capture has an 18-second bounded window", "},18000);" in consumer_source),
     ("consumer map can display weak fixes without allowing weak submission", "function showEntranceMap(c,allowWeakFix=false)" in consumer_source and "GPS accuracy is ±" in consumer_source),
