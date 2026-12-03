@@ -379,7 +379,7 @@ async function refreshLiveRoute(showMessage=false,resetProgress=false){
  state.sortMode=stops.length?'published':'assigned';
  if(resetProgress)setRouteProgress(0);
  updateRouteControl();render();
- if(showMessage)$('message').textContent='Live route generated from '+stops.length+' assigned pending booking(s): '+located.length+' route-eligible GPS stops; '+missing.length+' still need GPS or office verification. '+(road?'Optimized by road travel time.':'Using server route order; road-time service unavailable or route too large.')+' No daily publishing or booking transfer required.';
+ if(showMessage)$('message').textContent='Live route generated from '+stops.length+' assigned pending booking(s): '+located.length+' route-eligible GPS stops; '+missing.length+' still need GPS or office verification. '+(road?'Optimized by road travel time.':(located.length<2?'Road-time optimization is not needed for fewer than two GPS stops.':'Using server route order; road-time service unavailable or route too large.'))+' No daily publishing or booking transfer required.';
  return true;
 }
 function updateRouteControl(){
