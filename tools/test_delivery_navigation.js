@@ -20,7 +20,10 @@ assert(source.includes("Refresh live route (") && source.includes("No daily publ
 assert(source.includes("async function optimizeLiveRouteByRoadTime(stops)") && source.includes("/table/v1/driving/") && source.includes("road_network_travel_time"),"Live route must optimize eligible GPS stops using road-network travel times");
 assert(source.includes("if(!allStops.length){panel.hidden=true;return;}") && source.includes("GPS NOT AVAILABLE"),"Live route panel must remain visible and list bookings that still need GPS");
 assert(source.includes("Live route · assigned pending bookings") && source.includes("UNVERIFIED"),"Route UI must distinguish live assigned route and unverified GPS status");
-assert(source.includes("const APP_BUILD='20261203-v48'") && source.includes("Build '+APP_BUILD+' loaded."),"Force-update banner must expose the currently loaded build");
+assert(/const APP_BUILD='20261203-v\d+'/.test(source) && source.includes("Build '+APP_BUILD+' loaded."),"Force-update banner must expose the currently loaded build");
+assert(source.includes("const APP_BUILD='20261203-v49'") && html.includes("app.js?v=20261203-force-update-v49"),"Release build and script cache-buster must match v49");
+const sw=fs.readFileSync(path.join(__dirname,"..","deliveryapp","sw.js"),"utf8");
+assert(sw.includes("samruddhi-delivery-v49-force-update") && !sw.includes("samruddhi-delivery-v48"),"Service worker must use a fresh v49 cache namespace");
 assert(source.includes("streetFallback") && source.includes("maxNativeZoom:19"),"Location pin map must have a road fallback and usable satellite zoom");
 assert(source.includes("MapLibre road tiles unavailable. Esri street-map fallback is active.") && source.includes("touchZoom:true") && source.includes("doubleClickZoom:true"),"In-app navigation map must fall back to Esri and retain touch zoom");
 assert(source.includes("router.project-osrm.org/route/v1/driving/") && source.includes("fetchRoutingData(url)") && source.includes("OSRM fallback"),"In-app directions must retry through the free OSRM fallback if the primary router fails");
