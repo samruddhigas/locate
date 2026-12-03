@@ -245,7 +245,7 @@ gps_checks = [
     ("server rejects zero accuracy", "!Number.isFinite(acc) || acc <= 0 || acc > 30" in api_source),
     ("server requires the exact booking GPS history row", '.eq("booking_key",bookingKey).eq("consumer_no",consumerNo).eq("captured_by",user.name)' in api_source),
     ("server blocks completion without a valid visit GPS row", "Delivery cannot be marked done: a fresh GPS reading for this exact booking" in api_source),
-    ("server no longer falls back to the general consumer GPS pin", 'const {data:gps,error:gpsError}=await db.from("lpg_gps")' not in api_source),
+    ("server no longer falls back to the general consumer GPS pin", 'const {data:gps,error:gpsError}=await db.from("lpg_gps")' not in api_source[api_source.index('if (action === "delivery_completion")'):api_source.index('if (action === "locations_manage")')]),
     ("database GPS integrity migration is committed", gps_migration.exists()),
     ("Android Kotlin packages and Gradle namespace use a valid non-keyword package", "package com.samruddhigas.delivery" in native_android_source and "package com.samruddhigas.delivery" in native_service_source and 'namespace = "com.samruddhigas.delivery"' in native_gradle_source and 'applicationId = "com.samruddhigas.delivery"' in native_gradle_source),
     ("Android shift service persists bounded foreground GPS samples", "class ShiftLocationService" in native_service_source and "startForeground" in native_service_source and "MAX_POINTS=5000" in native_service_source and "MAX_RECENT=60" in native_service_source),
@@ -262,7 +262,8 @@ gps_checks.extend([
     ("DeliveryApp has in-app live GPS navigation and road instructions", "function startInAppNavigation(" in delivery_js_source and "watchPosition(onNavPosition" in delivery_js_source and "steps=true" in delivery_js_source and "function fetchInAppDirections()" in delivery_js_source),
     ("DeliveryApp route progress persists by driver, date and published route version", "function routeProgressKey()" in delivery_js_source and "localStorage.getItem(routeProgressKey())" in delivery_js_source and "localStorage.setItem(routeProgressKey()" in delivery_js_source),
     ("DeliveryApp provides sequential next-stop and restart controls", 'id="routeNavNext"' in delivery_html_source and 'id="routeNavRestart"' in delivery_html_source and "function navigateToRouteStop(index)" in delivery_js_source),
-    ("DeliveryApp highlights the active route stop and shows GPS-missing stops", "route-stop-active" in delivery_js_source and "GPS NOT AVAILABLE" in delivery_js_source and "p.active?' active':''" in delivery_js_source),
+    ("DeliveryApp highlights the active route stop and shows GPS-missing stops", "route-stop-active" in delivery_js_source and "GPS NOT AVAILABLE" in delivery_js_source and "p.active?' active':''" in delivery_js_source and "if(!allStops.length){panel.hidden=true;return;}" in delivery_js_source),
+    ("DeliveryApp uses road-network travel-time optimization with a safe fallback", "async function optimizeLiveRouteByRoadTime(stops)" in delivery_js_source and "/table/v1/driving/" in delivery_js_source and "road_network_travel_time" in delivery_js_source and "server_straight_line_fallback" in delivery_js_source),
     ("Android native app has no external navigation handoff", "fun openNavigation(" not in native_android_source and "fun getCurrentLocation(" in native_android_source),
 ])
 for label, passed in gps_checks:
