@@ -17,8 +17,10 @@ assert(source.includes("tiles.openfreemap.org/styles/liberty"),"OpenFreeMap vect
 assert(source.includes("fresh_single_fix_with_entrance_confirmation") && source.includes("p.acc<=30"),"A fresh GPS fix within 30 m must open the movable entrance-pin map");
 assert(source.includes("waitForStableStopFix(18000)") && !source.includes("waitForStableStopFix(45000)"),"Delivery GPS capture must not wait 45 seconds");
 assert(source.includes("Refresh live route (") && source.includes("No daily publishing or booking transfer required."),"DeliveryApp must generate a live route from pending assignments without daily publishing");
+assert(source.includes("async function optimizeLiveRouteByRoadTime(stops)") && source.includes("/table/v1/driving/") && source.includes("road_network_travel_time"),"Live route must optimize eligible GPS stops using road-network travel times");
+assert(source.includes("if(!allStops.length){panel.hidden=true;return;}") && source.includes("GPS NOT AVAILABLE"),"Live route panel must remain visible and list bookings that still need GPS");
 assert(source.includes("Live route · assigned pending bookings") && source.includes("UNVERIFIED"),"Route UI must distinguish live assigned route and unverified GPS status");
-assert(source.includes("const APP_BUILD='20261203-v46'") && source.includes("Build '+APP_BUILD+' loaded."),"Force-update banner must expose the currently loaded build");
+assert(source.includes("const APP_BUILD='20261203-v47'") && source.includes("Build '+APP_BUILD+' loaded."),"Force-update banner must expose the currently loaded build");
 assert(source.includes("streetFallback") && source.includes("maxNativeZoom:19"),"Location pin map must have a road fallback and usable satellite zoom");
 assert(source.includes("MapLibre road tiles unavailable. Esri street-map fallback is active.") && source.includes("touchZoom:true") && source.includes("doubleClickZoom:true"),"In-app navigation map must fall back to Esri and retain touch zoom");
 assert(source.includes("router.project-osrm.org/route/v1/driving/") && source.includes("fetchRoutingData(url)") && source.includes("OSRM fallback"),"In-app directions must retry through the free OSRM fallback if the primary router fails");
