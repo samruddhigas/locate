@@ -1889,3 +1889,29 @@ Section 35's Google Maps app handoff was based on a misunderstanding and is supe
 - Android debug APK build run `47047004389` completed successfully for dashboard-map commit `9f5ddc17f99f86a9070d53dc662fc0ab0e269e2a`. JavaScript validation, Gradle debug build and APK artifact upload all succeeded. Artifact: `samruddhi-delivery-android-debug`, ID `15691240986`, 2,877,785 bytes. Download through the GitHub Actions run page; artifact retention is 90 days.
 - The APK was built from the immediately preceding dashboard source commit (before the validator-only follow-up and handover commits). The validator-only change does not affect the APK runtime. The GitHub Pages site includes the validator follow-up commit.
 - Status: hosted deployment workflow and APK compilation are complete. Actual browser tile loading, office approval actions, Android GPS, in-app route guidance, login and offline synchronization remain unverified on physical devices.
+
+
+## 44. 3 December 2026 — GPS approval map renderer alignment with DeliveryApp
+
+### New evidence from owner screenshots
+- The GPS approval modal continued to show blank/placeholder tiles after switching among Road, Esri road and Satellite. The failure was not fixed by merely adding another Leaflet tile URL.
+- The DeliveryApp route overview, on the same office PC, displayed road labels/roads using its existing MapLibre + OpenFreeMap style. This establishes a working road renderer in the same environment and supports reusing it in the approval modal.
+- DeliveryApp showed 61 assigned pending bookings, 6 with GPS and 55 without GPS. All 61 remained in the sequential list; only the six with coordinates were eligible for map pins/navigation. This is an expected data-coverage limitation, not a route-generation failure. Do not fabricate coordinates or geocode approximate area centres to make the map appear full.
+
+### Source changes
+- `dashboard/index.html`: GPS approval detail map now loads MapLibre GL and the Leaflet-MapLibre bridge, uses the same `https://tiles.openfreemap.org/styles/liberty` road style as DeliveryApp, and retains separate selectable OSM road, Esri road and Esri satellite layers. The draggable entrance pin, corrected-coordinate display and approval actions remain unchanged.
+- The MapLibre scripts are placed after the dashboard's main inline script. An initial insertion was caught by CI because it landed inside an HTML string in the print helper; the scripts were moved to the actual document end before deployment. The corrected source passes inline-JavaScript syntax checks.
+- `tools/validate_static.py`: added a source contract asserting that the approval map uses the same OpenFreeMap renderer and exposes independent backup layers.
+- No DeliveryApp allocation, route sequence, booking status, consumer coordinates, GPS evidence, user account or Supabase data was modified.
+
+### Commits and verification
+- Approval-map renderer change: `79a0ea43bd4d9e4872cf6d65397baebfc0fed1d1`.
+- CI caught a script placement/syntax regression on that intermediate commit; corrected script placement: `40ae525aff80cf541a0a16b0a5ab16f52b596a74`.
+- Added renderer regression contract: `a61ac4cb433474c9e9ae6a3da0cb6403240d94d7`.
+- GitHub Actions static validation run `47049835633` passed on final source `40ae525aff80cf541a0a16b0a5ab16f52b596a74`, including dashboard UI contracts, 64 GPS source contracts, navigation tests, API contract tests, route optimizer regression and inline JavaScript syntax checks.
+- GitHub Pages build/deploy and Android debug APK build were still in progress when this handover entry was prepared; record their final result only after the jobs complete.
+- Real office-PC verification of the GPS approval modal, satellite tile availability, close zoom and draggable pin is still required. Static CI success does not prove live external tile delivery or physical-device behavior.
+
+### Remaining data and acceptance boundary
+- Screenshot state: 61 bookings assigned, 6 with usable GPS, 55 without GPS. The system must keep all 61 assigned bookings visible and pending as applicable. Only actual eligible coordinates can be placed on a geographically correct route. Capture/approve the remaining customer entrance pins through the existing consumer lookup / GPS capture workflow; do not auto-approve or substitute area-centre estimates.
+- Route navigation must continue to use the existing in-app navigation and sequential-stop workflow; no external navigation handoff or daily office route publishing is introduced by this change.
