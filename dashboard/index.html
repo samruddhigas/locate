@@ -9652,7 +9652,7 @@ async function generateGpsCampaignLinks(){
 (function enableDashboardOpenInNewTab(){
   function tabName(el){
     const raw=el?.getAttribute('onclick')||'';
-    const m=raw.match(/showTab\\(['"]([^'"]+)['"]\\)/);
+    const m=raw.match(/showTab\(['"]([^'"]+)['"]\)/);
     return m?m[1]:el?.dataset?.tabName||'';
   }
   function openTab(el){
