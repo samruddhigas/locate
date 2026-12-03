@@ -661,6 +661,116 @@ Deno.serve(async (req) => {
         let deliveryMan = user.role === "delivery" ? user.name : String(body.delivery_man || "");
         if (user.role !== "delivery" && !["admin","staff"].includes(user.role))
           return Response.json({error:"Route access denied"}, {status:403,headers:cors});
+
+        // Delivery accounts receive a live route generated from their CURRENT
+        // pending assignments. No daily office publication or route-table write.
+        if (user.role === "delivery") {
+          const {data:pendingRows,error:pendingError}=await db.from("lpg_pending")
+            .select("id,order_no,consumer_no,qty,delivery_man")
+            .eq("delivery_man",user.name).order("order_no",{ascending:true}).limit(10000);
+          if(pendingError)return Response.json({error:"Could not load your assigned pending bookings for route generation"},{status:503,headers:cors});
+          const {data:completionRows,error:completionError}=await db.from("lpg_delivery_completions")
+            .select("booking_key").eq("delivery_man",user.name).limit(10000);
+          if(completionError)return Response.json({error:"Could not refresh completed bookings before route generation"},{status:503,headers:cors});
+          const completed=new Set((completionRows||[]).map((x:any)=>String(x.booking_key)));
+          const assigned=(pendingRows||[]).filter((r:any)=>!completed.has(String(r.order_no||r.id||"")));
+          const consumerNos=[...new Set(assigned.map((r:any)=>String(r.consumer_no||"")).filter(Boolean))];
+          let gpsRows:any[]=[];
+          let temporaryRows:any[]=[];
+          if(consumerNos.length){
+            const {data:gps,error:gpsError}=await db.from("lpg_gps")
+              .select("consumer_no,lat,lng,pin_lat,pin_lng,status,source")
+              .in("consumer_no",consumerNos);
+            if(gpsError)return Response.json({error:"Could not load approved customer GPS pins for route generation"},{status:503,headers:cors});
+            gpsRows=gps||[];
+            const {data:temporary,error:temporaryError}=await db.from("lpg_gps_temporary")
+              .select("consumer_no,lat,lng,status,confirmation_count")
+              .in("consumer_no",consumerNos).eq("status","temporary_approved");
+            if(temporaryError)return Response.json({error:"Could not load verified temporary GPS pins"},{status:503,headers:cors});
+            temporaryRows=temporary||[];
+          }
+          const validPoint=(lat:any,lng:any)=>{
+            if(lat===null||lat===undefined||lat===""||lng===null||lng===undefined||lng==="")return null;
+            const a=Number(lat),b=Number(lng);
+            return Number.isFinite(a)&&a>=-90&&a<=90&&Number.isFinite(b)&&b>=-180&&b<=180?{lat:a,lng:b}:null;
+          };
+          const gpsByConsumer=new Map<string,any>();
+          for(const g of gpsRows){
+            const allowed=g.status==="approved"||g.source==="approved"||g.source==="staff_pin"||g.source==="office_manual";
+            const point=allowed?validPoint(g.pin_lat??g.lat,g.pin_lng??g.lng):null;
+            if(point)gpsByConsumer.set(String(g.consumer_no),{...point,source:g.source||"captured_gps",verified:g.status==="approved"||g.source==="approved"||g.source==="staff_pin"||g.source==="office_manual"});
+          }
+          for(const g of temporaryRows){
+            const point=validPoint(g.lat,g.lng);
+            if(point&&!gpsByConsumer.has(String(g.consumer_no)))gpsByConsumer.set(String(g.consumer_no),{...point,source:"temporary_3_delivery",verified:true});
+          }
+          const allStops=assigned.map((r:any,index:number)=>{
+            const consumer=String(r.consumer_no||"");
+            const point=gpsByConsumer.get(consumer)||null;
+            return {booking_key:String(r.order_no||r.id||""),consumer_no:consumer,stop_order:index+1,
+              lat:point?.lat??null,lng:point?.lng??null,
+              location_source:point?.source||"gps_missing",location_verified:point?point.verified:false,
+              _assigned_index:index};
+          }).filter((s:any)=>s.booking_key&&s.consumer_no);
+          const gpsStops=allStops.filter((s:any)=>validPoint(s.lat,s.lng));
+          const {data:depotRow}=await db.from("lpg_locations").select("lat,lng,label")
+            .eq("is_default",true).maybeSingle();
+          const depot=validPoint(depotRow?.lat,depotRow?.lng);
+          const km=(a:any,b:any)=>{
+            const rad=Math.PI/180,dLat=(b.lat-a.lat)*rad,dLng=(b.lng-a.lng)*rad;
+            const x=Math.sin(dLat/2)**2+Math.cos(a.lat*rad)*Math.cos(b.lat*rad)*Math.sin(dLng/2)**2;
+            return 6371*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));
+          };
+          let optimized:any[]=[];
+          if(gpsStops.length){
+            const remaining=gpsStops.slice(),origin=depot||{lat:gpsStops[0].lat,lng:gpsStops[0].lng};
+            let current={lat:origin.lat,lng:origin.lng};
+            while(remaining.length){
+              let best=0,bestDistance=Infinity;
+              for(let i=0;i<remaining.length;i++){
+                const d=km(current,{lat:remaining[i].lat,lng:remaining[i].lng});
+                if(d<bestDistance){bestDistance=d;best=i;}
+              }
+              const next=remaining.splice(best,1)[0];optimized.push(next);current={lat:next.lat,lng:next.lng};
+            }
+            // Improve the greedy order with 2-opt while preserving the depot origin.
+            let improved=true,passes=0;
+            while(improved&&passes++<8){
+              improved=false;
+              for(let i=0;i<optimized.length-1;i++){
+                for(let j=i+1;j<optimized.length;j++){
+                  const a=i===0?origin:{lat:optimized[i-1].lat,lng:optimized[i-1].lng};
+                  const b={lat:optimized[i].lat,lng:optimized[i].lng};
+                  const c={lat:optimized[j].lat,lng:optimized[j].lng};
+                  const d=j===optimized.length-1?null:{lat:optimized[j+1].lat,lng:optimized[j+1].lng};
+                  const before=km(a,b)+(d?km(c,d):0);
+                  const after=km(a,c)+(d?km(b,d):0);
+                  if(after+0.001<before){optimized.splice(i,j-i+1,...optimized.slice(i,j+1).reverse());improved=true;}
+                }
+              }
+            }
+          }
+          const gpsKeySet=new Set(optimized.map((s:any)=>s.booking_key));
+          const missing=allStops.filter((s:any)=>!gpsKeySet.has(s.booking_key)).sort((a:any,b:any)=>a._assigned_index-b._assigned_index);
+          const liveStops=[...optimized,...missing].map((s:any,index:number)=>{
+            const {_assigned_index,...clean}=s;return {...clean,stop_order:index+1};
+          });
+          const totalDistance=optimized.reduce((sum:number,s:any,index:number)=>{
+            const previous=index===0?(depot||{lat:s.lat,lng:s.lng}):optimized[index-1];
+            return sum+km(previous,s);
+          },0);
+          const liveId="live:"+user.name+":"+routeDate;
+          return Response.json({
+            route:{id:liveId,route_id:liveId,route_date:routeDate,delivery_man:user.name,
+              route_version:"live-assigned-pending-v1",status:"generated",stop_count:liveStops.length,
+              gps_stop_count:optimized.length,missing_gps_count:missing.length,
+              total_distance_km:Number(totalDistance.toFixed(2)),generated_at:new Date().toISOString(),
+              depot:depot?{...depot,label:depotRow?.label||"Depot"}:null},
+            stops:liveStops,generated_live:true,requires_publication:false,
+            message:"Live route generated from current pending assignments; completed bookings are excluded."
+          },{headers:cors});
+        }
+
         let routeQuery = db.from("lpg_delivery_routes").select("*")
           .eq("route_date",routeDate).eq("status","published")
           .order("published_at",{ascending:false}).limit(1);
