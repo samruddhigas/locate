@@ -1857,3 +1857,28 @@ Section 35's Google Maps app handoff was based on a misunderstanding and is supe
 - Static validation was extended with explicit regression checks for removed disabled panels, map re-entry/resizing, map layers, exact-location-only route planning, and new-tab navigation.
 - Final commit 3cc00fbed744a91f8dab5c8a571edd1ef28c67a4 passed GitHub Actions validation run 47042581533 (Dashboard UI contracts 6/6, GPS source contracts 64/64, API contract tests, route optimizer regression, and static HTML/inline-script checks). GitHub Pages deployment run 47042580153 completed successfully. Browser interaction and actual office PC map-tile loading still require live acceptance testing; static checks alone do not prove map tile network access.
 - No Supabase data, consumer coordinates, GPS approvals, allocations, delivered history, or user accounts were changed by this Dashboard update.
+
+
+## 43. 3 December 2026 — GPS approval map fallback and CI contract repair
+
+### Defect observed
+- Owner supplied a screenshot of the GPS approval detail modal for consumer Dhanraj Dattuj Mankar. The Leaflet controls and marker were visible, but the base map was blank and showed unavailable map tiles. The prior modal implementation layered Esri imagery with a translucent OpenStreetMap layer and had no provider fallback or base-layer selector.
+
+### Source changes
+- `dashboard/index.html`: GPS approval detail map now defaults to OpenStreetMap roads, exposes Road map / Esri road fallback / Satellite base layers, enables touch, wheel and double-click zoom, uses native-zoom-aware tiles, and re-invalidates the map after modal display. If the default road provider reports repeated tile errors, the modal switches to Esri street tiles and displays a warning. Satellite tile errors are surfaced rather than silently showing a blank map.
+- `tools/validate_static.py`: corrected two stale source assertions. Delivery completion is tested for booking-specific `lpg_gps_history` evidence and no general `lpg_gps` fallback; active route highlighting is checked against the current `activeStop` implementation instead of an obsolete `p.active` expression.
+- DeliveryApp route UI already retains the full pending stop list when GPS is missing; the validation now matches its actual active-stop logic. No delivery assignments or route publication behavior changed.
+
+### Commits and verification
+- Dashboard map fallback commit: `9f5ddc17f99f86a9070d53dc662fc0ab0e269e2a`.
+- Regression assertion correction commit: `ea7186f64cc71c7fb02a59a86c94135aec22c7be`.
+- GitHub Actions validation run `47047015835` completed successfully after the latest commit.
+- GitHub Pages build for run `47047015204` completed successfully; deployment job was still in progress at the time this entry was written.
+- Android debug APK build run `47047004389` was still in progress at the time this entry was written. Do not treat a new APK as available until the workflow uploads its artifact.
+- Supabase project `uggqsvgxjhvdfkddqzyh` and `lpg-api` v67 were inspected; no backend change or database mutation was required for this UI-only fix.
+
+### Production state and remaining acceptance
+- Read-only counts at audit time: 10,988 consumer masters; 254 pending bookings (39 marked Allocation Pending); 8,284 delivered rows; 7 user rows; 6 GPS rows (3 approved and 3 capturing); 4 central delivery completions; 3 route headers and 9 route stops.
+- Source/CI success does not prove external map-tile providers will serve imagery at every rural zoom level or that the approval modal renders correctly on the office PC. Reopen the modal after deployment, switch Road/Satellite, zoom in, drag the entrance marker, and verify both normal and corrected approval actions before treating the map as field-accepted.
+- GitHub Pages live deployment and Android APK artifact status must be appended after their workflow jobs finish. Physical Android GPS, route navigation, login and offline sync still require device testing.
+- No consumer records, booking assignments, delivery history, GPS approval records, user accounts, or Supabase schema/data were modified.
