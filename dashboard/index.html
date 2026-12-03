@@ -9455,10 +9455,36 @@ function openApprovalDetail(cno, isApproved) {
   setTimeout(() => {
     const center = [sub.lat, sub.lng];
     if (!_adMap) {
-      _adMap = L.map('adMap').setView(center, 19);
-      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom:22, attribution:'ESRI' }).addTo(_adMap);
-      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { opacity:0.3, maxZoom:22 }).addTo(_adMap);
-    } else { _adMap.setView(center, 19); }
+      _adMap = L.map('adMap',{zoomControl:true,scrollWheelZoom:true,doubleClickZoom:true,touchZoom:true,zoomSnap:0.5,zoomDelta:1,maxZoom:22}).setView(center,19);
+      // Keep the approval map usable when one public tile provider is unavailable.
+      // Roads are the reliable default; satellite is an explicit selectable layer.
+      let streetErrors=0;
+      const street=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
+        maxZoom:22,maxNativeZoom:19,keepBuffer:4,updateWhenIdle:true,
+        attribution:'© OpenStreetMap contributors'
+      }).addTo(_adMap);
+      const satellite=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{
+        maxZoom:22,maxNativeZoom:19,keepBuffer:4,updateWhenIdle:true,attribution:'Tiles © Esri'
+      });
+      const esriRoad=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{
+        maxZoom:22,maxNativeZoom:19,keepBuffer:4,updateWhenIdle:true,attribution:'Tiles © Esri'
+      });
+      street.on('tileerror',()=>{
+        streetErrors++;
+        if(streetErrors>=3&&!_adMap.hasLayer(esriRoad)){
+          _adMap.removeLayer(street);esriRoad.addTo(_adMap);
+          const status=document.getElementById('adCoords');
+          if(status)status.textContent+=' · OSM unavailable; Esri road fallback active';
+        }
+      });
+      satellite.on('tileerror',()=>{
+        const status=document.getElementById('adCoords');
+        if(status)status.textContent+=' · Satellite imagery unavailable; switch to Road map';
+      });
+      L.control.layers({'Road map':street,'Esri road fallback':esriRoad,'Satellite':satellite},{},{collapsed:false}).addTo(_adMap);
+    } else { _adMap.setView(center,19); }
+    requestAnimationFrame(()=>_adMap&&_adMap.invalidateSize(true));
+    setTimeout(()=>_adMap&&_adMap.invalidateSize(true),350);
 
     if (_adMarker) _adMap.removeLayer(_adMarker);
     _adMarker = L.marker(center, { draggable:true,
