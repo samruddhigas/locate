@@ -1855,5 +1855,5 @@ Section 35's Google Maps app handoff was based on a misunderstanding and is supe
 ### Release and verification
 - Dashboard HTML metadata is now v49. Canonical source: dashboard/index.html.
 - Static validation was extended with explicit regression checks for removed disabled panels, map re-entry/resizing, map layers, exact-location-only route planning, and new-tab navigation.
-- GitHub Actions runs for the final commit must be checked before marking the release as validated. Browser interaction and actual office PC map-tile loading still require live acceptance testing; static checks alone do not prove map tile network access.
+- Final commit 3cc00fbed744a91f8dab5c8a571edd1ef28c67a4 passed GitHub Actions validation run 47042581533 (Dashboard UI contracts 6/6, GPS source contracts 64/64, API contract tests, route optimizer regression, and static HTML/inline-script checks). GitHub Pages deployment run 47042580153 completed successfully. Browser interaction and actual office PC map-tile loading still require live acceptance testing; static checks alone do not prove map tile network access.
 - No Supabase data, consumer coordinates, GPS approvals, allocations, delivered history, or user accounts were changed by this Dashboard update.
