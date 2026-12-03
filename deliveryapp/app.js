@@ -1,5 +1,5 @@
 'use strict';
-const APP_BUILD='20261203-v46';
+const APP_BUILD='20261203-v47';
 const API_URL='https://uggqsvgxjhvdfkddqzyh.supabase.co/functions/v1/lpg-api';
 const PUBLISHABLE_KEY='sb_publishable_gvys5Rb8ugEbQrBk2unNQQ_6ZmJSV4q';
 const $=id=>document.getElementById(id);
@@ -292,6 +292,54 @@ async function fetchRoutingData(url){
  }
  throw lastError||new Error('Routing unavailable');
 }
+async function optimizeLiveRouteByRoadTime(stops){
+ if(!Array.isArray(stops)||stops.length<2||stops.length>40||!navigator.onLine)return null;
+ const validDepot=state.depot&&Number.isFinite(Number(state.depot.lat))&&Number.isFinite(Number(state.depot.lng));
+ const points=validDepot?[{lat:Number(state.depot.lat),lng:Number(state.depot.lng)},...stops]:stops.map(s=>({lat:Number(s.lat),lng:Number(s.lng)}));
+ const hasDepot=!!validDepot,n=stops.length,coordinates=points.map(p=>p.lng+','+p.lat).join(';');
+ let timer=null,controller=null;
+ try{
+  const options={headers:{Accept:'application/json'}};
+  if(typeof AbortController==='function'){controller=new AbortController();options.signal=controller.signal;timer=setTimeout(()=>controller.abort(),10000);}
+  const response=await fetch('https://router.project-osrm.org/table/v1/driving/'+coordinates+'?annotations=distance,duration',options);
+  if(!response.ok)return null;
+  const matrix=await response.json(),size=points.length;
+  if(matrix.code!=='Ok'||!Array.isArray(matrix.durations)||!Array.isArray(matrix.distances)||
+     matrix.durations.length!==size||matrix.distances.length!==size||
+     matrix.durations.some(row=>!Array.isArray(row)||row.length!==size)||
+     matrix.distances.some(row=>!Array.isArray(row)||row.length!==size))return null;
+  const duration=(a,b)=>matrix.durations[a]?.[b]==null?Infinity:Number(matrix.durations[a][b]);
+  const distanceM=(a,b)=>matrix.distances[a]?.[b]==null?Infinity:Number(matrix.distances[a][b]);
+  let route=hasDepot?[]:[0],remaining=new Set(Array.from({length:n},(_,i)=>hasDepot?i+1:i).filter(i=>hasDepot||i!==0));
+  let current=0;
+  while(remaining.size){
+   let best=null,cost=Infinity;
+   for(const idx of remaining){const d=duration(current,idx);if(d<cost){cost=d;best=idx;}}
+   if(best===null||!Number.isFinite(cost))return null;
+   route.push(best);remaining.delete(best);current=best;
+  }
+  const pathCost=sequence=>{let total=0,prev=0;for(const idx of sequence){const d=duration(prev,idx);if(!Number.isFinite(d))return Infinity;total+=d;prev=idx;}if(hasDepot){const back=duration(prev,0);if(!Number.isFinite(back))return Infinity;total+=back;}return total;};
+  let improved=true,passes=0;
+  while(improved&&passes++<10){
+   improved=false;
+   for(let i=hasDepot?0:1;i<route.length-1&&!improved;i++){
+    for(let j=i+1;j<route.length;j++){
+     const candidate=route.slice(0,i).concat(route.slice(i,j+1).reverse(),route.slice(j+1));
+     if(pathCost(candidate)+1<pathCost(route)){route=candidate;improved=true;break;}
+    }
+   }
+  }
+  let previous=0,totalDistance=0,totalDuration=0;
+  const ordered=route.map(idx=>{
+   const d=distanceM(previous,idx),t=duration(previous,idx);
+   if(Number.isFinite(d))totalDistance+=d;if(Number.isFinite(t))totalDuration+=t;
+   previous=idx;return stops[hasDepot?idx-1:idx];
+  });
+  if(hasDepot){const d=distanceM(previous,0),t=duration(previous,0);if(Number.isFinite(d))totalDistance+=d;if(Number.isFinite(t))totalDuration+=t;}
+  return {stops:ordered,distanceKm:totalDistance/1000,durationMin:totalDuration/60};
+ }catch(err){console.warn('Live road-time optimization unavailable; keeping server route order.',err);return null;}
+ finally{if(timer!==null)clearTimeout(timer);}
+}
 function navInstruction(step){const m=step?.maneuver||{},type=m.type||'continue',mod=(m.modifier||'').replace(/_/g,' '),road=step?.name?' onto '+step.name:'';if(type==='depart')return 'Start'+road;if(type==='arrive')return 'You have reached the customer';if(type==='turn')return 'Turn '+(mod||'ahead')+road;if(type==='continue'||type==='new name')return 'Continue'+road;if(type==='roundabout'||type==='rotary')return 'Enter the roundabout'+(m.exit?' and take exit '+m.exit:'')+road;if(type==='merge')return 'Merge '+mod+road;if(type==='fork')return 'Keep '+mod+' at the fork'+road;if(type==='on ramp')return 'Take the ramp'+road;if(type==='off ramp')return 'Take the exit'+road;if(type==='end of road')return 'At the end of the road, turn '+mod+road;if(type==='uturn')return 'Make a U-turn'+road;return String(type).replace(/_/g,' ')+road;}
 function showNavStep(){const step=_navSteps[_navStep];$('routeNavInstruction').textContent=step?navInstruction(step):'Follow the highlighted road to the customer';$('routeNavInstructionDistance').textContent=step?inAppNavDistance(step.distance)+' to next turn':'Waiting for road directions';if(step&&_navSpoken!==_navStep&&$('routeNavVoice').checked&&'speechSynthesis' in window){_navSpoken=_navStep;try{speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(navInstruction(step)));}catch(_){}}}
 function setNavStatus(message){$('routeNavStatus').textContent=message;}
@@ -305,7 +353,7 @@ function stopInAppNavigation(){_navActive=false;stopNavGps();if('speechSynthesis
 function navigateToRouteStop(index){const rows=rowsForNavigation();if(!rows[index])throw new Error('This stop has no usable GPS coordinates.');if(!_navActive){startInAppNavigation(index);return;}setRouteProgress(index);_navRouteOrigin=null;_navSteps=[];_navStep=0;if(_navRouteLine){_publishedMap.removeLayer(_navRouteLine);_navRouteLine=null;}renderPublishedRouteMap();if(_navFix)fetchInAppDirections();}
 function renderRouteNavigation(){const panel=$('publishedRouteNavigation');if(!panel)return;const rows=rowsForNavigation();if(!rows.length){panel.hidden=true;return;}panel.hidden=false;const index=getRouteProgress(),stop=rows[index],assigned=new Map(state.rows.map(r=>[String(r.booking),r]));const booking=assigned.get(String(stop.booking_key));$('routeNavProgress').textContent='STOP '+(index+1)+' OF '+rows.length;const batchEl=$('routeNavBatch');if(batchEl)batchEl.textContent=currentNavigationBatchLabel();$('routeNavCustomer').textContent=booking?.name||('Consumer '+stop.consumer_no);$('routeNavMeta').textContent='Consumer '+stop.consumer_no+(booking?.area?' · '+booking.area:'')+(booking?.address?' · '+booking.address:'');$('routeNavProgressFill').style.width=((index+1)/rows.length*100)+'%';$('publishedRouteStart').disabled=_navActive;$('publishedRouteStart').textContent=_navActive?'Navigation running':'Start in-app navigation';$('publishedRouteStart').onclick=()=>startInAppNavigation(index);$('routeNavStop').hidden=!_navActive;$('routeNavStop').onclick=stopInAppNavigation;$('routeNavNext').disabled=index>=rows.length-1;$('routeNavNext').textContent=index>=rows.length-1?'Final stop reached':'Reached — Next Stop →';$('routeNavNext').onclick=()=>{if(index>=rows.length-1)return;if(!_navActive){setRouteProgress(index+1);renderPublishedRouteMap();}else navigateToRouteStop(index+1);};$('routeNavRestart').onclick=()=>{const active=_navActive;if(active)stopNavGps();setRouteProgress(0);_navRouteOrigin=null;_navSteps=[];_navStep=0;renderPublishedRouteMap();if(active)startNavGps();setNavStatus('Route reset to Stop 1. No delivery record was changed.');};$('routeNavFollow').onclick=()=>{_navFollow=!_navFollow;$('routeNavFollow').textContent=_navFollow?'Following location':'Follow location';if(_navFollow&&_navFix)_publishedMap.panTo([_navFix.lat,_navFix.lng]);};if(!_navActive){$('routeNavInstruction').textContent='Ready to navigate';$('routeNavInstructionDistance').textContent='Tap Start in-app navigation';}}
 function routeOverviewKey(){const info=state.publishedRouteInfo||{};return String(info.id||info.route_id||info.route_version||info.published_at||localDateKey())+':'+rowsForNavigation().map(x=>String(x.booking_key)+':'+x.lat+','+x.lng).join('|');}
-function renderPublishedRouteMap(){const panel=$('publishedRoutePanel');if(!panel)return;const allStops=state.publishedRoute.slice().sort((a,b)=>Number(a.stop_order)-Number(b.stop_order)),stops=allStops.filter(s=>!!getCoords(s));if(!stops.length){panel.hidden=true;return;}panel.hidden=false;$('publishedRouteTitle').textContent='Live route · assigned pending bookings';$('publishedRouteSummary').textContent=stops.length+' GPS stops · '+(state.publishedRouteInfo?.missing_gps_count||0)+' pending bookings without GPS'+(state.publishedRouteInfo?.total_distance_km?' · '+Number(state.publishedRouteInfo.total_distance_km).toFixed(2)+' km estimate':'');renderRouteNavigation();const rows=allStops,navRows=rowsForNavigation(),activeStop=navRows[getRouteProgress()],assigned=new Map(state.rows.map(r=>[String(r.booking),r]));$('publishedRouteStops').replaceChildren();rows.forEach((stop,i)=>{const booking=assigned.get(String(stop.booking_key)),hasGps=!!getCoords(stop),navIndex=navRows.findIndex(x=>String(x.booking_key)===String(stop.booking_key));const item=document.createElement('div');item.className='route-stop-row'+(hasGps&&String(stop.booking_key)===String(activeStop?.booking_key)?' route-stop-active':'')+(!hasGps?' route-stop-no-gps':'');const badge=document.createElement('span');badge.className='route-stop-badge';badge.textContent=String(i+1);const info=document.createElement('div');info.className='route-stop-info';const name=document.createElement('b');name.textContent=(booking?.name||('Consumer '+stop.consumer_no))+(hasGps&&stop.location_verified===false?' · UNVERIFIED':'');const sub=document.createElement('small');sub.textContent='Consumer '+stop.consumer_no+(booking?.area?' · '+booking.area:'')+(!hasGps?' · GPS NOT CAPTURED':'');info.append(name,sub);item.append(badge,info);const nav=document.createElement('button');nav.type='button';nav.className='route-stop-nav';nav.textContent=hasGps?(navIndex===getRouteProgress()?'Current stop':'Go to stop'):'GPS missing';nav.disabled=!hasGps;nav.onclick=()=>navigateToRouteStop(navIndex);item.append(nav);$('publishedRouteStops').append(item);});if(!window.L){$('publishedRouteStatus').textContent='Map library did not load. Check internet.';return;}const points=[];if(state.depot&&Number.isFinite(Number(state.depot.lat))&&Number.isFinite(Number(state.depot.lng)))points.push({lat:Number(state.depot.lat),lng:Number(state.depot.lng),label:'D',kind:'depot'});rows.forEach((s,i)=>{const c=getCoords(s);if(c)points.push({lat:c.lat,lng:c.lng,label:String(i+1),kind:'stop',stop:s,active:String(s.booking_key)===String(activeStop?.booking_key)});});if(!_publishedMap){
+function renderPublishedRouteMap(){const panel=$('publishedRoutePanel');if(!panel)return;const allStops=state.publishedRoute.slice().sort((a,b)=>Number(a.stop_order)-Number(b.stop_order)),stops=allStops.filter(s=>!!getCoords(s));if(!allStops.length){panel.hidden=true;return;}panel.hidden=false;$('publishedRouteTitle').textContent='Live route · assigned pending bookings';$('publishedRouteSummary').textContent=stops.length+' GPS stops · '+(state.publishedRouteInfo?.missing_gps_count||0)+' pending bookings without GPS'+(state.publishedRouteInfo?.total_distance_km?' · '+Number(state.publishedRouteInfo.total_distance_km).toFixed(2)+' km estimate':'');renderRouteNavigation();const rows=allStops,navRows=rowsForNavigation(),activeStop=navRows[getRouteProgress()],assigned=new Map(state.rows.map(r=>[String(r.booking),r]));$('publishedRouteStops').replaceChildren();rows.forEach((stop,i)=>{const booking=assigned.get(String(stop.booking_key)),hasGps=!!getCoords(stop),navIndex=navRows.findIndex(x=>String(x.booking_key)===String(stop.booking_key));const item=document.createElement('div');item.className='route-stop-row'+(hasGps&&String(stop.booking_key)===String(activeStop?.booking_key)?' route-stop-active':'')+(!hasGps?' route-stop-no-gps':'');const badge=document.createElement('span');badge.className='route-stop-badge';badge.textContent=String(i+1);const info=document.createElement('div');info.className='route-stop-info';const name=document.createElement('b');name.textContent=(booking?.name||('Consumer '+stop.consumer_no))+(hasGps&&stop.location_verified===false?' · UNVERIFIED':'');const sub=document.createElement('small');sub.textContent='Consumer '+stop.consumer_no+(booking?.area?' · '+booking.area:'')+(!hasGps?' · GPS NOT AVAILABLE — capture or request office review':'');info.append(name,sub);item.append(badge,info);const nav=document.createElement('button');nav.type='button';nav.className='route-stop-nav';nav.textContent=hasGps?(navIndex===getRouteProgress()?'Current stop':'Go to stop'):'GPS missing';nav.disabled=!hasGps;nav.onclick=()=>navigateToRouteStop(navIndex);item.append(nav);$('publishedRouteStops').append(item);});if(!window.L){$('publishedRouteStatus').textContent='Map library did not load. Check internet.';return;}const points=[];if(state.depot&&Number.isFinite(Number(state.depot.lat))&&Number.isFinite(Number(state.depot.lng)))points.push({lat:Number(state.depot.lat),lng:Number(state.depot.lng),label:'D',kind:'depot'});rows.forEach((s,i)=>{const c=getCoords(s);if(c)points.push({lat:c.lat,lng:c.lng,label:String(i+1),kind:'stop',stop:s,active:String(s.booking_key)===String(activeStop?.booking_key)});});const mapEl=$('publishedRouteMap');if(!points.some(p=>p.kind==='stop')){mapEl.hidden=true;if(_publishedMap){_publishedMap.remove();_publishedMap=null;_publishedMarkers=null;_publishedTileLayer=null;_publishedRoadLine=null;_routeOverviewKey='';} $('publishedRouteStatus').textContent='No office-approved or three-visit verified customer GPS pins are available yet. All '+allStops.length+' assigned pending bookings remain listed below; capture GPS or request office review.';return;}mapEl.hidden=false;if(!_publishedMap){
  _publishedMap=L.map('publishedRouteMap',{zoomControl:true,scrollWheelZoom:true,doubleClickZoom:true,touchZoom:true,zoomSnap:0.5,zoomDelta:1,maxZoom:22}).setView([points[0].lat,points[0].lng],16);
  try{
   _publishedTileLayer=typeof L.maplibreGL==='function'?L.maplibreGL({style:'https://tiles.openfreemap.org/styles/liberty'}).addTo(_publishedMap):null;
@@ -323,12 +371,15 @@ function renderPublishedRouteMap(){const panel=$('publishedRoutePanel');if(!pane
 async function refreshLiveRoute(showMessage=false,resetProgress=false){
  if(!state.token)return false;
  const result=await api({action:'route_manage',op:'list',route_date:localDateKey()});
- const stops=Array.isArray(result.stops)?result.stops:[];
- state.publishedRoute=stops;state.publishedRouteInfo=result.route||null;
+ const stops=Array.isArray(result.stops)?result.stops:[],located=stops.filter(s=>!!getCoords(s)),missing=stops.filter(s=>!getCoords(s));
+ const road=await optimizeLiveRouteByRoadTime(located);
+ const ordered=road?[...road.stops,...missing]:stops;
+ state.publishedRoute=ordered.map((s,i)=>({...s,stop_order:i+1}));
+ state.publishedRouteInfo={...(result.route||{}),optimization_method:road?'road_network_travel_time':'server_straight_line_fallback',...(road?{total_distance_km:Number(road.distanceKm.toFixed(2)),drive_minutes:Math.round(road.durationMin)}:{})};
  state.sortMode=stops.length?'published':'assigned';
  if(resetProgress)setRouteProgress(0);
  updateRouteControl();render();
- if(showMessage)$('message').textContent='Live route generated from '+stops.length+' assigned pending booking(s): '+(result.route?.gps_stop_count||0)+' with usable GPS; '+(result.route?.missing_gps_count||0)+' still need customer GPS. No daily publishing or booking transfer required.';
+ if(showMessage)$('message').textContent='Live route generated from '+stops.length+' assigned pending booking(s): '+located.length+' route-eligible GPS stops; '+missing.length+' still need GPS or office verification. '+(road?'Optimized by road travel time.':'Using server route order; road-time service unavailable or route too large.')+' No daily publishing or booking transfer required.';
  return true;
 }
 function updateRouteControl(){
