@@ -31,10 +31,12 @@ assert.ok(!completion.includes('const {data:gps,error:gpsError}=await db.from("l
 assert.ok(completion.includes('from("lpg_delivery_completions")'), "Completion must persist centrally");
 
 const routes = section('if (action === "route_manage")', 'if (action === "delivery_completion")');
-assert.ok(routes.includes('status==="approved"') || routes.includes('status === "approved"'), "Route publication must use approved GPS pins");
-assert.ok(routes.includes('from("lpg_delivery_routes")'), "Route versions must be stored centrally");
-assert.ok(routes.includes('from("lpg_delivery_route_stops")'), "Route stops must be stored centrally");
-assert.ok(routes.includes('from("lpg_pending")'), "Published route stops must be checked against assigned bookings");
+assert.ok(routes.includes('status==="approved"') || routes.includes('status === "approved"'), "Live route generation must use approved GPS pins");
+assert.ok(routes.includes('if (user.role === "delivery")'), "Delivery users must receive a live route without office publication");
+assert.ok(routes.includes('from("lpg_pending")') && routes.includes('from("lpg_delivery_completions")'), "Live route must derive only from currently assigned pending bookings and exclude completed bookings");
+assert.ok(routes.includes('from("lpg_gps")') && routes.includes('from("lpg_gps_temporary")'), "Live route must use approved and three-visit temporary customer GPS pins");
+assert.ok(routes.includes('while(remaining.length)') && routes.includes('2-opt') && routes.includes('generated_live:true') && routes.includes('requires_publication:false'), "Live route must run nearest-neighbour plus 2-opt and return without daily publishing");
+assert.ok(routes.includes('from("lpg_delivery_routes")') && routes.includes('from("lpg_delivery_route_stops")'), "Office route publication support remains available to office accounts");
 
 const genericDb = section('const { data, error } = await query;\n\n    if (error)', 'return Response.json(\n      { error: "Invalid request"');
 assert.ok(genericDb.includes('table === "lpg_pending"'), "Delivery pending reads should be scoped for GPS enrichment");
@@ -65,7 +67,10 @@ assert.ok(app.includes("pendingCompletions"), "DeliveryApp must retain and retry
 assert.ok(app.includes("pendingGps"), "DeliveryApp must retain offline GPS captures");
 assert.ok(app.includes("await flushPendingGps()"), "GPS must sync before delivery completion");
 assert.ok(app.includes("state.pendingGps.length"), "Logout must protect unsynchronized GPS captures");
-assert.ok(app.includes("action:'route_manage',op:'list'"), "DeliveryApp must load office-published routes");
+assert.ok(app.includes("action:'route_manage',op:'list'"), "DeliveryApp must load its live assigned-pending route");
+assert.ok(app.includes("async function refreshLiveRoute(showMessage=false,resetProgress=false)") && app.includes("Remaining pending route recalculated automatically."), "DeliveryApp must refresh the live route after each completed booking");
+assert.ok(app.includes("state.publishedRoute=state.publishedRoute.filter(s=>String(s.booking_key)!==String(record.booking_key))"), "Offline completions must immediately remove the delivered stop from the local live route");
+assert.ok(app.includes("Refresh live route (") && app.includes("No daily publishing or booking transfer required."), "DeliveryApp must explain that route generation is automatic and needs no daily publishing");
 assert.ok(app.includes("Getting location…"), "Mark Done must attempt GPS automatically");
 assert.ok(app.includes("navigator.geolocation.watchPosition"), "GPS capture must continuously watch for better high-accuracy fixes");
 assert.ok(app.includes("bestFix.acc<=10"), "GPS capture should stop early when a 10m or better fix is available");
