@@ -374,7 +374,12 @@ async function completeBooking(r,key,button){
   if(!result.success)throw new Error(result.error||'Delivery could not be saved');
   state.done.add(key);
   state.pendingCompletions=state.pendingCompletions.filter(x=>x.booking_key!==record.booking_key);
-  persist();render();
+  persist();
+  // Completion immediately removes this booking from the server-generated route
+  // and recalculates the best sequence for the remaining assigned pending stops.
+  let routeRefreshed=false;
+  try{routeRefreshed=await refreshLiveRoute(false,true);}catch(routeError){console.warn('Delivery saved; live route refresh will retry on booking refresh',routeError);}
+  render();
   const check=result.location_check||{};
   let note=gpsSaved?'Delivery saved with this visit GPS recorded.':(gpsQueued?'Delivery saved. GPS was captured and is waiting to sync.':('Delivery saved. GPS not captured: '+(gpsMessage||'location signal was weak')+'. You can capture it later using GPS-only search.'));
   if(check.result==='temporary_approved')note+=' Temporary location verified after 3 consistent deliveries and is now eligible for route planning.';
@@ -384,12 +389,15 @@ async function completeBooking(r,key,button){
   else if(check.result==='nearby_warning')note+=' Location warning: '+Math.round(check.distance_m||0)+' m from the approved pin. An exception has been recorded for office review.';
   else if(check.result==='outlier_review')note+=' This visit differs from the temporary location cluster and has been flagged for office review.';
   else if(check.result==='same_day_repeat')note+=' This is another booking on the same day; it does not count as a separate location confirmation.';
-  $('message').textContent=note;
+  $('message').textContent=note+(routeRefreshed?' Remaining pending route recalculated automatically.':' Route will refresh on next booking refresh.');
  }catch(err){
   if(err.message==='OFFLINE_QUEUE'||!navigator.onLine){
    if(!state.pendingCompletions.some(x=>x.booking_key===record.booking_key))state.pendingCompletions.push(record);
-   state.done.add(key);persist();render();
-   $('message').textContent='Delivery saved on this phone and waiting to sync. GPS '+(gpsSaved?'is queued for sync.':'was not available; capture it later from GPS-only search.');
+   state.done.add(key);
+   state.publishedRoute=state.publishedRoute.filter(s=>String(s.booking_key)!==String(record.booking_key)).map((s,i)=>({...s,stop_order:i+1}));
+   if(state.publishedRouteInfo){state.publishedRouteInfo.stop_count=state.publishedRoute.length;state.publishedRouteInfo.gps_stop_count=state.publishedRoute.filter(s=>!!getCoords(s)).length;state.publishedRouteInfo.missing_gps_count=state.publishedRoute.length-state.publishedRouteInfo.gps_stop_count;}
+   setRouteProgress(0);persist();updateRouteControl();render();
+   $('message').textContent='Delivery saved on this phone and waiting to sync. This stop was removed from your route; the remaining route will be recalculated when the delivery syncs. GPS '+(gpsSaved?'is queued for sync.':'was not available; capture it later from GPS-only search.');
   }else{
    button.disabled=false;button.textContent='Retry Mark Done';alert(err.message||'Could not save delivery. It has not been marked done.');
   }
@@ -410,13 +418,14 @@ async function flushPendingCompletions(){
  if(!state.token||!navigator.onLine)return;
  await flushPendingGps();
  if(!state.pendingCompletions.length){persist();return}
- const queue=[...state.pendingCompletions];
+ const queue=[...state.pendingCompletions];let syncedAny=false;
  for(const item of queue){
   try{
    const result=await api({action:'delivery_completion',op:'save',...item});
-   if(result.success)state.pendingCompletions=state.pendingCompletions.filter(x=>x.booking_key!==item.booking_key);
+   if(result.success){state.pendingCompletions=state.pendingCompletions.filter(x=>x.booking_key!==item.booking_key);syncedAny=true;}
   }catch(err){if(/Session expired|invalid/i.test(err.message))break;}
  }
+ if(syncedAny){try{await refreshLiveRoute(false,true);}catch(e){console.warn('Live route refresh after queued completion failed',e);}}
  persist();render();
 }
 function render(){renderPublishedRouteMap();const query=$('search').value.trim().toLowerCase();let rows=state.rows.filter(r=>[r.consumer,r.name,r.area,r.address,r.phone,r.booking].join(' ').toLowerCase().includes(query));rows=sortRows(rows);$('assignedCount').textContent=state.rows.length;$('pendingCount').textContent=state.rows.filter((r,i)=>!state.done.has(completionKey(r,i))).length;$('doneCount').textContent=state.rows.filter((r,i)=>state.done.has(completionKey(r,i))).length;if(!rows.length){$('bookingList').innerHTML='<div class="empty">No assigned booking matches your search.</div>';return}const frag=document.createDocumentFragment();rows.forEach((r,i)=>{const key=completionKey(r,state.rows.indexOf(r));const done=state.done.has(key);const el=document.createElement('article');el.className='booking'+(done?' done':'');const head=document.createElement('div');head.className='booking-head';const no=document.createElement('div');no.className='stopno';no.textContent=i+1;const details=document.createElement('div');details.innerHTML='';const customer=document.createElement('div');customer.className='customer';customer.textContent=r.name;const sub=document.createElement('div');sub.className='small';sub.textContent=`Consumer ${r.consumer||'—'}${r.area?' · '+r.area:''}`;details.append(customer,sub);head.append(no,details);const addr=document.createElement('div');addr.className='address';addr.textContent=r.address||'Address unavailable in booking data';const actions=document.createElement('div');actions.className='actions';const view=document.createElement('button');view.className='detail-btn';view.textContent='Details / GPS';view.onclick=()=>openDetail(r);const mark=document.createElement('button');mark.className='done-btn';const queued=state.pendingCompletions.some(x=>String(x.booking_key)===String(r.booking));mark.textContent=done?(queued?'Done · waiting to sync':'Delivered · synced'):'Mark Done';mark.disabled=done;mark.onclick=()=>completeBooking(r,key,mark);actions.append(view,mark);el.append(head,addr,actions);frag.append(el)});$('bookingList').replaceChildren(frag)}
