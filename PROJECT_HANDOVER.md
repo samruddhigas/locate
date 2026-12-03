@@ -1882,3 +1882,10 @@ Section 35's Google Maps app handoff was based on a misunderstanding and is supe
 - Source/CI success does not prove external map-tile providers will serve imagery at every rural zoom level or that the approval modal renders correctly on the office PC. Reopen the modal after deployment, switch Road/Satellite, zoom in, drag the entrance marker, and verify both normal and corrected approval actions before treating the map as field-accepted.
 - GitHub Pages live deployment and Android APK artifact status must be appended after their workflow jobs finish. Physical Android GPS, route navigation, login and offline sync still require device testing.
 - No consumer records, booking assignments, delivery history, GPS approval records, user accounts, or Supabase schema/data were modified.
+
+
+### 43A. 3 December 2026 — deployment and Android build completion addendum
+- GitHub Pages deployment run `47047015204` completed successfully (build, deploy and report-build-status jobs all succeeded) for commit `ea7186f64cc71c7fb02a59a86c94135aec22c7be`.
+- Android debug APK build run `47047004389` completed successfully for dashboard-map commit `9f5ddc17f99f86a9070d53dc662fc0ab0e269e2a`. JavaScript validation, Gradle debug build and APK artifact upload all succeeded. Artifact: `samruddhi-delivery-android-debug`, ID `15691240986`, 2,877,785 bytes. Download through the GitHub Actions run page; artifact retention is 90 days.
+- The APK was built from the immediately preceding dashboard source commit (before the validator-only follow-up and handover commits). The validator-only change does not affect the APK runtime. The GitHub Pages site includes the validator follow-up commit.
+- Status: hosted deployment workflow and APK compilation are complete. Actual browser tile loading, office approval actions, Android GPS, in-app route guidance, login and offline synchronization remain unverified on physical devices.
