@@ -7,6 +7,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.css"/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <title>Samruddhi Gas Agency (HP Gas) — Dashboard v49</title>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -5454,7 +5455,9 @@ function exportCurrentView(){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='LPG_'+_currentTab+'_'+new Date().toLocaleDateString('en-IN').replace(/\//g,'-')+'.csv';a.click();
 }
 function exportTable(id){exportCurrentView();}
-function printTable(tableId){const t=document.getElementById(tableId);if(!t) return;const w=window.open('','_blank');w.document.write(`<html><head><title>LPG Records</title><style>body{font-family:sans-serif;font-size:11px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccc;padding:4px 8px}th{background:#f0f0f0}</style></head><body>${t.outerHTML}</body></html>`);w.print();}
+function printTable(tableId){const t=document.getElementById(tableId);if(!t) return;const w=window.open('','_blank');w.document.write(`<html><head><title>LPG Records</title><style>body{font-family:sans-serif;font-size:11px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccc;padding:4px 8px}th{background:#f0f0f0}</style></head><body>${t.outerHTML}<script src="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet/leaflet-maplibre-gl.js"></script>
+</body></html>`);w.print();}
 // ================================================================
 // SHARE DELIVERY LISTS
 // ================================================================
@@ -9455,34 +9458,50 @@ function openApprovalDetail(cno, isApproved) {
   setTimeout(() => {
     const center = [sub.lat, sub.lng];
     if (!_adMap) {
-      _adMap = L.map('adMap',{zoomControl:true,scrollWheelZoom:true,doubleClickZoom:true,touchZoom:true,zoomSnap:0.5,zoomDelta:1,maxZoom:22}).setView(center,19);
-      // Keep the approval map usable when one public tile provider is unavailable.
-      // Roads are the reliable default; satellite is an explicit selectable layer.
-      let streetErrors=0;
-      const street=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
+      _adMap = L.map('adMap',{zoomControl:true,scrollWheelZoom:true,doubleClickZoom:true,touchZoom:true,zoomSnap:0.5,zoomDelta:1,maxZoom:22}).setView(center,18);
+      // Use the same OpenFreeMap road renderer already used by DeliveryApp.
+      // Keep independent public tile providers selectable as fallbacks.
+      const openFreeRoad=typeof L.maplibreGL==='function'
+        ? L.maplibreGL({style:'https://tiles.openfreemap.org/styles/liberty',attribution:'© OpenFreeMap · © OpenStreetMap contributors'})
+        : null;
+      const osmRoad=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
         maxZoom:22,maxNativeZoom:19,keepBuffer:4,updateWhenIdle:true,
         attribution:'© OpenStreetMap contributors'
-      }).addTo(_adMap);
-      const satellite=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{
-        maxZoom:22,maxNativeZoom:19,keepBuffer:4,updateWhenIdle:true,attribution:'Tiles © Esri'
       });
       const esriRoad=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{
         maxZoom:22,maxNativeZoom:19,keepBuffer:4,updateWhenIdle:true,attribution:'Tiles © Esri'
       });
-      street.on('tileerror',()=>{
-        streetErrors++;
-        if(streetErrors>=3&&!_adMap.hasLayer(esriRoad)){
-          _adMap.removeLayer(street);esriRoad.addTo(_adMap);
-          const status=document.getElementById('adCoords');
-          if(status)status.textContent+=' · OSM unavailable; Esri road fallback active';
-        }
+      const satellite=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{
+        maxZoom:22,maxNativeZoom:19,keepBuffer:4,updateWhenIdle:true,attribution:'Tiles © Esri'
       });
-      satellite.on('tileerror',()=>{
+      if(openFreeRoad)openFreeRoad.addTo(_adMap);else osmRoad.addTo(_adMap);
+      let fallbackUsed=false;
+      const useRoadFallback=(reason)=>{
+        if(fallbackUsed||!_adMap)return;
+        fallbackUsed=true;
+        try{if(openFreeRoad&&_adMap.hasLayer(openFreeRoad))_adMap.removeLayer(openFreeRoad);}catch(_){}
+        if(!_adMap.hasLayer(osmRoad))osmRoad.addTo(_adMap);
         const status=document.getElementById('adCoords');
-        if(status)status.textContent+=' · Satellite imagery unavailable; switch to Road map';
+        if(status)status.textContent+=' · OpenFreeMap failed; OSM backup selected. Use map layers for Esri backup';
+      };
+      if(openFreeRoad){
+        openFreeRoad.on('error',e=>{
+          const msg=String(e?.error?.message||e?.message||'');
+          if(/failed to fetch|network|403|404|429|5\\d\\d|load/i.test(msg))useRoadFallback(msg);
+        });
+      }
+      osmRoad.on('tileerror',()=>{
+        if(openFreeRoad&&_adMap.hasLayer(openFreeRoad))return;
+        const status=document.getElementById('adCoords');
+        if(status&&!status.textContent.includes('OSM backup'))status.textContent+=' · OSM tile unavailable; try Esri road backup';
       });
-      L.control.layers({'Road map':street,'Esri road fallback':esriRoad,'Satellite':satellite},{},{collapsed:false}).addTo(_adMap);
-    } else { _adMap.setView(center,19); }
+      L.control.layers({
+        'Road map (OpenFreeMap)':openFreeRoad||osmRoad,
+        'Road map (OSM backup)':osmRoad,
+        'Esri road backup':esriRoad,
+        'Satellite':satellite
+      },{},{collapsed:false}).addTo(_adMap);
+    } else { _adMap.setView(center,18); }
     requestAnimationFrame(()=>_adMap&&_adMap.invalidateSize(true));
     setTimeout(()=>_adMap&&_adMap.invalidateSize(true),350);
 
