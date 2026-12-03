@@ -696,9 +696,11 @@ Deno.serve(async (req) => {
           };
           const gpsByConsumer=new Map<string,any>();
           for(const g of gpsRows){
-            const allowed=g.status==="approved"||g.source==="approved"||g.source==="staff_pin"||g.source==="office_manual";
+            // Manual office pins remain unverified until an explicit approval action
+            // sets status=approved. Never route on source labels alone.
+            const allowed=g.status==="approved";
             const point=allowed?validPoint(g.pin_lat??g.lat,g.pin_lng??g.lng):null;
-            if(point)gpsByConsumer.set(String(g.consumer_no),{...point,source:g.source||"captured_gps",verified:g.status==="approved"||g.source==="approved"||g.source==="staff_pin"||g.source==="office_manual"});
+            if(point)gpsByConsumer.set(String(g.consumer_no),{...point,source:g.source||"captured_gps",verified:true});
           }
           for(const g of temporaryRows){
             const point=validPoint(g.lat,g.lng);
