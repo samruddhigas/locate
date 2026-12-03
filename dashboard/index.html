@@ -1,4 +1,4 @@
-<!-- Samruddhi Gas Agency Dashboard: office and DeliveryApp synchronization release v48; connected to production lpg-api v67. -->
+<!-- Samruddhi Gas Agency Dashboard: office and DeliveryApp synchronization release v49; connected to production lpg-api v67. -->
 <!-- This file does not include service-role credentials. Live DB workflows still require in-browser verification. -->
 <!-- Audit notes: fixed numeric keyset paging, mutation result checks, report source/XSS, GPS legacy review policy, role gates and secure consumer capture URL. -->
 <!DOCTYPE html>
@@ -8,7 +8,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<title>Samruddhi Gas Agency (HP Gas) — Dashboard v48</title>
+<title>Samruddhi Gas Agency (HP Gas) — Dashboard v49</title>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
   :root {
@@ -972,7 +972,7 @@ body.delivery-restricted .logged-in-bar #loggedInRole { display:none !important;
 </style>
 </head>
 <body>
-<div style="padding:10px 16px;background:#fff3cd;color:#664d03;border-bottom:1px solid #ffecb5;font:600 13px system-ui">API-ONLY DASHBOARD · Build v48 · DeliveryApp uses fresh 1–30 m GPS plus confirmed movable entrance pins; route-ready pins require approval or 3 consistent visits 18, caps native tile zooms and reports tile failures. Browser database requests use the authenticated lpg-api; no service-role key is stored here. PIN-based live login and database read/write testing are still required before production use. Backup/Restore and some advanced security controls are not available in the current deployment and are disabled below.</div>
+<div style="padding:10px 16px;background:#fff3cd;color:#664d03;border-bottom:1px solid #ffecb5;font:600 13px system-ui">API-ONLY DASHBOARD · Build v49 · DeliveryApp uses fresh 1–30 m GPS plus confirmed movable entrance pins; route-ready pins require approval or 3 consistent visits 18, caps native tile zooms and reports tile failures. Browser database requests use the authenticated lpg-api; no service-role key is stored here. PIN-based live login and database read/write testing are still required before production use. Backup/Restore and some advanced security controls are not available in the current deployment and are disabled below.</div>
 
 <!-- ================================================================
      LOGIN OVERLAY
@@ -1874,6 +1874,7 @@ body.delivery-restricted .logged-in-bar #loggedInRole { display:none !important;
 
         <!-- MAP VIEW -->
         <div id="apprvMapView">
+          <div style="display:flex;gap:8px;padding:8px 16px 6px"><button class="btn" type="button" onclick="setApprovalMapLayer('street')">Road map</button><button class="btn" type="button" onclick="setApprovalMapLayer('satellite')">Satellite</button></div>
           <div id="apprvMap" style="height:420px;margin:0 16px;border-radius:12px;overflow:hidden;border:1px solid var(--border);"></div>
           <div style="font-size:11px;color:var(--text2);padding:8px 16px;">
             🟠 Orange = Pending approval &nbsp;·&nbsp; 🟢 Green = Approved &nbsp;·&nbsp; Click any pin to review
@@ -2358,135 +2359,7 @@ body.delivery-restricted .logged-in-bar #loggedInRole { display:none !important;
 
 
 
-          <!-- ===== SECURITY (Admin only) ===== -->
-          <div id="securitySection" style="display:none">
-            <h3 style="font-size:16px;font-weight:700;margin-bottom:4px">🔐 Security</h3>
-            <p style="font-size:12px;color:var(--text2);margin-bottom:16px">Admin security tools. Login history is read from the active lpg-api. Security alerts and global session termination are not implemented in the current backend.</p>
-
-            <!-- Alerts -->
-            <div id="secAlertBox" style="display:none;background:rgba(220,38,38,.08);border:1px solid rgba(220,38,38,.3);border-radius:12px;padding:14px;margin-bottom:14px">
-              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
-                <span style="font-size:13px;font-weight:700;color:var(--red)">⚠️ Security Alerts</span>
-                <button class="btn" disabled aria-disabled="true" title="Not available in the current backend" style="font-size:11px;padding:4px 10px">Unavailable</button>
-              </div>
-              <div id="secAlertList" style="font-size:12px"></div>
-            </div>
-
-            <!-- Force Expire -->
-            <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:14px">
-              <div style="font-size:13px;font-weight:700;margin-bottom:6px">🚫 Force Logout All Users</div>
-              <p style="font-size:12px;color:var(--text2);margin-bottom:10px">Immediately invalidates all active sessions. Everyone must log in again.</p>
-              <button class="btn" disabled aria-disabled="true" title="Global session revocation is not implemented" style="font-size:12px;color:var(--red);border-color:var(--red)">⛔ Not available in this deployment</button>
-            </div>
-
-            <!-- Login Log -->
-            <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px">
-              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
-                <span style="font-size:13px;font-weight:700">📋 Login Log (last 100)</span>
-                <button class="btn" onclick="loadLoginLog()" style="font-size:11px;padding:4px 10px">Refresh</button>
-              </div>
-              <div style="overflow-x:auto;max-height:320px;overflow-y:auto">
-                <table style="width:100%;border-collapse:collapse;font-size:11px" id="loginLogTable">
-                  <thead>
-                    <tr style="background:var(--surface2)">
-                      <th style="padding:6px 8px;text-align:left;color:var(--text3);font-weight:700">Time</th>
-                      <th style="padding:6px 8px;text-align:left;color:var(--text3);font-weight:700">Name</th>
-                      <th style="padding:6px 8px;text-align:left;color:var(--text3);font-weight:700">Role</th>
-                      <th style="padding:6px 8px;text-align:left;color:var(--text3);font-weight:700">Result</th>
-                      <th style="padding:6px 8px;text-align:left;color:var(--text3);font-weight:700">Reason</th>
-                    </tr>
-                  </thead>
-                  <tbody id="loginLogBody">
-                    <tr><td colspan="5" style="padding:16px;text-align:center;color:var(--text3)">Click Refresh to load</td></tr>
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-
-
-
-          <!-- ===== BACKUP (Admin only) ===== -->
-          <div id="backupSection" style="display:none">
-            <h3 style="font-size:16px;font-weight:700;margin-bottom:4px">💾 Auto Backup</h3>
-            <p style="font-size:12px;color:var(--text2);margin-bottom:16px">Backup service is not deployed in the current Supabase project. The controls below are intentionally disabled; do not treat this page as confirmation that an automatic backup is running.</p>
-
-            <!-- Status card -->
-            <div id="backupStatusCard" style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:14px">
-              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
-                <span style="font-size:13px;font-weight:700">Last Backup</span>
-                <button class="btn" disabled aria-disabled="true" title="Backup service is not deployed" style="font-size:11px;padding:4px 10px">Unavailable</button>
-              </div>
-              <div id="backupStatusBody" style="font-size:12px;color:var(--text2)">Backup service is not deployed. No automatic backup status can be confirmed.</div>
-            </div>
-
-            <!-- Manual backup -->
-            <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px">
-              <div style="font-size:13px;font-weight:700;margin-bottom:6px">▶ Run Backup Now</div>
-              <p style="font-size:12px;color:var(--text2);margin-bottom:10px">Manual backup is unavailable until a new-project backup service is deployed.</p>
-              <button class="btn btn-primary" id="backupNowBtn" disabled aria-disabled="true" title="Backup service is not deployed" style="font-size:12px">💾 Backup not configured</button>
-              <div id="backupNowResult" style="font-size:12px;margin-top:8px"></div>
-            </div>
-          </div>
-
-
-
-          <!-- ===== RESTORE (Admin only) ===== -->
-          <div id="restoreSection" style="display:none">
-            <h3 style="font-size:16px;font-weight:700;margin-bottom:4px">♻️ Restore Backup</h3>
-            <p style="font-size:12px;color:var(--text2);margin-bottom:16px">A new-project restore service is not deployed. All restore controls are disabled to prevent accidental attempts to overwrite live production data.</p>
-
-            <!-- Warning -->
-            <div style="background:rgba(220,38,38,.08);border:1px solid rgba(220,38,38,.3);border-radius:10px;padding:12px;margin-bottom:14px;font-size:12px">
-              ⚠️ <strong>Warning:</strong> Restore will <strong>overwrite current data</strong> in selected tables. This cannot be undone. Always run a manual backup first.
-            </div>
-
-            <!-- Table selector -->
-            <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:14px">
-              <div style="font-size:13px;font-weight:700;margin-bottom:8px">📋 Select Tables to Restore</div>
-              <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px">
-                <label style="font-size:12px;display:flex;align-items:center;gap:5px"><input type="checkbox" class="restore-tbl-chk" value="lpg_masters" checked disabled> Masters</label>
-                <label style="font-size:12px;display:flex;align-items:center;gap:5px"><input type="checkbox" class="restore-tbl-chk" value="lpg_delivered" checked disabled> Delivered</label>
-                <label style="font-size:12px;display:flex;align-items:center;gap:5px"><input type="checkbox" class="restore-tbl-chk" value="lpg_gps" checked disabled> GPS</label>
-                <label style="font-size:12px;display:flex;align-items:center;gap:5px"><input type="checkbox" class="restore-tbl-chk" value="lpg_remarks" checked disabled> Remarks</label>
-                <label style="font-size:12px;display:flex;align-items:center;gap:5px"><input type="checkbox" class="restore-tbl-chk" value="lpg_users" disabled> Users</label>
-                <label style="font-size:12px;display:flex;align-items:center;gap:5px"><input type="checkbox" class="restore-tbl-chk" value="lpg_login_log" disabled> Login Log</label>
-              </div>
-              <button class="btn" disabled aria-disabled="true" style="font-size:11px;padding:4px 10px">Select All</button>
-              <button class="btn" disabled aria-disabled="true" style="font-size:11px;padding:4px 10px;margin-left:4px">Deselect All</button>
-            </div>
-
-            <!-- Option 1: Restore from 2nd Supabase -->
-            <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:14px">
-              <div style="font-size:13px;font-weight:700;margin-bottom:4px">🟦 Option 1 — Restore from 2nd Supabase</div>
-              <p style="font-size:12px;color:var(--text2);margin-bottom:10px">Fastest. Uses latest mirrored data from backup Supabase project.</p>
-              <button class="btn btn-primary" disabled aria-disabled="true" id="restoreSbBtn" title="Restore service is not deployed" style="font-size:12px">♻️ Restore unavailable</button>
-            </div>
-
-            <!-- Option 2: Restore from Google Drive -->
-            <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:14px">
-              <div style="font-size:13px;font-weight:700;margin-bottom:4px">📂 Option 2 — Restore from Google Drive</div>
-              <p style="font-size:12px;color:var(--text2);margin-bottom:10px">Pick any date's backup. Use if 2nd Supabase also has bad data.</p>
-              <button class="btn" disabled aria-disabled="true" title="Restore service is not deployed" style="font-size:12px">📋 Google Drive restore unavailable</button>
-              <div id="gdriveDateList" style="margin-top:10px;font-size:12px"></div>
-            </div>
-
-            <!-- Result -->
-            <div id="restoreResult" style="display:none;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;font-size:12px">
-              <div style="font-size:13px;font-weight:700;margin-bottom:8px">Restore Result</div>
-              <div id="restoreResultBody"></div>
-            </div>
-
-            <!-- Last restore log -->
-            <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;margin-top:14px">
-              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
-                <span style="font-size:13px;font-weight:700">🕐 Last Restore</span>
-                <button class="btn" disabled aria-disabled="true" title="Restore service is not deployed" style="font-size:11px;padding:4px 10px">Unavailable</button>
-              </div>
-              <div id="restoreLogBody" style="font-size:12px;color:var(--text2)">Click Refresh to load</div>
-            </div>
-          </div>
-
+          <!-- Security, backup and restore panels removed from the operational dashboard UI. -->
 
     </div><!-- /content -->
   </main>
@@ -3643,6 +3516,11 @@ async function initDeliveryRoleOnly(){
   }finally{showLoading(false);}
 }
 function showTab(name) {
+  if(name==='dashboard'&&!window.__dashboardDeepLinkApplied){
+    window.__dashboardDeepLinkApplied=true;
+    const requested=new URLSearchParams(window.location.search).get('tab');
+    if(requested&&document.getElementById('tab-'+requested))name=requested;
+  }
   if(AUTH.role==='delivery'&&!['pending','route'].includes(name)){
     applyDeliveryRoleRestrictions();
     name='pending';
@@ -3658,6 +3536,11 @@ function showTab(name) {
   document.querySelectorAll('.sidebar-item').forEach(item=>{
     item.classList.toggle('active',!!((item.getAttribute('onclick')&&item.getAttribute('onclick').includes("'"+name+"'")) || item.dataset.tabName===name));
   });
+  if(name==='approvals'){
+    tabBuilt.approvals=true;
+    initApprovalsTab();
+    requestAnimationFrame(()=>{if(_apprvMap)_apprvMap.invalidateSize(true);});
+  }
   if(!tabBuilt[name]){
     tabBuilt[name]=true;
     if(name==='dashboard')  buildDashboardTable();
@@ -3711,7 +3594,7 @@ function showTab(name) {
     if(name==='inactive')   buildInactiveTable();
     if(name==='deliveryman') buildDeliveryManTab();
     if(name==='route')       { initRouteTab(); updateGPSCoverage(); }
-    if(name==='approvals')   { initApprovalsTab(); }
+    if(name==='approvals' && !document.getElementById('apprvMap')) { initApprovalsTab(); }
     if(name==='upload')     updateFYDataSummary();
     if(name==='setup') {
       const url=localStorage.getItem('sb_url'), key=localStorage.getItem('sb_key');
@@ -8853,21 +8736,13 @@ async function buildRouteOptimizer() {
     areaMap.get(area).consumers.push(p);
   });
 
-  // Geocode only the remaining unpinned areas, never every customer address.
-  const areas = [...missingAreas].filter(area => !_areaCoords[area]).sort();
-  for (let i=0;i<areas.length;i++) {
-    statusEl.textContent = '⏳ Finding approximate locations for unpinned areas… '+(i+1)+'/'+areas.length;
-    await geocodeArea(areas[i]);
-    await new Promise(r=>setTimeout(r,1100));
-  }
+  // Exact-location-only planning: do not geocode approximate area centers.
+  // Unpinned bookings remain visible in Pending Today and are not duplicated here.
+  statusEl.textContent='Preparing routes from approved and verified GPS pins…';
 
   _routeData = [];
   for(const [dm,gpsStops] of [...byDM.entries()]){
-    const areaStops=[...fallbackByDM.get(dm).values()].map(stop=>{
-      const coords=_areaCoords[stop.area]||null;
-      return {...stop,coords,lat:coords?.lat??null,lng:coords?.lng??null};
-    });
-    const stops=[...gpsStops,...areaStops.filter(stop=>stop.coords&&Number.isFinite(Number(stop.lat))&&Number.isFinite(Number(stop.lng)))];
+    const stops=[...gpsStops];
     let optimized=optimizeRoute(depot,stops);
     let dist=totalDist(depot,optimized),routingMethod='straight_line_estimate',driveMinutes=null,roadGeometry=null;
     const roadMatrix=await fetchRoadTravelMatrix(depot,stops);
@@ -8881,16 +8756,15 @@ async function buildRouteOptimizer() {
       // OSRM demo server asks for no more than one request per second.
       await new Promise(resolve=>setTimeout(resolve,1200));
     }
-    const allStops=[...gpsStops,...areaStops];
-    const totalOrders=allStops.reduce((sum,stop)=>sum+stop.consumers.length,0);
-    const totalQty=allStops.reduce((sum,stop)=>sum+stop.consumers.reduce((q,c)=>q+(Number(c.qty)||1),0),0);
+    const totalOrders=gpsStops.reduce((sum,stop)=>sum+stop.consumers.length,0);
+    const totalQty=gpsStops.reduce((sum,stop)=>sum+stop.consumers.reduce((q,c)=>q+(Number(c.qty)||1),0),0);
     _routeData.push({
       dm,optimized,dist:Number.isFinite(dist)?dist.toFixed(1):'0.0',driveMinutes,
       routingMethod,roadGeometry,totalOrders,totalQty,
-      noCoords:areaStops.filter(stop=>!stop.coords).map(stop=>stop.area),
+      noCoords:[],
       gpsStops:gpsStops.filter(stop=>stop.stopType==='approved_consumer_gps'||stop.stopType==='temporary_consumer_gps'||stop.stopType==='unverified_consumer_gps').length,
       manualPinStops:gpsStops.filter(stop=>stop.stopType==='office_manual_pin').length,
-      areaEstimateStops:areaStops.filter(stop=>!!stop.coords).length
+      areaEstimateStops:0
     });
   }
   _routeData.sort((a,b)=>b.totalOrders-a.totalOrders);
@@ -8901,7 +8775,8 @@ async function buildRouteOptimizer() {
   const roadRoutes=_routeData.filter(r=>r.routingMethod==='road_network_estimate').length;
   const straightRoutes=_routeData.length-roadRoutes;
   const totalUnverified=_routeData.reduce((n,r)=>n+r.optimized.filter(s=>s.locationVerified===false).length,0);
-  statusEl.textContent='✅ Routes prepared for '+_routeData.length+' delivery boys · '+routeReadyGpsCount+'/'+STATE.pending.length+' bookings with approved/temporary GPS · '+gpsAwaitingOfficeReview.length+' pins awaiting office review · '+totalGps+' measured/temporary GPS stops · '+totalManual+' office-manual pins · '+totalUnverified+' unverified planning pins · '+totalArea+' area estimates. Road-network optimized: '+roadRoutes+' · straight-line fallback: '+straightRoutes+'. Office allocation unchanged.';
+  const notLocated=Math.max(0,STATE.pending.length-routeReadyGpsCount);
+  statusEl.textContent='✅ Routes prepared from '+routeReadyGpsCount+'/'+STATE.pending.length+' pending bookings with approved/temporary GPS · '+notLocated+' bookings remain in Pending Today (not duplicated here) · '+gpsAwaitingOfficeReview.length+' pins awaiting office review · '+totalGps+' measured/temporary GPS stops · '+totalManual+' office-manual pins. Road-network optimized: '+roadRoutes+' · straight-line fallback: '+straightRoutes+'. Office allocation unchanged.';
   if(gpsAwaitingOfficeReview.length){
     const note=document.createElement('span');
     note.textContent=' · '+gpsAwaitingOfficeReview.length+' captured customer pin(s) for assigned bookings are unverified and included for planning only; verification remains pending.';
@@ -8982,7 +8857,7 @@ function renderRouteSummaryCards() {
   const el = document.getElementById('routeSummaryCards'); if (!el) return;
   el.innerHTML = _routeData.map((r, i) => {
     const color = DM_COLORS[i % DM_COLORS.length];
-    const warn = r.noCoords.length ? `<div style="font-size:9px;color:var(--yellow);margin-top:2px;">⚠️ ${r.noCoords.length} area(s) not mapped</div>` : '';
+    const warn = '';
     return `<div style="background:var(--surface);border:1px solid var(--border);border-left:3px solid ${color};border-radius:8px;padding:10px 14px;min-width:160px;cursor:pointer;" data-route-dm="${escAttr(r.dm)}">
       <div style="font-size:11px;font-weight:700;color:${color}">${escHtml(r.dm)}</div>
       <div style="font-size:18px;font-weight:700;margin:2px 0">${r.totalOrders} <span style="font-size:11px;color:var(--text2)">orders</span></div>
@@ -9037,7 +8912,7 @@ function renderRouteTables() {
         <td style="font-size:10px">${consumers}</td>
       </tr>`;
     }).join('');
-    const warnRow = r.noCoords.length ? `<tr><td colspan="6" style="color:var(--yellow);font-size:10px;padding:6px 10px;">⚠️ Areas not geocoded (no map pin): ${r.noCoords.map(escHtml).join(', ')}</td></tr>` : '';
+    const warnRow = '';
     return `<div style="margin-bottom:16px;">
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
         <span style="width:12px;height:12px;border-radius:50%;background:${color};display:inline-block"></span>
@@ -9228,6 +9103,14 @@ function exportGPSData() {
 if (!STATE.gpsApprovals) STATE.gpsApprovals = {};  // { cno: { ...submitted, consumerName, area } }
 
 let _apprvMap     = null;
+let _apprvStreetLayer=null,_apprvSatelliteLayer=null,_apprvBaseLayer='street';
+function setApprovalMapLayer(mode){
+  _apprvBaseLayer=mode;
+  if(!_apprvMap||!_apprvStreetLayer||!_apprvSatelliteLayer)return;
+  if(mode==='satellite'){if(_apprvMap.hasLayer(_apprvStreetLayer))_apprvMap.removeLayer(_apprvStreetLayer);if(!_apprvMap.hasLayer(_apprvSatelliteLayer))_apprvSatelliteLayer.addTo(_apprvMap);}
+  else{if(_apprvMap.hasLayer(_apprvSatelliteLayer))_apprvMap.removeLayer(_apprvSatelliteLayer);if(!_apprvMap.hasLayer(_apprvStreetLayer))_apprvStreetLayer.addTo(_apprvMap);}
+  setTimeout(()=>_apprvMap.invalidateSize(true),80);
+}
 let _apprvView    = 'map';   // 'map' | 'table'
 let _adMap        = null;    // detail modal mini map
 let _adMarker     = null;    // detail modal draggable marker
@@ -9362,7 +9245,10 @@ function setApprovalView(v) {
   document.getElementById('apprvViewMap').style.color        = v==='map'   ? '#fff' : 'var(--text2)';
   document.getElementById('apprvViewTable').style.background = v==='table' ? 'var(--blue)' : 'var(--card)';
   document.getElementById('apprvViewTable').style.color      = v==='table' ? '#fff' : 'var(--text2)';
-  if (v==='map')   { renderApprovalMap();   }
+  if (v==='map') {
+    renderApprovalMap();
+    requestAnimationFrame(()=>{setTimeout(()=>{if(_apprvMap)_apprvMap.invalidateSize(true);},180);});
+  }
   if (v==='table') { renderApprovalTable(); }
 }
 
@@ -9391,8 +9277,10 @@ function renderApprovalMap() {
   }
   setTimeout(() => {
     if (!_apprvMap) {
-      _apprvMap = L.map('apprvMap').setView([20.9371, 78.5988], 13);
-      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom:19, attribution:'OSM' }).addTo(_apprvMap);
+      _apprvMap = L.map('apprvMap',{zoomControl:true,preferCanvas:true}).setView([20.9371, 78.5988], 13);
+      _apprvStreetLayer=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'});
+      _apprvSatelliteLayer=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:20,attribution:'Tiles © Esri'});
+      (_apprvBaseLayer==='satellite'?_apprvSatelliteLayer:_apprvStreetLayer).addTo(_apprvMap);
     }
     _apprvMap.eachLayer(l => { if (l instanceof L.Marker) _apprvMap.removeLayer(l); });
 
@@ -9759,6 +9647,35 @@ async function generateGpsCampaignLinks(){
   }).join('')+'</div>';
  }catch(e){box.textContent='ERROR: '+e.message;}finally{btn.disabled=false;btn.textContent='Generate WhatsApp Links';}
 }
+
+// Open Dashboard sections in separate tabs without changing normal single-tab navigation.
+(function enableDashboardOpenInNewTab(){
+  function tabName(el){
+    const raw=el?.getAttribute('onclick')||'';
+    const m=raw.match(/showTab\\(['"]([^'"]+)['"]\\)/);
+    return m?m[1]:el?.dataset?.tabName||'';
+  }
+  function openTab(el){
+    const name=tabName(el);if(!name)return;
+    const url=new URL(window.location.href);url.searchParams.set('tab',name);
+    window.open(url.toString(),'_blank','noopener');
+  }
+  document.addEventListener('click',e=>{
+    const el=e.target.closest('.sidebar-item');if(!el)return;
+    if(e.ctrlKey||e.metaKey){e.preventDefault();e.stopPropagation();openTab(el);}
+  },true);
+  document.addEventListener('auxclick',e=>{
+    if(e.button!==1)return;const el=e.target.closest('.sidebar-item');if(!el)return;
+    e.preventDefault();openTab(el);
+  },true);
+  document.addEventListener('contextmenu',e=>{
+    const el=e.target.closest('.sidebar-item');if(!el)return;
+    const name=tabName(el);if(!name)return;
+    e.preventDefault();
+    if(confirm('Open this Dashboard section in a new browser tab?'))openTab(el);
+  });
+})();
+
 </script>
 
 </body>
