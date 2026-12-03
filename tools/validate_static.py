@@ -267,6 +267,20 @@ gps_checks.extend([
     ("DeliveryApp uses road-network travel-time optimization with a safe fallback", "async function optimizeLiveRouteByRoadTime(stops)" in delivery_js_source and "/table/v1/driving/" in delivery_js_source and "road_network_travel_time" in delivery_js_source and "server_straight_line_fallback" in delivery_js_source),
     ("Android native app has no external navigation handoff", "fun openNavigation(" not in native_android_source and "fun getCurrentLocation(" in native_android_source),
 ])
+# Dashboard-specific regression checks for the December 3 office UI corrections.
+dashboard_ui_checks = [
+    ("disabled Security, Backup and Restore panels are removed from the Dashboard", 'id="securitySection"' not in dashboard_source and 'id="backupSection"' not in dashboard_source and 'id="restoreSection"' not in dashboard_source),
+    ("office GPS approval map is initialized on every visit and resized after reveal", "if(name==='approvals')" in dashboard_source and "initApprovalsTab();" in dashboard_source and "_apprvMap.invalidateSize(true)" in dashboard_source),
+    ("office GPS approval map supports road and satellite layers", "function setApprovalMapLayer(mode)" in dashboard_source and "_apprvSatelliteLayer" in dashboard_source),
+    ("route planning does not wait for slow approximate area geocoding", "Finding approximate locations for unpinned areas" not in dashboard_source and "Exact-location-only planning" in dashboard_source),
+    ("route tables do not duplicate unlocated consumers or area warnings", "Areas not geocoded (no map pin)" not in dashboard_source and "noCoords.map(escHtml)" not in dashboard_source),
+    ("Dashboard sidebar supports separate tabs by Ctrl/Cmd-click, middle-click and context menu", "enableDashboardOpenInNewTab" in dashboard_source and "auxclick" in dashboard_source and "contextmenu" in dashboard_source and "searchParams.set('tab',name)" in dashboard_source),
+]
+for label, passed in dashboard_ui_checks:
+    if not passed:
+        failures.append("Dashboard UI contract: " + label)
+print(f"Dashboard UI contracts: {sum(1 for _, passed in dashboard_ui_checks if passed)}/{len(dashboard_ui_checks)} passed.")
+
 for label, passed in gps_checks:
     if not passed:
         failures.append("GPS contract: " + label)
