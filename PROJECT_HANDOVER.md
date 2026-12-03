@@ -42,8 +42,8 @@ The system is intended to make daily office and delivery work easier without req
 ### GitHub source of truth
 - Repository: https://github.com/samruddhigas/locate
 - Default branch: `main`
-- Latest feature release commits: `ab7a842a147844942ff3557fc5f71826eedd75ad` (GPS map upgrade) and `2dbaa177963a7f29ccc7e2489f497aa6255aa0da` (canonical customer-link routing); the handover synchronization commit follows.
-- Latest code release page: https://github.com/samruddhigas/locate/commit/2dbaa177963a7f29ccc7e2489f497aa6255aa0da
+- Latest feature release: DeliveryApp v48 (`70947770501e33fbf799691ac4e7c282ae2ae453`, app.js; `ee7b838a0c0a86d087a076f71914bde22c7cb92e`, index; `6693a86d163605e6b413210a70b8ad1b8c6802f1`, service worker), Dashboard v48 (`46858ac2ac27bdf43c7baaa39bab628bec6ad854`), and release validation (`2c02e3b75508224238c05ae0e0372d6e8601ea72`).
+- Latest code release page: https://github.com/samruddhigas/locate/commit/70947770501e33fbf799691ac4e7c282ae2ae453
 
 ### Supabase production project
 - Project name: `Samruddhi-LPG-Production`
@@ -69,10 +69,10 @@ The root consumer URL is only the form entry point. A customer must receive a va
 
 ### Backend
 Supabase Edge Functions currently listed:
-- `lpg-api` — ACTIVE, version **46**, `verify_jwt=false` (the function implements its own request/session authorization; continue auditing every action).
+- `lpg-api` — ACTIVE, version **67**, `verify_jwt=false` (the function implements its own request/session authorization; continue auditing every action).
 - `deliveryapp` — ACTIVE, version **3**, `verify_jwt=false`.
 
-Do not assume `deliveryapp` function version 3 is the app's entire implementation. The standalone PWA source is in `deliveryapp/`, while the Dashboard also contains an embedded/generated DeliveryApp implementation. Keep these implementations in parity or formally designate one as canonical after an audit.
+Do not assume `deliveryapp` function version 3 is the app's entire implementation. The standalone PWA in `deliveryapp/` is the canonical delivery runtime. The Dashboard now shares this standalone app URL; its legacy embedded HTML template remains in source but is no longer used to generate or export customer-data app files.
 
 ---
 
@@ -149,7 +149,7 @@ Cache update commit:
 
 ## 5. Latest versions and deployment record
 
-**Snapshot checked on 26 November 2026**
+**Historical snapshot checked on 26 November 2026; superseded by Sections 40–41 (3 December 2026).**
 
 | Area | Latest known version/state | Evidence | Verification status |
 |---|---|---|---|
@@ -406,19 +406,21 @@ If the Library copy is unavailable, search for the exact filename. Do not infer 
 
 ## 14. Current handover baseline — concise snapshot
 
-**Snapshot checked: 29 November 2026, after Android 1.0.5 and entrance-map tile zoom repair. This section supersedes older version/count snapshots above.**
+**Snapshot checked: 3 December 2026, after DeliveryApp v48 and Dashboard v48 release. This section supersedes older version/count snapshots above.**
 
-- **Canonical source:** `https://github.com/samruddhigas/locate`.
-- **DeliveryApp mirror:** `https://github.com/samruddhigas/SAMRUDDHI-DELIVERY-APP`; latest `app.js`, `sw.js` and `index.html` have matching Git blob hashes; mirror sync and validation succeeded (run `46265678444`, validation `46265678678`).
-- **Supabase:** only project `uggqsvgxjhvdfkddqzyh` is used. `lpg-api` v60 remains deployed; no DB migration or customer-data write was made for the map fix.
-- **Dashboard:** release v47 / build v40, API v60. Consumer page, standalone DeliveryApp and embedded Dashboard share the same entrance-map zoom strategy.
-- **DeliveryApp web cache:** `samruddhi-delivery-v33-map-zoom-fallback`; script URL version `20261129-map-zoom-fallback`.
-- **Map tile changes:** initial entrance map zoom reduced from 19/20 to 18; OSM road tiles use `maxNativeZoom:19`, Esri imagery uses `maxNativeZoom:17`, both can scale to higher UI zoom; added tile-buffer/idle options and visible tile-error messages. This is a code-level mitigation; imagery coverage and actual tile rendering at the supplied Katol-area coordinates still require physical-device verification.
-- **Latest source validation:** 57/57 GPS/map source contracts passed; API contract tests passed; route optimizer regression passed. Run `https://github.com/samruddhigas/locate/actions/runs/46265564708`.
-- **Latest GitHub Pages deployment:** succeeded for commit `149a75d2`; run `https://github.com/samruddhigas/locate/actions/runs/46265565458`.
-- **Latest Android build:** Gradle build succeeded in run `https://github.com/samruddhigas/locate/actions/runs/46265557337`; no native Kotlin change was required for this web map correction.
-- **Latest GPS database observation remains unchanged:** `lpg_gps`, `lpg_gps_history`, `lpg_gps_temporary`, `lpg_delivery_location_observations`, `lpg_delivery_location_exceptions` and `lpg_gps_links` are each 0; real-device GPS persistence remains unverified.
-- **Known limitation:** Esri imagery may not have high-resolution coverage for every rural location. At zoom 18 the client requests native imagery tiles only up to zoom 17 and scales them; this does not create imagery where the provider has none. The visible `Map data not yet available` tile may therefore persist in locations without source imagery.
+- **Canonical source:** `https://github.com/samruddhigas/locate`, default branch `main`.
+- **Production Supabase:** only project `uggqsvgxjhvdfkddqzyh`; status `ACTIVE_HEALTHY`; `lpg-api` ACTIVE v67 and `deliveryapp` ACTIVE v3.
+- **Backend source parity:** deployed `lpg-api` v67 source was retrieved and compared byte-for-byte with `supabase/functions/lpg-api/index.ts` in GitHub (`9afb3c1c2a310d48f2c55c288f3c787c4d32f5f2)). No API redeployment or database migration was needed for this web release.
+- **Dashboard:** build v48; official DeliveryApp sharing copies the standalone PWA link. It no longer exports a separate driver-specific HTML file with customer data.
+- **Standalone DeliveryApp:** build `20261203-v48`; script `app.js?v=20261203-live-pending-route-v48`; service-worker cache `samruddhi-delivery-v48-road-time-route`.
+- **Private reference mirror:** `samruddhigas/SAMRUDDHI-DELIVERY-APP`; `app.js`, `index.html`, and `sw.js` blob hashes exactly match the canonical `locate/deliveryapp/` files.
+- **GitHub Actions validation:** run `47035386327` succeeded; 64/64 GPS source contracts, navigation regression tests, API contract tests, route optimizer regression and HTML/inline-script checks passed.
+- **GitHub Pages deployment:** run `47035385240` succeeded for the v48 release.
+- **Android APK:** run `47035252912` succeeded; artifact `samruddhi-delivery-android-debug`, artifact ID `15685427483`. This confirms compilation and packaging, not physical-device behavior.
+- **Read-only production SQL counts:** `lpg_masters` 10,988; `lpg_pending` 254; `lpg_delivered` 8,284; `lpg_users` 7; `lpg_gps` 6 (3 approved, 3 capturing); `lpg_delivery_completions` 4; `lpg_delivery_routes` 3; `lpg_delivery_route_stops` 9. These are current database counts, not a data import or reconciliation.
+- **Allocation/account exceptions:** 39 pending bookings are assigned to `Allocation Pending`; 6 are assigned to `PRAFUL`, for whom no active delivery-role login exists. Five named delivery accounts have active matching logins. No assignment or account was changed automatically.
+- **Field verification:** Android GPS accuracy/time-to-fix, satellite imagery at the actual delivery locations, real account sign-in, route response, offline sync and turn-by-turn behavior still require real-device tests. GitHub Pages workflow success and static tests are not proof of field performance.
+
 ## 15. Handover change log
 
 ### 2026-11-24 — Initial permanent handover created
@@ -1801,3 +1803,41 @@ Section 35's Google Maps app handoff was based on a misunderstanding and is supe
 - Repeat once offline: confirm the stop disappears locally, then reconnect and verify queued completion sync refreshes the server route.
 - Verify numbered route pins, depot origin, road geometry, in-app turn instructions and Next Stop on the actual Android phone.
 - Physical Android/GitHub Pages runtime verification remains pending; source-level and deployment checks must not be represented as proof of device operation.
+
+## 41. 3 December 2026 — DeliveryApp v48 road-time route repair, Dashboard alignment and production audit
+
+### User-confirmed operating rules retained
+- Office allocations remain authoritative. DeliveryApp reads only the signed-in worker's already-assigned pending bookings; it does not transfer, reassign, or rebalance bookings.
+- No daily office route publishing is required. The app generates the live pending route automatically and refreshes it after each successful completion.
+- Delivery boys use the standalone DeliveryApp, not the office Dashboard. The Dashboard is for office/admin management and sharing the canonical app link.
+
+### Defects found and changes committed
+- DeliveryApp route order was generated by the API's nearest-neighbour plus straight-line 2-opt method. Added a client-side OSRM road-network travel-time matrix optimizer for 2–40 eligible GPS stops, using nearest-neighbour plus bounded 2-opt. If the public router is unavailable, the route is too large, or the matrix is incomplete, the app safely retains the server-generated route order.
+- Missing-GPS bookings were returned by the API but the route panel was hidden whenever there were zero GPS-located stops. The panel now remains visible for assigned pending bookings, labels missing GPS explicitly, and displays a clear status when there are no route-eligible pins. No missing/zero coordinate is treated as a real map pin.
+- Route-ready coordinates remain restricted to office-approved permanent GPS or eligible three-visit temporary GPS. Capturing/unverified coordinates are not silently promoted. This preserves the office review and repeated-delivery verification rules.
+- The DeliveryApp build/force-update identifiers were bumped to `20261203-v48`; the HTML script query and service-worker cache were updated to v48.
+- Dashboard build metadata updated to v48 and its API metadata to v67. The delivery-app sharing action now copies the canonical standalone PWA link and sign-in instructions rather than creating a separate per-driver HTML file containing customer details. The legacy `DELIVERY_APP_HTML` template remains in the Dashboard source but is no longer used by `generateDeliveryApp()`.
+- The private DeliveryApp repository was synchronized from the canonical `locate/deliveryapp/` source. The three runtime files (`app.js`, `index.html`, `sw.js`) have matching Git blob SHAs.
+
+### Production and backend audit — read-only
+- Supabase project `uggqsvgxjhvdfkddqzyh` is `ACTIVE_HEALTHY`. Supabase issue checks returned no warning findings for security, performance or health.
+- `lpg-api` is ACTIVE v67. Its deployed source is byte-for-byte identical to the canonical GitHub `supabase/functions/lpg-api/index.ts`. The expected-project guard remains present. No backend redeployment was necessary for v48.
+- Direct SQL counts: 10,988 consumer masters; 254 pending bookings; 8,284 delivered rows; 7 user rows; 6 GPS rows (3 `approved`, 3 `capturing`); 4 central delivery completions; 3 route headers and 9 route stops.
+- The 39 `Allocation Pending` bookings remain unassigned. Six bookings are assigned to `PRAFUL`, but no active `delivery` login account named PRAFUL exists. Five other named delivery users have active matching accounts. These exceptions were reported, not auto-assigned or given a generated PIN.
+- No consumer records, booking assignments, GPS approval states, delivery history or database schema were changed during this audit.
+
+### Automated verification and deployment
+- GitHub Actions validation run `47035386327`: passed. GPS source contracts 64/64; in-app navigation tests passed; API contract tests passed; synthetic route optimizer regression passed; three HTML pages and three inline scripts checked.
+- GitHub Pages build/deploy run `47035385240`: build and deploy jobs succeeded.
+- Android debug APK workflow run `47035252912`: JavaScript validation, Gradle build and artifact upload succeeded. Artifact ID `15685427483`, name `samruddhi-delivery-android-debug`.
+- Private mirror blob hashes verified identical to canonical source for the three runtime files.
+- These checks prove repository validation, deployment workflow completion and APK compilation. They do not prove real Android GPS accuracy, satellite imagery coverage, account login, route directions or offline sync on a physical phone.
+
+### Remaining issues and acceptance tests
+- Office must manually resolve the 39 unallocated bookings and decide whether PRAFUL needs a delivery login/account setup. Do not create a PIN or change allotments without office authorization.
+- Test DeliveryApp v48 on the actual Samsung Android phone: sign in, confirm assigned count, Force update, capture a customer entrance pin, switch road/satellite layers, zoom in/out, start in-app navigation, follow the active stop and advance sequentially.
+- Verify the 3 `capturing` GPS records remain out of exact navigation until approved or eligible for temporary verification.
+- Test a route with zero eligible GPS, one GPS stop, 2–40 GPS stops, more than 40 GPS stops, and a failed OSRM request; confirm missing bookings remain visible and fallback behavior is clear.
+- Test Mark Done with GPS success, poor signal, denied permission, offline mode and reconnection. Confirm the exact booking GPS evidence and completion sync are retained.
+- Full Dashboard interactive office workflows and all real user accounts still need authenticated browser/device verification. Static CI is not a substitute.
+
