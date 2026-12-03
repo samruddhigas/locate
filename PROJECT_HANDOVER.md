@@ -1841,3 +1841,19 @@ Section 35's Google Maps app handoff was based on a misunderstanding and is supe
 - Test Mark Done with GPS success, poor signal, denied permission, offline mode and reconnection. Confirm the exact booking GPS evidence and completion sync are retained.
 - Full Dashboard interactive office workflows and all real user accounts still need authenticated browser/device verification. Static CI is not a substitute.
 
+
+
+## 42. 3 December 2026 — Office Dashboard v49 GPS approval and navigation-planning corrections
+
+### User-directed UI and workflow corrections
+- The Dashboard no longer builds a separate list of consumers without navigation coordinates. Pending Today remains the authoritative list of all pending deliveries; route planning shows only actual route-ready GPS stops, with a single aggregate count of pending bookings that remain in Pending Today.
+- Removed the slow approximate-area geocoding loop from route optimization. The former Nominatim sequence could pause for roughly 15 seconds per uncached area and produced area-centre estimates rather than exact customer entrances. Route preparation now proceeds immediately from approved/eligible GPS pins and does not wait for 89 approximate area lookups. No booking is removed from Pending Today or reallocated.
+- Office Location Approvals now reinitializes on every visit, invalidates the Leaflet map after its panel becomes visible, and provides Road/Satellite layers. This addresses the hidden-container map sizing/re-entry failure mode. Detail review continues to use the draggable entrance pin and explicit approve/corrected-approve actions.
+- Removed the disabled Security, Auto Backup and Restore panels from the operational Dashboard UI because their backend services are not deployed. This is a presentation-only change; it does not delete login history, security records, or any database data. Login attempts remain recorded in the database.
+- Dashboard sidebar sections can be opened in a separate browser tab using Ctrl/Cmd-click, middle-click, or right-click then confirmation. Deep links use the ?tab= query and still pass through normal login/role restrictions.
+
+### Release and verification
+- Dashboard HTML metadata is now v49. Canonical source: dashboard/index.html.
+- Static validation was extended with explicit regression checks for removed disabled panels, map re-entry/resizing, map layers, exact-location-only route planning, and new-tab navigation.
+- GitHub Actions runs for the final commit must be checked before marking the release as validated. Browser interaction and actual office PC map-tile loading still require live acceptance testing; static checks alone do not prove map tile network access.
+- No Supabase data, consumer coordinates, GPS approvals, allocations, delivered history, or user accounts were changed by this Dashboard update.
