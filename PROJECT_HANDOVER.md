@@ -2205,3 +2205,36 @@ Section 35's Google Maps app handoff was based on a misunderstanding and is supe
 - Live authenticated GPS eligibility and manual correction test. Current production GPS table contains only six already-approved rows; do not fabricate test customers or GPS points.
 - Delivery completion security and fixed allocation behavior must remain unchanged in real-device regression.
 - Phase 1 remains **NOT COMPLETE / NOT ACCEPTED** until these physical tests pass. Do not proceed to Phase 2.
+
+
+---
+
+# DeliveryApp automatic GPS and live-navigation follow-up — 4 December 2026
+
+**Source release:** DeliveryApp hosted build `20261204-v53`  
+**Canonical repository:** `samruddhigas/locate`  
+**Production Supabase:** `uggqsvgxjhvdfkddqzyh` only; no backend deployment or database mutation was required for this client-only update.
+
+## Changes in v53
+- Bookings without saved GPS are no longer rendered as a separate missing-GPS route-stop list. They remain in the delivery person's ordinary assigned-booking list and retain their original allocation.
+- When the delivery person taps **Mark Done**, the app automatically obtains a fresh visit GPS fix and uses that fix as the entrance pin. It no longer opens the draggable pin-confirmation map for this completion flow. The manual **Capture GPS only** workflow continues to use the draggable entrance-pin map.
+- The foreground GPS acquisition window is bounded at 30 seconds. The backend's existing fresh-visit accuracy and completion checks remain in force; if no acceptable GPS fix can be obtained, the app does not mark the delivery complete. This preserves the visit-location audit requirement.
+- In-app navigation accepts live GPS fixes up to 250 m accuracy to keep the moving position visible on weak signals; the arrival indicator is stricter and requires the device accuracy to be 35 m or better and the customer pin to be within 35 m.
+- The route map stays sticky/visible while navigation is active and the driver scrolls the instructions.
+- Distance to the next maneuver updates from the moving GPS position. The driver can no longer manually skip to the next stop with the old **Reached — Next Stop** button.
+- On arrival, the app prompts the driver to mark the cylinder delivered in the normal assigned-booking list. Once delivery is recorded, the remaining assigned route is regenerated and fresh turn-by-turn directions are requested for the new next stop.
+- Hosted JS, CSS and service-worker cache versions were advanced to v53. No native Android Kotlin, manifest or permission code changed; the existing APK shell can receive these hosted assets using **Force update**.
+
+## Automated verification
+- Canonical static validation passed for commit `2aa9619b7daeee2746b13e0cc5a1e4fe1e39cc09` (run `47293508795`).
+- Dashboard UI contracts: 7/7; GPS source contracts: 64/64; in-app navigation regression tests passed; route-optimizer synthetic regression passed.
+- GitHub Pages deployment for this release: run `47293508798` (check final deployment status before treating the hosted URL as updated).
+- This is OpenStreetMap-based in-app routing and browser/native GPS, not Google's proprietary traffic-aware navigation service. Turn instructions depend on route-service availability and the phone's GPS signal.
+
+## Physical acceptance still required
+- Force update on the target Android phone and confirm the app banner reports `Build 20261204-v53 loaded.`
+- Test a booking without GPS: navigate by its address, tap Mark Done at the customer, confirm GPS is captured without a pin-picker screen, and verify the delivery is saved only after a valid fresh GPS fix.
+- Test the live route on the move: moving blue location marker, map following, turn-distance updates, spoken instructions, arrival indication, marking delivery done, and automatic rerouting to the next assigned stop.
+- Test weak GPS and network loss, queued GPS/completion synchronization, and retry behavior.
+- Confirm missing-GPS bookings remain visible in the ordinary assigned list and no allocation or booking transfer occurs.
+- Do not claim Google Maps parity, physical-device acceptance, or Phase 1 completion until these tests pass.
