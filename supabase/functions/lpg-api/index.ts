@@ -717,6 +717,8 @@ Deno.serve(async (req) => {
             // immediately usable. Rejected historical pins stay excluded; history/status
             // records are never rewritten. Invalid/(0,0) coordinates are never stops.
             const allowed=officeVerificationRequired ? g.status==="approved" : true;
+            // During the pause, a valid saved entrance coordinate is eligible
+            // regardless of capture accuracy metadata. Coordinate validity remains mandatory.
             const accuracyOk=!officeVerificationRequired || (g.acc==null
               ? ["office_manual","staff_pin"].includes(String(g.source||""))
               : Number.isFinite(Number(g.acc)) && Number(g.acc)>0 && Number(g.acc)<=30);
@@ -2081,27 +2083,32 @@ Deno.serve(async (req) => {
     }
 
     let responseData = data;
-    // Return only approved or office-pinned GPS for the delivery boy's own filtered bookings.
+    // Delivery users receive customer pins only for their server-filtered assignments.
+    // The reversible policy switch controls approval gating consistently with live routes.
     if (user.role === "delivery" && table === "lpg_pending" && op === "select" && Array.isArray(data) && data.length) {
+      let officeVerificationRequired = true;
+      try { officeVerificationRequired = await gpsOfficeVerificationRequired(); }
+      catch (e) { return Response.json({error:"GPS eligibility policy unavailable: " + String((e as Error)?.message || e)},{status:503,headers:cors}); }
       const consumerNos = [...new Set(data.map((row: any) => String(row.consumer_no || "").trim()).filter(Boolean))];
       if (consumerNos.length) {
         const { data: gpsRows, error: gpsReadError } = await db.from("lpg_gps")
           .select("consumer_no,lat,lng,pin_lat,pin_lng,acc,status,source")
           .in("consumer_no", consumerNos);
-        if (!gpsReadError) {
-          const gpsByConsumer = new Map((gpsRows || []).map((g: any) => [String(g.consumer_no), g]));
-          responseData = data.map((row: any) => {
-            const gps = gpsByConsumer.get(String(row.consumer_no || ""));
-            const approved = gps?.status === "approved" || gps?.source === "staff_pin";
-            return {
-              ...row,
-              lat: approved ? Number(gps.pin_lat ?? gps.lat) : null,
-              lng: approved ? Number(gps.pin_lng ?? gps.lng) : null,
-              gps_status: gps?.status || null,
-              gps_accuracy: gps?.acc ?? null
-            };
-          });
-        }
+        if (gpsReadError) return Response.json({error:"Could not load customer GPS eligibility"},{status:503,headers:cors});
+        const gpsByConsumer = new Map((gpsRows || []).map((g: any) => [String(g.consumer_no), g]));
+        responseData = data.map((row: any) => {
+          const gps = gpsByConsumer.get(String(row.consumer_no || ""));
+          const officeEligible = gps && (gps.status === "approved" || gps.source === "staff_pin");
+          const policyEligible = !!gps && (!officeVerificationRequired || officeEligible);
+          const point = policyEligible ? validCustomerGpsPoint(gps.pin_lat ?? gps.lat, gps.pin_lng ?? gps.lng) : null;
+          return {
+            ...row,
+            lat: point?.lat ?? null,
+            lng: point?.lng ?? null,
+            gps_status: gps?.status || null,
+            gps_accuracy: gps?.acc ?? null
+          };
+        });
       }
     }
     return Response.json({ data: responseData }, { headers: cors });
