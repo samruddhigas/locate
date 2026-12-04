@@ -1905,15 +1905,20 @@ body.delivery-restricted .logged-in-bar #loggedInRole { display:none !important;
               </div>
               <button onclick="closeApprovalDetail()" style="background:none;border:none;color:var(--text2);font-size:20px;cursor:pointer;padding:0 4px;">✕</button>
             </div>
-            <!-- Mini map for pin correction -->
-            <div id="adMap" style="height:220px;"></div>
+            <!-- GPS verification is paused; this map remains available for historical inspection and coordinate correction. -->
+            <div style="display:flex;gap:8px;padding:8px 12px;background:var(--surface2);">
+              <button type="button" class="btn" onclick="setApprovalDetailMapLayer('road')">Road map</button>
+              <button type="button" class="btn" onclick="setApprovalDetailMapLayer('satellite')">Satellite</button>
+            </div>
+            <div id="adMap" style="height:260px;min-height:220px;background:#e5e7eb;"></div>
+            <div id="adMapStatus" role="status" aria-live="polite" style="padding:6px 12px;font-size:11px;color:var(--text2);">Loading map…</div>
             <div style="padding:12px 18px;">
               <div style="font-size:11px;color:var(--text2);margin-bottom:8px;">
                 📡 <span id="adReadings">—</span> readings &nbsp;·&nbsp; ±<span id="adAcc">—</span>m avg accuracy &nbsp;·&nbsp; by <span id="adDM">—</span>
               </div>
               <div id="adCoords" style="font-size:11px;color:var(--text3);font-family:monospace;margin-bottom:12px;"></div>
-              <div style="font-size:11px;color:var(--orange);margin-bottom:10px;">💡 Drag the 📍 pin to correct position before approving</div>
-              <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+              <div style="font-size:11px;color:var(--text2);margin-bottom:10px;">Office verification is paused. Valid saved coordinates are automatically eligible for route optimization. Historical approval records remain unchanged. The pin can be inspected and adjusted visually.</div>
+              <div style="display:none;grid-template-columns:1fr 1fr 1fr;gap:8px;">
                 <button onclick="approveDetailPin()" style="padding:11px;border-radius:10px;border:none;font-size:12px;font-weight:800;cursor:pointer;background:var(--green);color:#fff;">✅ Approve</button>
                 <button onclick="approveDetailPinCorrected()" style="padding:11px;border-radius:10px;border:none;font-size:12px;font-weight:800;cursor:pointer;background:var(--blue);color:#fff;">📍 Approve Corrected</button>
                 <button id="rejectGpsBtn" onclick="rejectApproval()" style="padding:11px;border-radius:10px;border:none;font-size:12px;font-weight:800;cursor:pointer;background:var(--card);border:1px solid var(--border);color:var(--red);">✕ Reject (Admin)</button>
@@ -8682,7 +8687,8 @@ async function buildRouteOptimizer() {
     .filter(([cno])=>assignedConsumers.has(String(cno))).map(([cno])=>String(cno));
   const routeReadyGpsCount=STATE.pending.filter(p=>{
     const g=STATE.consumerGPS[p.consumerNo]||STATE.temporaryConsumerGPS?.[p.consumerNo];
-    return !!(g&&(g.status==='approved'||g.status==='temporary_approved'||g.source==='approved'||g.source==='staff_pin'||g.source==='temporary_auto_approved'));
+    const lat=Number(g?.lat),lng=Number(g?.lng);
+    return !!(g&&g.status!=='rejected'&&Number.isFinite(lat)&&lat>=-90&&lat<=90&&Number.isFinite(lng)&&lng>=-180&&lng<=180&&!(lat===0&&lng===0));
   }).length;
 
   let depot = null;
@@ -8708,8 +8714,8 @@ async function buildRouteOptimizer() {
   const missingAreas = new Set();
   let gpsStopCount = 0, manualPinCount = 0;
 
-  // Use only approved/cloud-synchronized consumer pins for stop-level routing.
-  // Unapproved captures remain in the office review queue and are not route inputs.
+  // Office verification is paused: every valid saved, non-rejected customer entrance pin
+  // is eligible for route planning. Missing/invalid pins remain outside route stops.
   STATE.pending.forEach(p => {
     const dm = p.deliveryMan || '(Unassigned)';
     if (!byDM.has(dm)) byDM.set(dm, []);
@@ -8739,7 +8745,7 @@ async function buildRouteOptimizer() {
 
   // Exact-location-only planning: do not geocode approximate area centers.
   // Unpinned bookings remain visible in Pending Today and are not duplicated here.
-  statusEl.textContent='Preparing routes from approved and verified GPS pins…';
+  statusEl.textContent='Preparing routes from all valid saved customer GPS pins…';
 
   _routeData = [];
   for(const [dm,gpsStops] of [...byDM.entries()]){
@@ -8777,7 +8783,7 @@ async function buildRouteOptimizer() {
   const straightRoutes=_routeData.length-roadRoutes;
   const totalUnverified=_routeData.reduce((n,r)=>n+r.optimized.filter(s=>s.locationVerified===false).length,0);
   const notLocated=Math.max(0,STATE.pending.length-routeReadyGpsCount);
-  statusEl.textContent='✅ Routes prepared from '+routeReadyGpsCount+'/'+STATE.pending.length+' pending bookings with approved/temporary GPS · '+notLocated+' bookings remain in Pending Today (not duplicated here) · '+gpsAwaitingOfficeReview.length+' pins awaiting office review · '+totalGps+' measured/temporary GPS stops · '+totalManual+' office-manual pins. Road-network optimized: '+roadRoutes+' · straight-line fallback: '+straightRoutes+'. Office allocation unchanged.';
+  statusEl.textContent='✅ Routes prepared from '+routeReadyGpsCount+'/'+STATE.pending.length+' pending bookings with valid saved GPS · '+notLocated+' bookings remain in Pending Today (not duplicated here) · office verification paused · '+totalGps+' captured/temporary GPS stops · '+totalManual+' office-manual pins. Road-network optimized: '+roadRoutes+' · straight-line fallback: '+straightRoutes+'. Office allocation unchanged.';
   if(gpsAwaitingOfficeReview.length){
     const note=document.createElement('span');
     note.textContent=' · '+gpsAwaitingOfficeReview.length+' captured customer pin(s) for assigned bookings are unverified and included for planning only; verification remains pending.';
@@ -9113,8 +9119,11 @@ function setApprovalMapLayer(mode){
   setTimeout(()=>_apprvMap.invalidateSize(true),80);
 }
 let _apprvView    = 'map';   // 'map' | 'table'
-let _adMap        = null;    // detail modal mini map
-let _adMarker     = null;    // detail modal draggable marker
+let _adMap        = null;    // MapLibre detail modal map
+let _adMarker     = null;    // MapLibre draggable entrance marker
+let _adMapMode    = 'road';
+let _adRoadErrors = 0;
+let _adRoadFallbackUsed = false;
 let _adCurrentCno = null;    // consumer being reviewed
 let _selApprovals = new Set();
 
@@ -9435,92 +9444,78 @@ async function approveSelected() {
 }
 
 // ── DETAIL MODAL ──
+function _approvalSatelliteStyle(){
+  return {version:8,sources:{imagery:{type:'raster',tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:19,attribution:'Tiles © Esri'}},layers:[{id:'satellite-imagery',type:'raster',source:'imagery',minzoom:0,maxzoom:22}]};
+}
+function _approvalOsmRoadStyle(){
+  return {version:8,sources:{osm:{type:'raster',tiles:['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],tileSize:256,maxzoom:19,attribution:'© OpenStreetMap contributors'}},layers:[{id:'osm-road',type:'raster',source:'osm',minzoom:0,maxzoom:22}]};
+}
+function setApprovalDetailMapLayer(mode){
+  if(!_adMap)return;
+  _adMapMode=mode==='satellite'?'satellite':'road';
+  _adRoadErrors=0;
+  const status=document.getElementById('adMapStatus');
+  if(status)status.textContent=_adMapMode==='satellite'?'Loading Esri satellite imagery…':'Loading road map…';
+  if(_adMapMode==='satellite')_adMap.setStyle(_approvalSatelliteStyle());
+  else _adMap.setStyle(_adRoadFallbackUsed?_approvalOsmRoadStyle():'https://tiles.openfreemap.org/styles/liberty');
+}
 function openApprovalDetail(cno, isApproved) {
   _adCurrentCno = cno;
   const rejectBtn=document.getElementById('rejectGpsBtn');
-  if(rejectBtn) rejectBtn.style.display=AUTH?.role==='admin'?'':'none';
+  if(rejectBtn) rejectBtn.style.display='none';
   const importLabel=document.getElementById('gpsFileImportLabel');
   if(importLabel) importLabel.style.display=AUTH?.role==='admin'?'':'none';
   const sub = STATE.gpsApprovals[cno] || STATE.consumerGPS[cno];
   if (!sub) return;
-
+  const lat=Number(sub.pinLat??sub.pin_lat??sub.lat),lng=Number(sub.pinLng??sub.pin_lng??sub.lng);
+  if(!Number.isFinite(lat)||lat < -90||lat>90||!Number.isFinite(lng)||lng < -180||lng>180||(lat===0&&lng===0)){
+    showToast2('This GPS record has no valid customer entrance coordinates.');return;
+  }
   document.getElementById('adConsumerName').textContent = sub.consumerName || lookupConsumerName(cno) || cno;
   document.getElementById('adConsumerInfo').textContent = (sub.area||'') + (sub.dmName ? ' · by '+sub.dmName : '');
   document.getElementById('adReadings').textContent = sub.count || 1;
-  document.getElementById('adAcc').textContent = Math.round(sub.acc||10);
-  document.getElementById('adDM').textContent = sub.dmName || 'delivery man';
-  document.getElementById('adCoords').textContent = `${(sub.lat||0).toFixed(6)}, ${(sub.lng||0).toFixed(6)}`;
-
+  document.getElementById('adAcc').textContent = Math.round(sub.acc||0);
+  document.getElementById('adDM').textContent = sub.dmName || 'recorded location';
+  document.getElementById('adCoords').textContent = lat.toFixed(6)+', '+lng.toFixed(6);
   document.getElementById('apprvDetail').style.display = 'flex';
-
+  _adMapMode='road';_adRoadErrors=0;_adRoadFallbackUsed=false;
+  const status=document.getElementById('adMapStatus');if(status)status.textContent='Loading road map…';
   setTimeout(() => {
-    const center = [sub.lat, sub.lng];
-    if (!_adMap) {
-      _adMap = L.map('adMap',{zoomControl:true,scrollWheelZoom:true,doubleClickZoom:true,touchZoom:true,zoomSnap:0.5,zoomDelta:1,maxZoom:22}).setView(center,18);
-      // Use the same OpenFreeMap road renderer already used by DeliveryApp.
-      // Keep independent public tile providers selectable as fallbacks.
-      const openFreeRoad=typeof L.maplibreGL==='function'
-        ? L.maplibreGL({style:'https://tiles.openfreemap.org/styles/liberty',attribution:'© OpenFreeMap · © OpenStreetMap contributors'})
-        : null;
-      const osmRoad=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
-        maxZoom:22,maxNativeZoom:19,keepBuffer:4,updateWhenIdle:true,
-        attribution:'© OpenStreetMap contributors'
-      });
-      const esriRoad=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{
-        maxZoom:22,maxNativeZoom:19,keepBuffer:4,updateWhenIdle:true,attribution:'Tiles © Esri'
-      });
-      const satellite=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{
-        maxZoom:22,maxNativeZoom:19,keepBuffer:4,updateWhenIdle:true,attribution:'Tiles © Esri'
-      });
-      if(openFreeRoad)openFreeRoad.addTo(_adMap);else osmRoad.addTo(_adMap);
-      let fallbackUsed=false;
-      const useRoadFallback=(reason)=>{
-        if(fallbackUsed||!_adMap)return;
-        fallbackUsed=true;
-        try{if(openFreeRoad&&_adMap.hasLayer(openFreeRoad))_adMap.removeLayer(openFreeRoad);}catch(_){}
-        if(!_adMap.hasLayer(osmRoad))osmRoad.addTo(_adMap);
-        const status=document.getElementById('adCoords');
-        if(status)status.textContent+=' · OpenFreeMap failed; OSM backup selected. Use map layers for Esri backup';
+    if(!window.maplibregl){if(status)status.textContent='Map renderer did not load. Check the office PC internet connection and reload the Dashboard.';return;}
+    if(_adMap){_adMap.remove();_adMap=null;_adMarker=null;}
+    try{
+      _adMap=new maplibregl.Map({container:'adMap',style:'https://tiles.openfreemap.org/styles/liberty',
+        center:[lng,lat],zoom:18,maxZoom:22,attributionControl:true,cooperativeGestures:true});
+      _adMap.addControl(new maplibregl.NavigationControl({showCompass:true}),'top-left');
+      _adMarker=new maplibregl.Marker({draggable:true,color:'#dc6b20'}).setLngLat([lng,lat]).addTo(_adMap);
+      const update=()=>{
+        const p=_adMarker.getLngLat();
+        document.getElementById('adCoords').textContent=p.lat.toFixed(6)+', '+p.lng.toFixed(6)+' (corrected)';
       };
-      if(openFreeRoad){
-        openFreeRoad.on('error',e=>{
-          const msg=String(e?.error?.message||e?.message||'');
-          if(/failed to fetch|network|403|404|429|5\\d\\d|load/i.test(msg))useRoadFallback(msg);
-        });
-      }
-      osmRoad.on('tileerror',()=>{
-        if(openFreeRoad&&_adMap.hasLayer(openFreeRoad))return;
-        const status=document.getElementById('adCoords');
-        if(status&&!status.textContent.includes('OSM backup'))status.textContent+=' · OSM tile unavailable; try Esri road backup';
+      _adMarker.on('dragend',update);
+      _adMap.on('load',()=>{if(status)status.textContent=_adMapMode==='satellite'?'Satellite imagery loaded.':'Road map loaded.';});
+      _adMap.on('error',e=>{
+        if(_adMapMode==='road'&&!_adRoadFallbackUsed){
+          _adRoadErrors++;
+          if(_adRoadErrors>=2){
+            _adRoadFallbackUsed=true;
+            try{_adMap.setStyle(_approvalOsmRoadStyle());if(status)status.textContent='OpenFreeMap road style failed. OpenStreetMap raster fallback is loading.';}catch(_){if(status)status.textContent='Road map unavailable. Check network access; pin coordinates remain visible.';}
+          }
+        }else if(_adMapMode==='satellite'&&status){
+          status.textContent='Satellite imagery could not be loaded at this location/zoom. Switch to Road map; the entrance pin remains movable.';
+        }else if(_adRoadFallbackUsed&&status){
+          status.textContent='Road map providers are unavailable. Pin coordinates remain visible; check office PC internet access.';
+        }
       });
-      L.control.layers({
-        'Road map (OpenFreeMap)':openFreeRoad||osmRoad,
-        'Road map (OSM backup)':osmRoad,
-        'Esri road backup':esriRoad,
-        'Satellite':satellite
-      },{},{collapsed:false}).addTo(_adMap);
-    } else { _adMap.setView(center,18); }
-    requestAnimationFrame(()=>_adMap&&_adMap.invalidateSize(true));
-    setTimeout(()=>_adMap&&_adMap.invalidateSize(true),350);
-
-    if (_adMarker) _adMap.removeLayer(_adMarker);
-    _adMarker = L.marker(center, { draggable:true,
-      icon: L.divIcon({ html:'<div style="font-size:28px;margin-top:-28px;margin-left:-9px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.5))">📍</div>', iconSize:[18,28], iconAnchor:[9,28], className:'' })
-    }).addTo(_adMap);
-
-    _adMarker.on('drag dragend', () => {
-      const ll = _adMarker.getLatLng();
-      document.getElementById('adCoords').textContent = `${ll.lat.toFixed(6)}, ${ll.lng.toFixed(6)} (corrected)`;
-    });
-
-    _adMap.invalidateSize();
-  }, 150);
+      requestAnimationFrame(()=>{if(_adMap){_adMap.resize();_adMap.jumpTo({center:[lng,lat],zoom:18});}});
+      setTimeout(()=>{if(_adMap)_adMap.resize();},350);
+    }catch(e){if(status)status.textContent='Map initialization failed: '+(e.message||'unknown error')+'. Coordinates remain available below.';}
+  },100);
 }
-
 function closeApprovalDetail() {
   document.getElementById('apprvDetail').style.display = 'none';
+  if(_adMap){_adMap.remove();_adMap=null;_adMarker=null;}
 }
-
 async function _doApprove(lat, lng, acc) {
   const cno=_adCurrentCno;
   if(!cno || !AUTH?.token || !['admin','staff'].includes(AUTH.role)) {
@@ -9550,7 +9545,7 @@ async function approveDetailPin() {
 async function approveDetailPinCorrected() {
   if (!_adMarker) return;
   const sub=STATE.gpsApprovals[_adCurrentCno]||STATE.consumerGPS[_adCurrentCno]||{};
-  const ll = _adMarker.getLatLng();
+  const ll = _adMarker.getLngLat();
   const ok = await _doApprove(ll.lat, ll.lng, sub.acc||5);
   if (ok) showToast2('📍 Approved with correction!');
 }
