@@ -31,11 +31,11 @@ assert.ok(!completion.includes('const {data:gps,error:gpsError}=await db.from("l
 assert.ok(completion.includes('from("lpg_delivery_completions")'), "Completion must persist centrally");
 
 const routes = section('if (action === "route_manage")', 'if (action === "delivery_completion")');
-assert.ok(routes.includes("gpsOfficeVerificationRequired") && routes.includes('officeVerificationRequired ? g.status==="approved" : g.status!=="rejected"'), "Live route eligibility must follow the reversible office-verification policy");
+assert.ok(routes.includes("gpsOfficeVerificationRequired") && routes.includes('officeVerificationRequired ? g.status==="approved" : true') && routes.includes("const accuracyOk=!officeVerificationRequired ||"), "Live route eligibility must follow the reversible office-verification policy");
 assert.ok(routes.includes('if (user.role === "delivery")'), "Delivery users must receive a live route without office publication");
 assert.ok(routes.includes('from("lpg_pending")') && routes.includes('from("lpg_delivery_completions")'), "Live route must derive only from currently assigned pending bookings and exclude completed bookings");
 assert.ok(routes.includes('from("lpg_gps")') && routes.includes('from("lpg_gps_temporary")'), "Live route must use approved and three-visit temporary customer GPS pins");
-assert.ok(routes.includes("captured_unverified") && routes.includes("validCustomerGpsPoint") && routes.includes('g.status!=="rejected"'), "With verification paused, valid captured pins are route-eligible and rejected/invalid pins remain excluded");
+assert.ok(routes.includes("captured_unverified") && routes.includes("validCustomerGpsPoint") && routes.includes('(!officeVerificationRequired || g.status==="approved")'), "With verification paused, valid captured pins are route-eligible and historical statuses do not block valid coordinates; invalid/(0,0) pins remain excluded");
 assert.ok(routes.includes('while(remaining.length)') && routes.includes('2-opt') && routes.includes('generated_live:true') && routes.includes('requires_publication:false'), "Live route must run nearest-neighbour plus 2-opt and return without daily publishing");
 assert.ok(routes.includes('from("lpg_delivery_routes")') && routes.includes('from("lpg_delivery_route_stops")'), "Office route publication support remains available to office accounts");
 
