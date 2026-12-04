@@ -9505,6 +9505,8 @@ function openApprovalDetail(cno, isApproved) {
           }
         }else if(_adMapMode==='satellite'&&status){
           status.textContent='Satellite imagery could not be loaded at this location/zoom. Switch to Road map; the entrance pin remains movable.';
+        }else if(_adMapMode==='esri'&&status){
+          status.textContent='Esri road tiles could not be loaded. Switch to Road map for the OpenFreeMap/OSM fallback.';
         }else if(_adRoadFallbackUsed&&status){
           status.textContent='Road map providers are unavailable. Pin coordinates remain visible; check office PC internet access.';
         }
