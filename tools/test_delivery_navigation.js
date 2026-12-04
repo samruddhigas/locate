@@ -21,9 +21,9 @@ assert(source.includes("async function optimizeLiveRouteByRoadTime(stops)") && s
 assert(source.includes("rows.filter(stop=>!!getCoords(stop)).forEach") && source.includes("GPS is captured automatically when you mark delivery done"),"Route stop list must hide missing-GPS bookings while preserving them in assigned bookings");
 assert(source.includes("Live route · assigned pending bookings") && source.includes("CAPTURED · REVIEW PAUSED"),"Route UI must distinguish live assigned route and captured GPS while office verification is paused");
 assert(/const APP_BUILD='20261204-v\d+'/.test(source) && source.includes("Build '+APP_BUILD+' loaded."),"Force-update banner must expose the currently loaded build");
-assert(source.includes("const APP_BUILD='20261204-v55'") && html.includes("app.js?v=20261204-navigation-v55"),"Release build and script cache-buster must match v55");
+assert(source.includes("const APP_BUILD='20261204-v56'") && html.includes("app.js?v=20261204-navigation-v56"),"Release build and script cache-buster must match v56");
 const sw=fs.readFileSync(path.join(__dirname,"..","deliveryapp","sw.js"),"utf8");
-assert(sw.includes("samruddhi-delivery-v55-navigation") && !sw.includes("samruddhi-delivery-v54-gps-foundation"),"Service worker must use a fresh v55 navigation cache namespace");
+assert(sw.includes("samruddhi-delivery-v56-navigation") && !sw.includes("samruddhi-delivery-v55-navigation"),"Service worker must use a fresh v56 navigation cache namespace");
 assert(source.includes("streetFallback") && source.includes("maxNativeZoom:19"),"Location pin map must have a road fallback and usable satellite zoom");
 assert(source.includes("if(layer==='street'&&map)") && source.includes("if(layer==='satellite')$('pinPickerCoords').textContent='Satellite imagery could not load"),"Late road errors must not overlay active satellite imagery; satellite errors must be reported only while satellite is active");
 assert(source.includes("MapLibre road tiles unavailable. OpenStreetMap road fallback is active.") && source.includes("touchZoom:true") && source.includes("doubleClickZoom:true"),"In-app navigation map must fall back to Esri and retain touch zoom");
@@ -35,7 +35,7 @@ const getCoordsFn=new Function("pick",getCoordsSource+"; return getCoords;")((r,
 assert.equal(getCoordsFn({lat:null,lng:null}),null,"Null coordinates must not become a fake 0,0 pin");
 assert.equal(getCoordsFn({lat:"",lng:""}),null,"Blank coordinates must not become a fake 0,0 pin");
 assert(html.includes("maplibre-gl.js")&&html.includes("leaflet-maplibre-gl.js"),"MapLibre/Leaflet adapter missing");
-assert(html.includes('id="routeNavInstruction"')&&html.includes('id="routeNavNext"')&&html.includes('id="routeNavFollow"'),"In-app navigation controls missing");
+assert(html.includes('id="routeNavInstruction"')&&html.includes('id="routeNavNext"')&&html.includes('id="routeNavFollow"')&&html.includes('id="routeNavMap"'),"In-app navigation controls/map missing");
 assert(source.includes("watchPosition(onNavPosition")&&source.includes("requestNativeGps(onNavPosition"),"Navigation must use browser and native live GPS");
 assert(source.includes("acc>150") && source.includes("navigation-active"),"Live map must reject very weak/stale GPS and stay visible during navigation");
 assert(source.includes("Mark Done — Cylinder Delivered") && source.includes("to next turn"),"Navigation must detect arrival and show live distance to the next turn");
@@ -93,6 +93,7 @@ console.log("In-app navigation tests passed: no external app handoff, MapLibre/O
 
 assert(source.includes("function completeCurrentNavigationStop()") && source.includes("Mark Done — Cylinder Delivered"),"Navigation must provide a Mark Done action after GPS-confirmed arrival");
 assert(source.includes("Pending deliveries") && source.includes("Delivered") && source.includes("function createBookingCard"),"Pending and delivered bookings must render in separate sections");
+assert(source.includes("function ensureNavigationMap()")&&source.includes("pitch:55")&&source.includes("easeTo(opts)")&&source.includes("setNavigationRouteGeometry(route.geometry.coordinates)")&&source.includes("requestNativeTrackSamples()"),"Dedicated MapLibre 3D navigation and native live-track feed missing");
 assert(source.includes("setHeading(heading") && source.includes("function navCameraFollow") && source.includes("latLngToContainerPoint(latlng)") && source.includes("size.y*.68") && source.includes("function initialBearing") && source.includes("bearing==null?null:Number(bearing)"),"Navigation must follow GPS with a lower-third camera, heading-up rotation and native bearing fallback");
 assert(source.includes("if(_navActive&&p.kind==='stop'&&!p.active)return;") && source.includes("route-nav-position-wrap"),"Navigation view must declutter stop markers and show a direction arrow for the live vehicle");
 assert(native.includes("location.hasBearing()") && native.includes("location.hasSpeed()"),"Native GPS callback must expose device bearing and speed to the navigation camera");
