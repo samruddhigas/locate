@@ -21,9 +21,9 @@ assert(source.includes("async function optimizeLiveRouteByRoadTime(stops)") && s
 assert(source.includes("rows.filter(stop=>!!getCoords(stop)).forEach") && source.includes("GPS is captured automatically when you mark delivery done"),"Route stop list must hide missing-GPS bookings while preserving them in assigned bookings");
 assert(source.includes("Live route · assigned pending bookings") && source.includes("CAPTURED · REVIEW PAUSED"),"Route UI must distinguish live assigned route and captured GPS while office verification is paused");
 assert(/const APP_BUILD='20261204-v\d+'/.test(source) && source.includes("Build '+APP_BUILD+' loaded."),"Force-update banner must expose the currently loaded build");
-assert(source.includes("const APP_BUILD='20261204-v53'") && html.includes("app.js?v=20261204-gps-foundation-v53"),"Release build and script cache-buster must match v53");
+assert(source.includes("const APP_BUILD='20261204-v54'") && html.includes("app.js?v=20261204-gps-foundation-v54"),"Release build and script cache-buster must match v53");
 const sw=fs.readFileSync(path.join(__dirname,"..","deliveryapp","sw.js"),"utf8");
-assert(sw.includes("samruddhi-delivery-v53-gps-foundation") && !sw.includes("samruddhi-delivery-v51-gps-foundation"),"Service worker must use a fresh v52 cache namespace");
+assert(sw.includes("samruddhi-delivery-v54-gps-foundation") && !sw.includes("samruddhi-delivery-v51-gps-foundation"),"Service worker must use a fresh v52 cache namespace");
 assert(source.includes("streetFallback") && source.includes("maxNativeZoom:19"),"Location pin map must have a road fallback and usable satellite zoom");
 assert(source.includes("if(layer==='street'&&map)") && source.includes("if(layer==='satellite')$('pinPickerCoords').textContent='Satellite imagery could not load"),"Late road errors must not overlay active satellite imagery; satellite errors must be reported only while satellite is active");
 assert(source.includes("MapLibre road tiles unavailable. OpenStreetMap road fallback is active.") && source.includes("touchZoom:true") && source.includes("doubleClickZoom:true"),"In-app navigation map must fall back to Esri and retain touch zoom");
@@ -90,3 +90,7 @@ assert(storage.size>0,"Progress must be stored locally");
 assert(html.includes('id="routeNavBatch"'),"In-app batch indicator missing");
 assert(!html.includes("routeNavGoogleFallback")&&!source.includes("openCurrentBatchInGoogleMaps"),"External Google Maps fallback must not be present");
 console.log("In-app navigation tests passed: no external app handoff, MapLibre/OpenFreeMap, live GPS hooks, turn instructions, internal 10/8-stop batches, sequential stops, persistent progress and restart.");
+
+assert(source.includes("function completeCurrentNavigationStop()") && source.includes("Mark Done — Cylinder Delivered"),"Navigation must provide a Mark Done action after GPS-confirmed arrival");
+assert(source.includes("Pending deliveries") && source.includes("Delivered") && source.includes("function createBookingCard"),"Pending and delivered bookings must render in separate sections");
+assert(source.includes("setHeading(heading") && source.includes("panTo(ll,{animate:true,duration:.25})") && source.includes("function initialBearing"),"Navigation must continuously follow GPS and rotate heading-up using device heading or movement bearing");
