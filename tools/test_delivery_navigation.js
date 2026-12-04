@@ -5,6 +5,7 @@ const source=fs.readFileSync(path.join(__dirname,"..","deliveryapp","app.js"),"u
 const html=fs.readFileSync(path.join(__dirname,"..","deliveryapp","index.html"),"utf8");
 const consumer=fs.readFileSync(path.join(__dirname,"..","index.html"),"utf8");
 const native=fs.readFileSync(path.join(__dirname,"..","android-location","app/src/main/java/in/samruddhigas/delivery/MainActivity.kt"),"utf8");
+const shift=fs.readFileSync(path.join(__dirname,"..","android-location","app/src/main/java/in/samruddhigas/delivery/ShiftLocationService.kt"),"utf8");
 function extract(name){
  const marker="function "+name+"(",start=source.indexOf(marker);assert(start>=0,"Missing "+name);
  const open=source.indexOf("{",start);let depth=0,q=null,esc=false;
