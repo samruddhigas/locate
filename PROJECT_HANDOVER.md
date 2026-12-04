@@ -2350,3 +2350,35 @@ The Android screenshots showed that the live navigation screen still displayed t
 - Confirm the route map remains centered on the moving position, stays stable while stationary, and displays the full road route to the active stop.
 - Confirm turn distance advances, rerouting works after a deviation, and delivery completion still requires the existing fresh GPS/35 m validation.
 - Physical Android road-following and maneuver accuracy are not verified by CI. This is still OpenStreetMap/OSRM-based navigation, not Google's proprietary navigation or traffic service.
+
+
+---
+
+# DeliveryApp anticipatory turn guidance — 4 December 2026 (v58)
+
+## User-reported issue
+The driver reported that the app announced instructions such as "Turn left at 8 m", which is too late for safe preparation and maneuvering.
+
+## v58 implementation
+- Replaced the one-time spoken instruction on route load with distance-stage guidance that refreshes on every accepted live GPS fix.
+- Added early voice alert stages at approximately 500 m, 200 m, 60 m, and 18 m ("turn now"). Stages are announced once per maneuver/stage to avoid repeated speech on every GPS update.
+- The instruction card now shows a prominent maneuver arrow, next-turn distance first, and the road instruction below it.
+- Voice guidance is enabled by default, with the existing checkbox retained so the driver can turn it off.
+- Turn progression now requires an accepted GPS fix with accuracy <=35 m and proximity within 20 m of the next maneuver point, rather than advancing at 35 m.
+- The existing route source remains OpenStreetMap routing with OSRM fallback. No Google Maps SDK/API, Google traffic, lane guidance, or proprietary map matching was added.
+
+## Data and operational safety
+- No Supabase API/schema/data changes.
+- No booking, allocation, route ownership, or delivery completion business rules changed.
+- Existing <=35 m and <=35 m accuracy arrival gate for Mark Done remains in force.
+
+## Automated verification
+- Static validation and sequential navigation tests must pass after the v58 regression assertions are updated.
+- GitHub Pages deployment must complete successfully before the hosted v58 release is considered deployed.
+- Android physical testing remains required for speech output, GPS stage transitions, turn timing, and camera behavior. CI cannot validate actual road maneuvers.
+
+## Driver acceptance checks
+- Force update and confirm build `20261204-v58`.
+- Enable device media volume and test voice guidance in motion only in a safe, permitted environment.
+- Confirm the card shows a distance before the turn (not only "8 m"), advances through preparation and "TURN NOW", and does not repeat the same voice alert continuously.
+- Confirm the app reroutes after a real deviation and the route still ends at the assigned customer.
