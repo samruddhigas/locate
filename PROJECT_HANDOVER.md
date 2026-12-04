@@ -2311,3 +2311,10 @@ This release changes `MainActivity.kt` to expose native Android speed and bearin
 - Pending route assignments, delivery completion validation, GPS arrival threshold, booking allocation, Supabase data and route optimizer rules were not changed.
 - v56 is a hosted web-app change; no APK is required for this release. The Android foreground tracking service is read-only from the navigation screen.
 - Validation must pass in GitHub Actions. Physical Android driving tests are still required to verify heading behavior, camera stability, GPS latency, road snapping, map tile availability and maneuver accuracy. This implementation is Google-Maps-inspired, not a claim of parity with Google's proprietary navigation engine.
+
+
+### Native navigation GPS sampling — 4 December 2026 (v56 follow-up)
+
+- Added an authenticated-app WebView bridge method to switch the existing foreground shift GPS service into navigation mode only while in-app navigation is active.
+- Navigation mode requests high-accuracy fused location updates at a 1-second target interval (750 ms minimum interval) and permits 1-second sample persistence. Pausing/stopping navigation restores the existing 5-second shift tracking cadence and 5-second persistence interval.
+- No new permission, Supabase table, schema, or booking data mutation was introduced. Native Android source changed, so a newly built APK is required for the high-rate native feed; the hosted web app alone cannot activate this bridge on older installed APKs. Browser geolocation remains the fallback.
