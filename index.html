@@ -518,12 +518,12 @@ function showEntranceMap(c,allowWeakFix=false){
   if(!window.L){document.getElementById('pinDistance').textContent='Map unavailable; GPS accuracy must be 30 m or better before submitting.';updateEntranceDistance();return;}
   if(!_consumerMap){
     _consumerMap=L.map('consumerPinMap',{zoomControl:true,scrollWheelZoom:true,doubleClickZoom:true,touchZoom:true,zoomSnap:0.5,zoomDelta:1,maxZoom:22}).setView([c.lat,c.lng],18);
-    _consumerOsmFallback=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:22,maxNativeZoom:19,keepBuffer:4,updateWhenIdle:true,attribution:'Tiles © Esri'});
+    _consumerOsmFallback=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:22,maxNativeZoom:19,keepBuffer:4,updateWhenIdle:true,attribution:'© OpenStreetMap contributors'});
     try{_consumerStreetLayer=typeof L.maplibreGL==='function'?L.maplibreGL({style:'https://tiles.openfreemap.org/styles/liberty'}):_consumerOsmFallback;}
     catch(_){_consumerStreetLayer=_consumerOsmFallback;}
     _consumerStreetFailed=_consumerStreetLayer===_consumerOsmFallback;
     _consumerSatelliteLayer=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:22,maxNativeZoom:19,keepBuffer:5,updateWhenIdle:true,attribution:'Tiles © Esri'});
-    if(!_consumerStreetFailed)_consumerStreetLayer.on('error',()=>{if(!_consumerStreetFailed){_consumerStreetFailed=true;if(_consumerMap.hasLayer(_consumerStreetLayer))_consumerMap.removeLayer(_consumerStreetLayer);_consumerOsmFallback.addTo(_consumerMap);}const el=document.getElementById('pinDistance');if(el)el.textContent='Road map fallback active. The entrance pin remains adjustable.';});
+    if(!_consumerStreetFailed)_consumerStreetLayer.on('error',()=>{if(!_consumerStreetFailed){_consumerStreetFailed=true;if(_consumerMap.hasLayer(_consumerStreetLayer))_consumerMap.removeLayer(_consumerStreetLayer);_consumerOsmFallback.addTo(_consumerMap);}const el=document.getElementById('pinDistance');if(el)el.textContent='OpenStreetMap road fallback active. The entrance pin remains adjustable.';});
     _consumerSatelliteLayer.on('tileerror',()=>{const el=document.getElementById('pinDistance');if(el)el.textContent='Satellite imagery could not load. Switch to Road map; the entrance pin remains adjustable.';});
     _consumerStreetLayer.addTo(_consumerMap);_consumerMapLayer='street';
     _consumerMap.on('click',e=>{if(_consumerMarker){_consumerMarker.setLatLng(e.latlng);updateEntranceDistance();}});
