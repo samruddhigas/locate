@@ -1,5 +1,5 @@
 'use strict';
-const APP_BUILD='20261204-v50';
+const APP_BUILD='20261204-v51';
 const API_URL='https://uggqsvgxjhvdfkddqzyh.supabase.co/functions/v1/lpg-api';
 const PUBLISHABLE_KEY='sb_publishable_gvys5Rb8ugEbQrBk2unNQQ_6ZmJSV4q';
 const $=id=>document.getElementById(id);
@@ -360,7 +360,7 @@ function renderPublishedRouteMap(){const panel=$('publishedRoutePanel');if(!pane
   if(_publishedTileLayer)_publishedTileLayer.on('error',()=>{
    if(!_publishedMap)return;
    try{if(_publishedTileLayer)_publishedMap.removeLayer(_publishedTileLayer);}catch(_){}
-   _publishedTileLayer=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:22,maxNativeZoom:19,keepBuffer:4,updateWhenIdle:true,attribution:'Tiles © Esri'}).addTo(_publishedMap);
+   _publishedTileLayer=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:22,maxNativeZoom:19,keepBuffer:4,updateWhenIdle:true,attribution:'Tiles © Esri'}).addTo(_publishedMap);
    $('publishedRouteStatus').textContent='MapLibre road tiles unavailable. Esri street-map fallback is active.';
   });
  }catch(_){_publishedTileLayer=null;}
@@ -503,12 +503,15 @@ function chooseGpsPin(r,best){
   try{
    dlg.showModal();
    map=L.map(mapEl,{zoomControl:true,scrollWheelZoom:true,doubleClickZoom:true,touchZoom:true,zoomSnap:0.5,zoomDelta:1,maxZoom:22}).setView([best.lat,best.lng],18);
-   streetFallback=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:22,maxNativeZoom:19,keepBuffer:4,updateWhenIdle:true,attribution:'Tiles © Esri'});
+   streetFallback=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:22,maxNativeZoom:19,keepBuffer:4,updateWhenIdle:true,attribution:'© OpenStreetMap contributors'});
    try{street=typeof L.maplibreGL==='function'?L.maplibreGL({style:'https://tiles.openfreemap.org/styles/liberty'}):streetFallback;}
    catch(_){street=streetFallback;}
    let streetFailed=street===streetFallback;
+   streetFallback.on('tileload',()=>{if(layer==='street'&&streetFailed)$('pinPickerCoords').textContent='OpenStreetMap road tiles loaded. Drag the pin to the customer entrance.';});
+   streetFallback.on('tileerror',()=>{$('pinPickerCoords').textContent='Road map fallback tiles could not load. Pin coordinates remain editable; check the internet connection.';});
    if(street!==streetFallback)street.on('error',()=>{if(!streetFailed){streetFailed=true;if(map.hasLayer(street))map.removeLayer(street);streetFallback.addTo(map);} $('pinPickerCoords').textContent='Road map fallback active. You can continue adjusting the entrance pin.';});
    satellite=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:22,maxNativeZoom:19,keepBuffer:5,updateWhenIdle:true,attribution:'Tiles © Esri'});
+   satellite.on('tileload',()=>{if(layer==='satellite')$('pinPickerCoords').textContent='Satellite imagery tiles loaded. Drag the pin to the customer entrance.';});
    satellite.on('tileerror',()=>{$('pinPickerCoords').textContent='Satellite imagery could not load. Switch to Road map; the entrance pin remains adjustable.';});
    street.addTo(map);marker=L.marker([best.lat,best.lng],{draggable:true}).addTo(map);
    const update=()=>{
