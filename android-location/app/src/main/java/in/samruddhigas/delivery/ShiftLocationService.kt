@@ -24,6 +24,7 @@ class ShiftLocationService : Service() {
     private val fused by lazy { LocationServices.getFusedLocationProviderClient(this) }
     private var callback: LocationCallback? = null
     private var lastSavedAt = 0L
+    private var navigationMode = false
 
     override fun onCreate() {
         super.onCreate()
@@ -62,6 +63,12 @@ class ShiftLocationService : Service() {
                 prefs.edit().putBoolean(KEY_ACTIVE, true).apply()
             }
         }
+        val requestedNavigationMode = intent?.getBooleanExtra("navigation_mode", navigationMode) ?: navigationMode
+        if (requestedNavigationMode != navigationMode) {
+            navigationMode = requestedNavigationMode
+            callback?.let { fused.removeLocationUpdates(it) }
+            callback = null
+        }
         if (callback == null) beginUpdates()
         return START_STICKY
     }
@@ -71,8 +78,10 @@ class ShiftLocationService : Service() {
         val fine = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
         val coarse = checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
         if (!fine && !coarse) { stopSelf(); return }
-        val request = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 5000L)
-            .setMinUpdateIntervalMillis(2500L).setMinUpdateDistanceMeters(0f).setWaitForAccurateLocation(true).build()
+        val intervalMs = if (navigationMode) 1000L else 5000L
+        val minIntervalMs = if (navigationMode) 750L else 2500L
+        val request = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, intervalMs)
+            .setMinUpdateIntervalMillis(minIntervalMs).setMinUpdateDistanceMeters(0f).setWaitForAccurateLocation(false).build()
         callback = object : LocationCallback() {
             override fun onLocationResult(result: LocationResult) { result.locations.forEach { savePoint(it) } }
         }
@@ -83,7 +92,8 @@ class ShiftLocationService : Service() {
         synchronized(QUEUE_LOCK) {
         if (!prefs.getBoolean(KEY_ACTIVE, false)) return
         val now = System.currentTimeMillis()
-        if (now - lastSavedAt < 5000L) return
+        val minimumSaveInterval = if (navigationMode) 1000L else 5000L
+        if (now - lastSavedAt < minimumSaveInterval) return
         val lat=location.latitude; val lng=location.longitude; val accuracy=location.accuracy.toDouble()
         if (!lat.isFinite() || lat !in -90.0..90.0 || !lng.isFinite() || lng !in -180.0..180.0 || !accuracy.isFinite() || accuracy<=0.0 || accuracy>1000.0) return
         val points=try { JSONArray(prefs.getString(KEY_POINTS,"[]") ?: "[]") } catch (_:Exception) { JSONArray() }
@@ -105,6 +115,7 @@ class ShiftLocationService : Service() {
 
     override fun onDestroy() {
         callback?.let { fused.removeLocationUpdates(it) }; callback=null
+        navigationMode = false
         synchronized(QUEUE_LOCK) { prefs.edit().putBoolean(KEY_ACTIVE, false).apply() }
         stopForeground(STOP_FOREGROUND_REMOVE); super.onDestroy()
     }
