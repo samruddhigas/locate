@@ -2157,3 +2157,51 @@ Section 35's Google Maps app handoff was based on a misunderstanding and is supe
 - Not physically verified: actual road/Esri/satellite tile rendering on office PC and Android; visible satellite imagery around Katol; map interactions on real devices; Android permission/GPS timing and accuracy; offline capture/sync; consumer link end-to-end; DeliveryApp login and navigation.
 - Production `lpg_gps` currently has 6 rows, all status `approved`; there are no live unapproved GPS rows available for a non-destructive end-to-end eligibility test. Do not fabricate a GPS row to simulate this.
 - Phase 1 remains **NOT COMPLETE / NOT ACCEPTED** until Pages publication, the live authenticated GPS eligibility/correction paths, and the required office-PC/Android physical tests are confirmed. Do not proceed to Phase 2.
+
+
+---
+
+# Phase 1 second audit — Force Update and map-layer reliability (4 December 2026)
+
+**Audit result: additional client-side defects found and fixed. Hosted release deployed. APK reinstall is not required for these web-asset changes.**
+
+## New root causes found
+1. DeliveryApp GPS pin-picker attached its OpenFreeMap error handler without checking the active map layer. A delayed road-style error arriving after the user switched to satellite could add the OSM road fallback above the satellite imagery.
+2. Consumer location capture had the same asynchronous road-fallback race; a late road error could add an OSM layer while satellite mode was active.
+3. Dashboard approval map style/load/error callbacks could update the shared modal status after the modal had been closed or a different customer map reopened.
+4. Dashboard release header still displayed `lpg-api v72` while the only authorized production project was already running version 73.
+5. DeliveryApp PWA cache namespace and script build identifier were still v51, so a new hosted-only release needed an explicit version bump for reliable Force update/cache invalidation.
+
+## Fixes committed
+- DeliveryApp pin-picker now records road-style failure but attaches OSM fallback only when the active layer is still road. Delayed satellite tile errors only update status while satellite is selected.
+- Consumer location capture uses the same active-layer guard; a late road error cannot overlay satellite imagery. Satellite tile success/failure messages are now mode-specific.
+- Dashboard approval map now uses an incrementing modal token to discard delayed initialization and error callbacks after close/reopen. Style-switch resize/status callbacks are bound to the exact map instance and modal token.
+- Dashboard release header corrected to production `lpg-api v73`.
+- DeliveryApp hosted build identifier advanced to `20261204-v52`; script and stylesheet cache-busters advanced to v52; service-worker cache namespace advanced to `samruddhi-delivery-v52-gps-foundation`.
+- No native Android Kotlin, manifest, permission or Gradle source was changed in this second audit. Therefore these changes are delivered through the hosted app and **do not require a new APK download**. The already-built APK shell loads `https://samruddhigas.github.io/locate/deliveryapp/`.
+
+## Automated checks and deployment
+- Canonical static validation run **47290671802** passed for commit `e52598a963f56d19658772fb704967399c230862`.
+- Canonical static validation run **47290786491** passed for final map-lifecycle guard commit `acdca98811aad1d31f703f789381572fbfa1ed46`.
+- GitHub Pages deployment run **47290785915** completed successfully for `acdca98811aad1d31f703f789381572fbfa1ed46`.
+- Private DeliveryApp mirror auto-sync run **47290830784** completed successfully; private validation run **47290830679** passed.
+- Verified matching canonical/private Git blob SHA for all 9 mirrored artifacts: `index.html`, `app.js`, `app.css`, `sw.js`, `manifest.json`, `icon.svg`, Android `MainActivity.kt`, `supabase/functions/lpg-api/index.ts`, and `supabase/migrations/20261204122500_pause_office_gps_verification.sql`.
+- Fixed a private mirror workflow defect discovered during synchronization: the new GPS-pause migration was copied but omitted from the `git add` list; a malformed separate shell line caused a permission error. The workflow now stages the migration on the same `git add` command and the subsequent mirror sync passed.
+- The API source remains byte-for-byte identical between canonical GitHub and deployed Supabase `lpg-api` version 73. No backend redeployment was needed for this second audit because no API source changed.
+
+## Current release
+- Canonical repository: `samruddhigas/locate`, main commit `acdca98811aad1d31f703f789381572fbfa1ed46`.
+- DeliveryApp web build: `20261204-v52`.
+- DeliveryApp service worker cache: `samruddhi-delivery-v52-gps-foundation`.
+- Dashboard: v52, API v73.
+- Production Supabase: only `uggqsvgxjhvdfkddqzyh`; GPS verification switch remains false.
+- No customer GPS/history, bookings, delivery records, allocations or delivery completion rows were changed by this second audit.
+
+## Still outstanding — do not mark Phase 1 accepted
+- Physical office-PC test of road, Esri road and real satellite imagery; zoom/pan, pin drag, modal close/reopen and resizing.
+- Physical Android test of DeliveryApp pin-picker road/satellite switching, tile success/failure messages, entrance pin, Force update from v51 to v52, and confirmation that app reports build v52 after reload.
+- Physical Android test of consumer capture, precise-location permission, actual GPS accuracy, timeout, manual coordinates, and secure submission.
+- Offline GPS capture and subsequent synchronization test.
+- Live authenticated GPS eligibility and manual correction test. Current production GPS table contains only six already-approved rows; do not fabricate test customers or GPS points.
+- Delivery completion security and fixed allocation behavior must remain unchanged in real-device regression.
+- Phase 1 remains **NOT COMPLETE / NOT ACCEPTED** until these physical tests pass. Do not proceed to Phase 2.
