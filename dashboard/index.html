@@ -8683,8 +8683,7 @@ async function buildRouteOptimizer() {
   try { gpsSyncResult=await DB.syncGPS(); }
   catch(e) { console.warn('GPS refresh before route optimization failed:',e); }
   const assignedConsumers=new Set(STATE.pending.map(p=>String(p.consumerNo||'').trim()).filter(Boolean));
-  const gpsAwaitingOfficeReview=Object.entries(STATE.gpsApprovals||{})
-    .filter(([cno])=>assignedConsumers.has(String(cno))).map(([cno])=>String(cno));
+  const gpsAwaitingOfficeReview=[]; // Office verification is paused; history remains available in the GPS tab.
   const routeReadyGpsCount=STATE.pending.filter(p=>{
     const g=STATE.consumerGPS[p.consumerNo]||STATE.temporaryConsumerGPS?.[p.consumerNo];
     const lat=Number(g?.lat),lng=Number(g?.lng);
