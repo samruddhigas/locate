@@ -21,7 +21,7 @@ assert(source.includes("async function optimizeLiveRouteByRoadTime(stops)") && s
 assert(source.includes("rows.filter(stop=>!!getCoords(stop)).forEach") && source.includes("GPS is captured automatically when you mark delivery done"),"Route stop list must hide missing-GPS bookings while preserving them in assigned bookings");
 assert(source.includes("Live route · assigned pending bookings") && source.includes("CAPTURED · REVIEW PAUSED"),"Route UI must distinguish live assigned route and captured GPS while office verification is paused");
 assert(/const APP_BUILD='20261204-v\d+'/.test(source) && source.includes("Build '+APP_BUILD+' loaded."),"Force-update banner must expose the currently loaded build");
-assert(source.includes("const APP_BUILD='20261204-v54'") && html.includes("app.js?v=20261204-gps-foundation-v54"),"Release build and script cache-buster must match v53");
+assert(source.includes("const APP_BUILD='20261204-v54'") && html.includes("app.js?v=20261204-gps-foundation-v54"),"Release build and script cache-buster must match v54");
 const sw=fs.readFileSync(path.join(__dirname,"..","deliveryapp","sw.js"),"utf8");
 assert(sw.includes("samruddhi-delivery-v54-gps-foundation") && !sw.includes("samruddhi-delivery-v51-gps-foundation"),"Service worker must use a fresh v52 cache namespace");
 assert(source.includes("streetFallback") && source.includes("maxNativeZoom:19"),"Location pin map must have a road fallback and usable satellite zoom");
@@ -38,10 +38,10 @@ assert(html.includes("maplibre-gl.js")&&html.includes("leaflet-maplibre-gl.js"),
 assert(html.includes('id="routeNavInstruction"')&&html.includes('id="routeNavNext"')&&html.includes('id="routeNavFollow"'),"In-app navigation controls missing");
 assert(source.includes("watchPosition(onNavPosition")&&source.includes("requestNativeGps(onNavPosition"),"Navigation must use browser and native live GPS");
 assert(source.includes("acc>250") && source.includes("navigation-active"),"Live map must keep usable coarse GPS motion and stay visible during navigation");
-assert(source.includes("Arrived — mark delivery done below") && source.includes("to next turn"),"Navigation must detect arrival and show live distance to the next turn");
+assert(source.includes("Mark Done — Cylinder Delivered") && source.includes("to next turn"),"Navigation must detect arrival and show live distance to the next turn");
 assert(source.includes("autoPin:true") && source.includes("options.autoPin?{lat:best.lat,lng:best.lng}"),"Mark Done must save the fresh GPS pin automatically without opening a manual pin picker");
 assert(source.includes("if(resetProgress&&_navActive&&_navFix)fetchInAppDirections()"),"Remaining route must request new turn-by-turn directions after delivery completion");
-assert(source.includes("Arrived — mark delivery done below") && source.includes("to next turn"),"Navigation must detect arrival and show live distance to the next turn");
+assert(source.includes("Mark Done — Cylinder Delivered") && source.includes("to next turn"),"Navigation must detect arrival and show live distance to the next turn");
 assert(source.includes("autoPin:true") && source.includes("options.autoPin?{lat:best.lat,lng:best.lng}"),"Mark Done must save the fresh GPS pin automatically without opening a manual pin picker");
 assert(source.includes("steps=true")&&source.includes("ROUTING_BASE"),"Turn-by-turn road instructions are not requested");
 assert(source.includes("function rowsForNavigation()") && source.includes("state.publishedRoute.filter(s=>!!getCoords(s))"),"Live navigation must use the generated GPS-located pending stops");
