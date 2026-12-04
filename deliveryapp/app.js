@@ -1,5 +1,5 @@
 'use strict';
-const APP_BUILD='20261204-v55';
+const APP_BUILD='20261204-v56';
 const API_URL='https://uggqsvgxjhvdfkddqzyh.supabase.co/functions/v1/lpg-api';
 const PUBLISHABLE_KEY='sb_publishable_gvys5Rb8ugEbQrBk2unNQQ_6ZmJSV4q';
 const $=id=>document.getElementById(id);
@@ -269,7 +269,7 @@ function setRouteProgress(index){
  return value;
 }
 function inAppNavDistance(m){return m>=1000?(m/1000).toFixed(1)+' km':Math.round(m)+' m';}
-let _navCompleting=false,_navActive=false,_navWatchId=null,_navNativeTimer=null,_navFix=null,_navMarker=null,_navAccuracy=null,_navRouteLine=null,_navSteps=[],_navStep=0,_navRouteOrigin=null,_navRouteAt=0,_navBusy=false,_navFollow=true,_navSpoken=-1;
+let _navCompleting=false,_navActive=false,_navWatchId=null,_navNativeTimer=null,_navTrackTimer=null,_navTrackBusy=false,_navLastNativeTrackTs=0,_navFix=null,_navMarker=null,_navAccuracy=null,_navRouteLine=null,_navSteps=[],_navStep=0,_navRouteOrigin=null,_navRouteAt=0,_navBusy=false,_navFollow=true,_navSpoken=-1,_navMapLibre=null,_navMapMarker=null,_navMapReady=false,_navMapRouteSet=false,_navMapLastCameraAt=0,_navCameraBearing=null;
 let _routeOverviewKey='',_routeOverviewAt=0;
 const ROUTING_BASE='https://routing.openstreetmap.de/routed-car/route/v1/driving/';
 async function fetchRoutingData(url){
@@ -344,12 +344,50 @@ function navInstruction(step){const m=step?.maneuver||{},type=m.type||'continue'
 function showNavStep(){const step=_navSteps[_navStep];$('routeNavInstruction').textContent=step?navInstruction(step):'Follow the highlighted road to the customer';const maneuver=step?.maneuver?.location;const remaining=maneuver&&_navFix?distance(_navFix,{lat:maneuver[1],lng:maneuver[0]}):null;$('routeNavInstructionDistance').textContent=step?(remaining===null?inAppNavDistance(step.distance):inAppNavDistance(remaining))+' to next turn':'Waiting for road directions';if(step&&_navSpoken!==_navStep&&$('routeNavVoice').checked&&'speechSynthesis' in window){_navSpoken=_navStep;try{speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(navInstruction(step)));}catch(_){}}}
 function setNavStatus(message){$('routeNavStatus').textContent=message;}
 function initialBearing(a,b){const rad=Math.PI/180,lat1=a.lat*rad,lat2=b.lat*rad,dLng=(b.lng-a.lng)*rad,y=Math.sin(dLng)*Math.cos(lat2),x=Math.cos(lat1)*Math.sin(lat2)-Math.sin(lat1)*Math.cos(lat2)*Math.cos(dLng);return(Math.atan2(y,x)*180/Math.PI+360)%360;}
-function navCameraFollow(latlng,heading){
+function navCameraFollow(latlng,heading){if(_navMapLibre&&_navActive)return;
  if(!_publishedMap||!_navFollow)return;
  if(Number.isFinite(heading)&&typeof _publishedMap.setHeading==='function')_publishedMap.setHeading(heading,{ease:.25,deadzone:1});
  const size=_publishedMap.getSize(),current=_publishedMap.latLngToContainerPoint(latlng),target=L.point(size.x*.5,size.y*.68);
  const offset=current.subtract(target);
  if(Math.abs(offset.x)>1||Math.abs(offset.y)>1)_publishedMap.panBy(offset,{animate:true,duration:.35});
+}
+function ensureNavigationMap(){
+ const el=$('routeNavMap');if(!el||!window.maplibregl)return false;
+ if(_navMapLibre)return true;
+ try{
+  _navMapLibre=new maplibregl.Map({container:el,style:'https://tiles.openfreemap.org/styles/liberty',center:_navFix?[_navFix.lng,_navFix.lat]:[79.3,21.15],zoom:18.2,pitch:55,bearing:Number.isFinite(_navCameraBearing)?_navCameraBearing:0,antialias:true,attributionControl:true,dragRotate:true,touchPitch:true,cooperativeGestures:false});
+  _navMapLibre.addControl(new maplibregl.NavigationControl({showCompass:true,showZoom:false,visualizePitch:true}),'top-right');
+  _navMapLibre.on('load',()=>{
+   _navMapReady=true;
+   try{_navMapLibre.addSource('samruddhi-nav-route',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+    _navMapLibre.addLayer({id:'samruddhi-nav-route-casing',type:'line',source:'samruddhi-nav-route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#fff','line-width':13,'line-opacity':.9}});
+    _navMapLibre.addLayer({id:'samruddhi-nav-route-line',type:'line',source:'samruddhi-nav-route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#1676e8','line-width':7,'line-opacity':.98}});
+    _navMapRouteSet=true;
+   }catch(e){setNavStatus('Navigation map loaded; route layer is retrying.');}
+   if(_navFix)updateNavigationMap(_navFix,true);
+   if(_navRouteLine&&_navRouteLine.getLatLngs)setNavigationRouteGeometry(_navRouteLine.getLatLngs().map(p=>[p.lng,p.lat]));
+   setTimeout(()=>{try{_navMapLibre&&_navMapLibre.resize();}catch(_){}},100);
+  });
+  _navMapLibre.on('error',e=>{if(e?.error)setNavStatus('Navigation map connection issue: '+e.error.message);});
+  return true;
+ }catch(e){_navMapLibre=null;setNavStatus('3D navigation map could not start: '+(e.message||e));return false;}
+}
+function setNavigationRouteGeometry(coords){
+ if(!_navMapLibre||!_navMapReady||!_navMapRouteSet||!Array.isArray(coords)||coords.length<2)return;
+ try{_navMapLibre.getSource('samruddhi-nav-route').setData({type:'FeatureCollection',features:[{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:coords}}]});}catch(_){}
+}
+function updateNavigationMap(fix,immediate=false){
+ if(!_navActive||!fix||!ensureNavigationMap())return;
+ if(!_navMapMarker){
+  const node=document.createElement('div');node.className='nav-map-vehicle';node.innerHTML='<span></span>';
+  _navMapMarker=new maplibregl.Marker({element:node,anchor:'center',rotationAlignment:'map'}).setLngLat([fix.lng,fix.lat]).addTo(_navMapLibre);
+ }else _navMapMarker.setLngLat([fix.lng,fix.lat]);
+ if(Number.isFinite(fix.heading)){_navCameraBearing=fix.heading;const node=_navMapMarker.getElement();if(node)node.style.setProperty('--vehicle-heading',fix.heading+'deg');}
+ if(!_navFollow)return;
+ const now=Date.now();if(!immediate&&now-_navMapLastCameraAt<350)return;_navMapLastCameraAt=now;
+ const opts={center:[fix.lng,fix.lat],zoom:Math.max(18.2,Math.min(20,_navMapLibre.getZoom()||18.2)),pitch:55,duration:immediate?0:850,essential:true};
+ if(Number.isFinite(fix.heading))opts.bearing=fix.heading;
+ try{_navMapLibre.easeTo(opts);}catch(_){}
 }
 function onNavPosition(pos){
  const c=pos?.coords||pos,lat=Number(c?.latitude??c?.lat),lng=Number(c?.longitude??c?.lng),acc=Number(c?.accuracy??c?.acc),ts=Number(pos?.timestamp)||Date.now(),age=Date.now()-ts;
@@ -376,7 +414,7 @@ function onNavPosition(pos){
  const arrow=_navMarker.getElement()?.querySelector('.route-nav-position');
  if(arrow&&Number.isFinite(heading))arrow.style.transform='rotate('+heading+'deg)';
  $('routeNavGps').textContent='GPS '+(acc?'±'+Math.round(acc)+' m':'connected')+(speed!==null&&speed>=.8?' · '+Math.round(speed*3.6)+' km/h':'');
- if(_navFollow)navCameraFollow(ll,heading);
+ if(_navFollow)navCameraFollow(ll,heading);updateNavigationMap(_navFix);
  const stop=rowsForNavigation()[getRouteProgress()];
  if(stop){
   const remaining=distance(_navFix,{lat:Number(stop.lat),lng:Number(stop.lng)}),arrived=remaining<=35&&Number.isFinite(acc)&&acc<=35;
@@ -400,12 +438,12 @@ function completeCurrentNavigationStop(){
  if(state.done.has(key)){setNavStatus('This booking is already delivered.');$('routeNavNext').disabled=true;return;}
  _navCompleting=true;$('routeNavNext').disabled=true;$('routeNavNext').textContent='Saving delivery…';completeBooking(booking,key,$('routeNavNext')).finally(()=>{_navCompleting=false;});
 }
-function startNavGps(){if(_navWatchId===null&&navigator.geolocation)try{_navWatchId=navigator.geolocation.watchPosition(onNavPosition,e=>setNavStatus('Waiting for GPS: '+(e.message||'check location permission')),{enableHighAccuracy:true,maximumAge:2000,timeout:15000});}catch(_){}const askNative=()=>{if(_navActive&&window.AndroidLocation&&typeof window.AndroidLocation.getCurrentLocation==='function')requestNativeGps(onNavPosition,()=>{});};askNative();if(!_navNativeTimer)_navNativeTimer=setInterval(askNative,8000);if(_gpsFix&&Date.now()-_gpsFix.ts<15000)onNavPosition({coords:{latitude:_gpsFix.lat,longitude:_gpsFix.lng,accuracy:_gpsFix.acc},timestamp:_gpsFix.ts});}
-function stopNavGps(){if(_navWatchId!==null&&navigator.geolocation){navigator.geolocation.clearWatch(_navWatchId);_navWatchId=null;}if(_navNativeTimer){clearInterval(_navNativeTimer);_navNativeTimer=null;}}
-async function fetchInAppDirections(){const stop=rowsForNavigation()[getRouteProgress()];if(!_navActive||!stop||!_navFix||_navBusy||!navigator.onLine)return;if(_navRouteOrigin&&distance(_navRouteOrigin,_navFix)<100&&Date.now()-_navRouteAt<75000)return;const delay=Math.max(0,1100-(Date.now()-_routeOverviewAt));if(delay)await new Promise(r=>setTimeout(r,delay));if(!_navActive)return;_navBusy=true;_routeOverviewAt=Date.now();setNavStatus('Calculating road directions inside Samruddhi DeliveryApp…');try{const url=ROUTING_BASE+_navFix.lng+','+_navFix.lat+';'+Number(stop.lng)+','+Number(stop.lat)+'?overview=full&geometries=geojson&steps=true';const data=await fetchRoutingData(url),route=data.routes?.[0],leg=route?.legs?.[0];if(!route?.geometry?.coordinates?.length||!leg)throw new Error('No road route returned');if(!_navActive||String(rowsForNavigation()[getRouteProgress()]?.booking_key)!==String(stop.booking_key))return;if(_navRouteLine)_publishedMap.removeLayer(_navRouteLine);_navRouteLine=L.polyline(route.geometry.coordinates.map(x=>[x[1],x[0]]),{color:'#1676e8',weight:7,opacity:.92,lineCap:'round'}).addTo(_publishedMap);_navSteps=(leg.steps||[]).filter(x=>x.maneuver);_navStep=0;_navSpoken=-1;_navRouteOrigin={..._navFix};_navRouteAt=Date.now();showNavStep();$('routeNavTargetDistance').textContent=inAppNavDistance(route.distance)+' road route · '+Math.max(1,Math.round(route.duration/60))+' min estimate';setNavStatus('Live pending-booking navigation active via '+data._provider+'. Follow the blue route and next-turn instruction.');}catch(e){setNavStatus('Road directions temporarily unavailable: '+(e.message||'network error')+'. Your live location and stop pin remain on this in-app map.');}finally{_navBusy=false;}}
+function startNavGps(){if(_navWatchId===null&&navigator.geolocation)try{_navWatchId=navigator.geolocation.watchPosition(onNavPosition,e=>setNavStatus('Waiting for live GPS: '+(e.message||'check precise location permission')),{enableHighAccuracy:true,maximumAge:500,timeout:12000});}catch(_){}const askNative=()=>{if(_navActive&&window.AndroidLocation&&typeof window.AndroidLocation.getCurrentLocation==='function')requestNativeGps(onNavPosition,()=>{});};askNative();if(!_navNativeTimer)_navNativeTimer=setInterval(askNative,10000);if(!_navTrackTimer)_navTrackTimer=setInterval(async()=>{if(!_navActive||_navTrackBusy||!window.AndroidLocation||typeof window.AndroidLocation.getTrackSamples!=='function')return;_navTrackBusy=true;try{const samples=await requestNativeTrackSamples();const latest=samples.filter(p=>Number(p.captured_at)>_navLastNativeTrackTs).sort((a,b)=>Number(a.captured_at)-Number(b.captured_at)).pop();if(latest){_navLastNativeTrackTs=Number(latest.captured_at);onNavPosition({coords:{latitude:Number(latest.lat),longitude:Number(latest.lng),accuracy:Number(latest.accuracy_m),speed:latest.speed_mps==null?null:Number(latest.speed_mps),heading:latest.bearing_deg==null?null:Number(latest.bearing_deg)},timestamp:_navLastNativeTrackTs});}}catch(e){console.warn('Native navigation track read failed',e);}finally{_navTrackBusy=false;}},2000);if(_gpsFix&&Date.now()-_gpsFix.ts<15000)onNavPosition({coords:{latitude:_gpsFix.lat,longitude:_gpsFix.lng,accuracy:_gpsFix.acc},timestamp:_gpsFix.ts});}
+function stopNavGps(){if(_navWatchId!==null&&navigator.geolocation){navigator.geolocation.clearWatch(_navWatchId);_navWatchId=null;}if(_navNativeTimer){clearInterval(_navNativeTimer);_navNativeTimer=null;}if(_navTrackTimer){clearInterval(_navTrackTimer);_navTrackTimer=null;}_navTrackBusy=false;}
+async function fetchInAppDirections(){const stop=rowsForNavigation()[getRouteProgress()];if(!_navActive||!stop||!_navFix||_navBusy||!navigator.onLine)return;if(_navRouteOrigin&&distance(_navRouteOrigin,_navFix)<100&&Date.now()-_navRouteAt<75000)return;const delay=Math.max(0,1100-(Date.now()-_routeOverviewAt));if(delay)await new Promise(r=>setTimeout(r,delay));if(!_navActive)return;_navBusy=true;_routeOverviewAt=Date.now();setNavStatus('Calculating road directions inside Samruddhi DeliveryApp…');try{const url=ROUTING_BASE+_navFix.lng+','+_navFix.lat+';'+Number(stop.lng)+','+Number(stop.lat)+'?overview=full&geometries=geojson&steps=true';const data=await fetchRoutingData(url),route=data.routes?.[0],leg=route?.legs?.[0];if(!route?.geometry?.coordinates?.length||!leg)throw new Error('No road route returned');if(!_navActive||String(rowsForNavigation()[getRouteProgress()]?.booking_key)!==String(stop.booking_key))return;if(_navRouteLine)_publishedMap.removeLayer(_navRouteLine);_navRouteLine=L.polyline(route.geometry.coordinates.map(x=>[x[1],x[0]]),{color:'#1676e8',weight:7,opacity:.92,lineCap:'round'}).addTo(_publishedMap);setNavigationRouteGeometry(route.geometry.coordinates);_navSteps=(leg.steps||[]).filter(x=>x.maneuver&&x.maneuver.type!=='depart');_navStep=0;_navSpoken=-1;_navRouteOrigin={..._navFix};_navRouteAt=Date.now();showNavStep();$('routeNavTargetDistance').textContent=inAppNavDistance(route.distance)+' road route · '+Math.max(1,Math.round(route.duration/60))+' min estimate';setNavStatus('Live pending-booking navigation active via '+data._provider+'. Follow the blue route and next-turn instruction.');}catch(e){setNavStatus('Road directions temporarily unavailable: '+(e.message||'network error')+'. Your live location and stop pin remain on this in-app map.');}finally{_navBusy=false;}}
 function clearNavLayers(){if(!_publishedMap)return;[_navMarker,_navAccuracy,_navRouteLine].forEach(x=>{if(x)_publishedMap.removeLayer(x);});_navMarker=null;_navAccuracy=null;_navRouteLine=null;_navRouteOrigin=null;_navSteps=[];_navStep=0;}
-function startInAppNavigation(index=getRouteProgress()){const rows=rowsForNavigation();if(!rows.length){setNavStatus('No assigned pending bookings with usable GPS are available yet.');return;}if(index<0||index>=rows.length)return;_navActive=true;_navFollow=true;$('publishedRoutePanel').classList.add('navigation-active');setRouteProgress(index);renderPublishedRouteMap();$('publishedRouteNavigation').hidden=false;$('publishedRouteStart').disabled=true;$('publishedRouteStart').textContent='Navigation running';$('routeNavStop').hidden=false;$('routeNavFollow').textContent='Following location';setNavStatus('Getting live GPS location…');startNavGps();if(_navFix)fetchInAppDirections();}
-function stopInAppNavigation(){_navActive=false;$('publishedRoutePanel').classList.remove('navigation-active');stopNavGps();if('speechSynthesis' in window)try{speechSynthesis.cancel();}catch(_){}clearNavLayers();$('publishedRouteStart').disabled=false;$('publishedRouteStart').textContent='Start in-app navigation';$('routeNavStop').hidden=true;$('routeNavFollow').textContent='Navigation paused';setNavStatus('Navigation paused. Stop progress is saved; delivery status was not changed.');}
+function startInAppNavigation(index=getRouteProgress()){const rows=rowsForNavigation();if(!rows.length){setNavStatus('No assigned pending bookings with usable GPS are available yet.');return;}if(index<0||index>=rows.length)return;_navActive=true;_navFollow=true;$('publishedRoutePanel').classList.add('navigation-active');setRouteProgress(index);renderPublishedRouteMap();$('publishedRouteNavigation').hidden=false;$('routeNavMap').hidden=false;ensureNavigationMap();if(_navFix)updateNavigationMap(_navFix,true);$('publishedRouteStart').disabled=true;$('publishedRouteStart').textContent='Navigation running';$('routeNavStop').hidden=false;$('routeNavFollow').textContent='Following location';setNavStatus('Getting live GPS location…');startNavGps();if(_navFix)fetchInAppDirections();}
+function stopInAppNavigation(){_navActive=false;$('publishedRoutePanel').classList.remove('navigation-active');$('routeNavMap').hidden=true;stopNavGps();if('speechSynthesis' in window)try{speechSynthesis.cancel();}catch(_){}clearNavLayers();$('publishedRouteStart').disabled=false;$('publishedRouteStart').textContent='Start in-app navigation';$('routeNavStop').hidden=true;$('routeNavFollow').textContent='Navigation paused';setNavStatus('Navigation paused. Stop progress is saved; delivery status was not changed.');}
 function navigateToRouteStop(index){const rows=rowsForNavigation();if(!rows[index])throw new Error('This stop has no usable GPS coordinates.');if(!_navActive){startInAppNavigation(index);return;}setRouteProgress(index);_navRouteOrigin=null;_navSteps=[];_navStep=0;if(_navRouteLine){_publishedMap.removeLayer(_navRouteLine);_navRouteLine=null;}renderPublishedRouteMap();if(_navFix)fetchInAppDirections();}
 function renderRouteNavigation(){const panel=$('publishedRouteNavigation');if(!panel)return;const rows=rowsForNavigation();if(!rows.length){panel.hidden=true;return;}panel.hidden=false;const index=getRouteProgress(),stop=rows[index],assigned=new Map(state.rows.map(r=>[String(r.booking),r]));const booking=assigned.get(String(stop.booking_key));$('routeNavProgress').textContent='STOP '+(index+1)+' OF '+rows.length;const batchEl=$('routeNavBatch');if(batchEl)batchEl.textContent=currentNavigationBatchLabel();$('routeNavCustomer').textContent=booking?.name||('Consumer '+stop.consumer_no);$('routeNavMeta').textContent='Consumer '+stop.consumer_no+(booking?.area?' · '+booking.area:'')+(booking?.address?' · '+booking.address:'');$('routeNavProgressFill').style.width=((index+1)/rows.length*100)+'%';$('publishedRouteStart').disabled=_navActive;$('publishedRouteStart').textContent=_navActive?'Navigation running':'Start in-app navigation';$('publishedRouteStart').onclick=()=>startInAppNavigation(index);$('routeNavStop').hidden=!_navActive;$('routeNavStop').onclick=stopInAppNavigation;$('routeNavNext').disabled=true;$('routeNavNext').textContent='Follow route to customer';$('routeNavNext').onclick=null;$('routeNavRestart').onclick=()=>{const active=_navActive;if(active)stopNavGps();setRouteProgress(0);_navRouteOrigin=null;_navSteps=[];_navStep=0;renderPublishedRouteMap();if(active)startNavGps();setNavStatus('Route reset to Stop 1. No delivery record was changed.');};$('routeNavFollow').onclick=()=>{_navFollow=!_navFollow;$('routeNavFollow').textContent=_navFollow?'Following location':'Follow location';if(_navFollow&&_navFix)navCameraFollow([_navFix.lat,_navFix.lng],_navFix.heading);};if(!_navActive){$('routeNavInstruction').textContent='Ready to navigate';$('routeNavInstructionDistance').textContent='Tap Start in-app navigation';}}
 function routeOverviewKey(){const info=state.publishedRouteInfo||{};return String(info.id||info.route_id||info.route_version||info.published_at||localDateKey())+':'+rowsForNavigation().map(x=>String(x.booking_key)+':'+x.lat+','+x.lng).join('|');}
