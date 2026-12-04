@@ -97,6 +97,14 @@ class MainActivity : Activity() {
         fun stopShiftTracking() { runOnUiThread { stopService(Intent(this@MainActivity, ShiftLocationService::class.java)) } }
 
         @JavascriptInterface
+        fun setNavigationMode(enabled: Boolean) {
+            runOnUiThread {
+                if (ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) return@runOnUiThread
+                startService(Intent(this@MainActivity, ShiftLocationService::class.java).putExtra("navigation_mode", enabled))
+            }
+        }
+
+        @JavascriptInterface
         fun getTrackSamples(callbackId: String) {
             runOnUiThread {
                 if (!callbackId.matches(Regex("[A-Za-z0-9_-]{1,100}"))) return@runOnUiThread
