@@ -8679,18 +8679,17 @@ async function buildRouteOptimizer() {
   const statusEl = document.getElementById('routeStatus');
   if (!STATE.pending.length) { statusEl.textContent = '⚠️ No pending deliveries loaded'; return; }
 
-  // Refresh cloud GPS before planning; otherwise newly captured pins may be absent
-  // from the office dashboard's in-memory state. Captures remain non-routeable
-  // until office approval or the independent three-visit verification rule.
+  // Refresh cloud GPS before planning; every valid saved customer entrance pin is route-eligible.
+  // Office verification is paused; historical status and capture evidence remain unchanged.
   let gpsSyncResult={autoApproved:0,queued:0,temporaryVerified:0};
   try { gpsSyncResult=await DB.syncGPS(); }
   catch(e) { console.warn('GPS refresh before route optimization failed:',e); }
   const assignedConsumers=new Set(STATE.pending.map(p=>String(p.consumerNo||'').trim()).filter(Boolean));
   const gpsAwaitingOfficeReview=[]; // Office verification is paused; history remains available in the GPS tab.
   const routeReadyGpsCount=STATE.pending.filter(p=>{
-    const g=STATE.consumerGPS[p.consumerNo]||STATE.temporaryConsumerGPS?.[p.consumerNo];
-    const lat=Number(g?.lat),lng=Number(g?.lng);
-    return !!(g&&g.status!=='rejected'&&Number.isFinite(lat)&&lat>=-90&&lat<=90&&Number.isFinite(lng)&&lng>=-180&&lng<=180&&!(lat===0&&lng===0));
+    const g=STATE.consumerGPS[p.consumerNo]||STATE.temporaryConsumerGPS?.[p.consumerNo]||STATE.gpsApprovals?.[p.consumerNo];
+    const lat=Number(g?.pinLat??g?.pin_lat??g?.lat),lng=Number(g?.pinLng??g?.pin_lng??g?.lng);
+    return !!(g&&Number.isFinite(lat)&&lat>=-90&&lat<=90&&Number.isFinite(lng)&&lng>=-180&&lng<=180&&!(lat===0&&lng===0));
   }).length;
 
   let depot = null;
@@ -8727,12 +8726,12 @@ async function buildRouteOptimizer() {
     const gpsIsApproved = gps && (isTemporary || gps.status === 'approved' || gps.source === 'approved' || gps.source === 'staff_pin') &&
       Number.isFinite(Number(gps.lat)) && Number(gps.lat) >= -90 && Number(gps.lat) <= 90 &&
       Number.isFinite(Number(gps.lng)) && Number(gps.lng) >= -180 && Number(gps.lng) <= 180;
-    if (gps && gps.status!=='rejected' && Number.isFinite(Number(gps.lat)) && Number(gps.lat)>=-90 && Number(gps.lat)<=90 && Number.isFinite(Number(gps.lng)) && Number(gps.lng)>=-180 && Number(gps.lng)<=180 && !(Number(gps.lat)===0&&Number(gps.lng)===0) && (gps.acc==null?['office_manual','staff_pin'].includes(String(gps.source||'')):(Number(gps.acc)>0&&Number(gps.acc)<=30))) {
+    if (gps && Number.isFinite(Number(gps.pinLat??gps.pin_lat??gps.lat)) && Number(gps.pinLat??gps.pin_lat??gps.lat)>=-90 && Number(gps.pinLat??gps.pin_lat??gps.lat)<=90 && Number.isFinite(Number(gps.pinLng??gps.pin_lng??gps.lng)) && Number(gps.pinLng??gps.pin_lng??gps.lng)>=-180 && Number(gps.pinLng??gps.pin_lng??gps.lng)<=180 && !(Number(gps.pinLat??gps.pin_lat??gps.lat)===0&&Number(gps.pinLng??gps.pin_lng??gps.lng)===0)) {
       byDM.get(dm).push({
         area:p.area || 'GPS customer stop',
         consumers:[p],
-        lat:Number(gps.lat), lng:Number(gps.lng),
-        coords:{lat:Number(gps.lat),lng:Number(gps.lng)},
+        lat:Number(gps.pinLat??gps.pin_lat??gps.lat), lng:Number(gps.pinLng??gps.pin_lng??gps.lng),
+        coords:{lat:Number(gps.pinLat??gps.pin_lat??gps.lat),lng:Number(gps.pinLng??gps.pin_lng??gps.lng)},
         stopType:isTemporary ? 'temporary_consumer_gps' : ((gps.source==='staff_pin'||gps.source==='office_manual')?'office_manual_pin':(gps.status==='approved'?'approved_consumer_gps':'unverified_consumer_gps')), locationVerified:isTemporary || (gps.status==='approved'&&gps.source!=='office_manual')
       });
       if(gps.source==='staff_pin'||gps.source==='office_manual')manualPinCount++;else gpsStopCount++;
@@ -8995,10 +8994,12 @@ DB.syncGPS = async function() {
         capturedAt:r.captured_at||now,status:r.status||'capturing',source:r.source||'delivery_app',
         rawLat:r.raw_lat??null,rawLng:r.raw_lng??null,pinLat:r.pin_lat??r.lat,pinLng:r.pin_lng??r.lng,captureMode:r.capture_mode||'',
         consumerName:r.consumer_name||lookupConsumerName(cno),area:r.area||'',dmName:r.dm_name||'',cloudSynced:true};
-      if (rec.status==='rejected') return; // Rejected locations stay in history but must not re-enter the approval queue.
+      const pinLat=Number(rec.pinLat??rec.lat),pinLng=Number(rec.pinLng??rec.lng);
+      const hasValidPin=Number.isFinite(pinLat)&&pinLat>=-90&&pinLat<=90&&Number.isFinite(pinLng)&&pinLng>=-180&&pinLng<=180&&!(pinLat===0&&pinLng===0);
       if (rec.status==='temporary_approved' || rec.source==='temporary_auto_approved') {
         temporaryNext[cno]=rec; temporaryVerified++;
-      } else if (rec.status==='approved' || rec.source==='approved' || rec.source==='staff_pin' || rec.source==='office_manual') {
+      } else if (hasValidPin) {
+        // Eligibility is separate from historical approval status. Never rewrite status/history.
         approvedNext[cno]=rec; autoApproved++;
       } else { pendingNext[cno]={...rec,submittedAt:rec.capturedAt,importedAt:now}; queued++; }
     });
