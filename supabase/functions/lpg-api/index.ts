@@ -716,10 +716,10 @@ Deno.serve(async (req) => {
             // When office verification is paused, valid saved entrance pins are
             // immediately usable. Rejected historical pins stay excluded; history/status
             // records are never rewritten. Invalid/(0,0) coordinates are never stops.
-            const allowed=officeVerificationRequired ? g.status==="approved" : g.status!=="rejected";
-            const accuracyOk=g.acc==null
+            const allowed=officeVerificationRequired ? g.status==="approved" : true;
+            const accuracyOk=!officeVerificationRequired || (g.acc==null
               ? ["office_manual","staff_pin"].includes(String(g.source||""))
-              : Number.isFinite(Number(g.acc)) && Number(g.acc)>0 && Number(g.acc)<=30;
+              : Number.isFinite(Number(g.acc)) && Number(g.acc)>0 && Number(g.acc)<=30);
             const point=allowed&&accuracyOk?validPoint(g.pin_lat??g.lat,g.pin_lng??g.lng):null;
             if(point)gpsByConsumer.set(String(g.consumer_no),{...point,source:officeVerificationRequired?(g.source||"approved_gps"):"captured_unverified",verified:g.status==="approved"});
           }
@@ -849,7 +849,7 @@ Deno.serve(async (req) => {
         .select("consumer_no,lat,lng,status,confirmation_count")
         .in("consumer_no",consumerNos).eq("status","temporary_approved");
       if (temporaryError) return Response.json({error:"Could not verify temporary delivery-location pins"}, {status:503,headers:cors});
-      const gpsByConsumer=new Map((gpsRows||[]).filter((g:any)=>g.status!=="rejected" && Number.isFinite(Number(g.pin_lat??g.lat)) && Number.isFinite(Number(g.pin_lng??g.lng))).map((g:any)=>[String(g.consumer_no),g]));
+      const gpsByConsumer=new Map((gpsRows||[]).filter((g:any)=>(!officeVerificationRequired || g.status==="approved") && Number.isFinite(Number(g.pin_lat??g.lat)) && Number.isFinite(Number(g.pin_lng??g.lng))).map((g:any)=>[String(g.consumer_no),g]));
       const temporaryByConsumer=new Map((temporaryRows||[]).map((g:any)=>[String(g.consumer_no),g]));
       const routeStops:any[]=[];
       for(const stop of requested){
@@ -861,7 +861,7 @@ Deno.serve(async (req) => {
         const location=gps||temporary;
         const lat=Number(gps?.pin_lat??gps?.lat??temporary?.lat),lng=Number(gps?.pin_lng??gps?.lng??temporary?.lng);
         const point=validCustomerGpsPoint(lat,lng);
-        if(!location||!point||(officeVerificationRequired && !temporary && gps?.status!=="approved")||(!officeVerificationRequired && !temporary && gps?.status==="rejected"))
+        if(!location||!point||(officeVerificationRequired && !temporary && gps?.status!=="approved"))
           return Response.json({error:"Consumer "+stop.consumer_no+" has no valid route-eligible customer GPS pin"}, {status:409,headers:cors});
         const locationVerified=!!temporary || gps?.status==="approved";
         routeStops.push({...stop,lat,lng,location_source:temporary?"temporary_3_delivery":(gps?.source==="office_manual"||gps?.source==="staff_pin"?"office_manual":"captured_gps"),location_verified:locationVerified});
