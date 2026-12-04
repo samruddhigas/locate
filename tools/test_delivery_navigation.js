@@ -37,6 +37,7 @@ assert.equal(getCoordsFn({lat:"",lng:""}),null,"Blank coordinates must not becom
 assert(html.includes("maplibre-gl.js")&&html.includes("leaflet-maplibre-gl.js"),"MapLibre/Leaflet adapter missing");
 assert(html.includes('id="routeNavInstruction"')&&html.includes('id="routeNavNext"')&&html.includes('id="routeNavFollow"'),"In-app navigation controls missing");
 assert(source.includes("watchPosition(onNavPosition")&&source.includes("requestNativeGps(onNavPosition"),"Navigation must use browser and native live GPS");
+assert(source.includes("acc>250") && source.includes("navigation-active"),"Live map must keep usable coarse GPS motion and stay visible during navigation");
 assert(source.includes("Arrived — mark delivery done below") && source.includes("to next turn"),"Navigation must detect arrival and show live distance to the next turn");
 assert(source.includes("autoPin:true") && source.includes("options.autoPin?{lat:best.lat,lng:best.lng}"),"Mark Done must save the fresh GPS pin automatically without opening a manual pin picker");
 assert(source.includes("if(resetProgress&&_navActive&&_navFix)fetchInAppDirections()"),"Remaining route must request new turn-by-turn directions after delivery completion");
