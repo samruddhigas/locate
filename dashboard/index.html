@@ -5475,56 +5475,434 @@ function printTable(tableId){const t=document.getElementById(tableId);if(!t) ret
 // SHARE DELIVERY LISTS
 // ================================================================
 // Embedded delivery app HTML (minified inline)
-const DELIVERY_APP_HTML = `<!doctype html>
+const DELIVERY_APP_HTML = `<!DOCTYPE html>
 <html lang="en">
 <head>
-<base href="https://samruddhigas.github.io/locate/deliveryapp/">
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0e6b55"><meta name="description" content="Samruddhi LPG delivery field app">
-<link rel="manifest" href="manifest.json"><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""><link rel="stylesheet" href="https://unpkg.com/@tomickigrzegorz/leaflet-rotate@0.2.4/dist/leaflet-rotate.css" crossorigin=""><link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.css" crossorigin="">
-<link rel="stylesheet" href="app.css?v=20261204-navigation-v55">
-<title>Samruddhi DeliveryApp</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#0a0e1a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"><\/script>
+<title>Samruddhi Gas Agency · गॅस डिलिव्हरी</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#0a0e1a;
+  --surface:#111827;
+  --card:#161d2e;
+  --card2:#1c2540;
+  --border:#232d45;
+  --border2:#2e3a55;
+  --blue:#4f7cff;
+  --blue2:#3a6aff;
+  --green:#22c55e;
+  --green2:#16a34a;
+  --orange:#f59e0b;
+  --red:#ef4444;
+  --purple:#a78bfa;
+  --text:#f1f5f9;
+  --text2:#94a3b8;
+  --text3:#475569;
+  --radius:14px;
+  --radius-sm:8px;
+}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;display:flex;flex-direction:column}
+
+/* ── HEADER ── */
+.header{background:var(--surface);border-bottom:1px solid var(--border);padding:12px 16px 10px;flex-shrink:0;z-index:50}
+.header-row1{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.header-name{font-size:17px;font-weight:800;letter-spacing:-.3px}
+.header-date{font-size:11px;color:var(--text3)}
+.mode-badge{font-size:10px;font-weight:700;padding:3px 10px;border-radius:20px;letter-spacing:.3px}
+.mode-badge.route{background:rgba(79,124,255,.15);color:var(--blue);border:1px solid rgba(79,124,255,.3)}
+.mode-badge.list{background:rgba(245,158,11,.12);color:var(--orange);border:1px solid rgba(245,158,11,.25)}
+.progress-row{display:flex;align-items:center;gap:10px}
+.progress-bar-bg{flex:1;background:var(--border);border-radius:4px;height:5px;overflow:hidden}
+.progress-bar-fill{height:100%;background:linear-gradient(90deg,var(--blue),var(--green));border-radius:4px;transition:width .5s ease}
+.progress-label{font-size:11px;color:var(--text2);white-space:nowrap;font-variant-numeric:tabular-nums}
+.stat-row{display:flex;gap:8px;margin-top:8px}
+.stat-chip{flex:1;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:6px 10px;text-align:center}
+.stat-chip .sv{font-size:16px;font-weight:800;display:block}
+.stat-chip .sl{font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px}
+.stat-chip.pend .sv{color:var(--orange)}
+.stat-chip.done .sv{color:var(--green)}
+.stat-chip.cyl .sv{color:var(--blue)}
+.stat-chip.gps .sv{color:var(--purple)}
+
+/* ── SEARCH ── */
+.search-wrap{padding:10px 14px 6px;flex-shrink:0;background:var(--bg)}
+.search-input{width:100%;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:10px 14px;color:var(--text);font-size:14px;outline:none}
+.search-input:focus{border-color:var(--blue)}
+.search-input::placeholder{color:var(--text3)}
+
+/* ── SCROLLABLE LIST ── */
+.list-wrap{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:20px}
+.list-wrap::-webkit-scrollbar{width:3px}
+.list-wrap::-webkit-scrollbar-track{background:transparent}
+.list-wrap::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+
+/* ── AREA GROUP ── */
+.area-header{padding:12px 16px 6px;font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:1px;display:flex;align-items:center;gap:8px}
+.area-header::after{content:'';flex:1;height:1px;background:var(--border)}
+
+/* ── CURRENT STOP (route mode) ── */
+.current-stop-wrap{padding:10px 14px 6px;flex-shrink:0}
+.current-stop{background:linear-gradient(135deg,rgba(79,124,255,.12),rgba(167,139,250,.08));border:1px solid rgba(79,124,255,.3);border-radius:var(--radius);overflow:hidden}
+.current-label{font-size:10px;font-weight:700;color:var(--blue);text-transform:uppercase;letter-spacing:.8px;padding:10px 14px 0}
+.current-top{padding:10px 14px;display:flex;align-items:flex-start;gap:12px}
+.current-num{width:40px;height:40px;border-radius:50%;background:var(--blue);color:#fff;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;flex-shrink:0;box-shadow:0 0 20px rgba(79,124,255,.4)}
+.current-info{flex:1;min-width:0}
+.current-name{font-size:17px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.current-address{font-size:12px;color:var(--text2);margin-top:3px;line-height:1.5}
+.current-mobile{font-size:13px;color:var(--blue);margin-top:4px;font-weight:600}
+.current-badges{display:flex;gap:6px;flex-wrap:wrap;padding:0 14px 10px}
+.current-actions{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid rgba(79,124,255,.2)}
+.current-btn{padding:16px;border:none;background:none;font-size:14px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;color:var(--text)}
+.current-btn.nav{color:var(--blue)}
+.current-btn.nav:active{background:rgba(79,124,255,.1)}
+.current-btn.done{background:var(--green);color:#fff;border-radius:0 0 var(--radius) 0}
+.current-btn.done:active{background:var(--green2)}
+.current-btn:first-child{border-right:1px solid rgba(79,124,255,.2)}
+
+/* ── COMPACT CARD (upcoming / list mode) ── */
+.card{margin:0 12px 8px;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;transition:opacity .3s}
+.card.is-done{opacity:.4;border-color:var(--green)}
+.card.is-current{display:none}
+.card-main{padding:12px 14px;display:flex;align-items:center;gap:12px}
+.card-num{width:28px;height:28px;border-radius:50%;background:var(--card2);border:1px solid var(--border2);color:var(--text2);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;flex-shrink:0}
+.card.is-done .card-num{background:var(--green);border-color:var(--green);color:#fff}
+.card-body{flex:1;min-width:0}
+.card-name{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card-sub{font-size:11px;color:var(--text2);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card-right{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0}
+.card-done-btn{padding:8px 16px;background:var(--green);border:none;border-radius:8px;color:#fff;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap}
+.card-done-btn:active{background:var(--green2)}
+.card-undo-btn{padding:6px 12px;background:var(--card2);border:1px solid var(--border2);border-radius:8px;color:var(--orange);font-size:11px;font-weight:700;cursor:pointer}
+.card-expand{width:100%;padding:0 14px 12px;display:none}
+.card-expand.open{display:block}
+.card-expand-inner{background:var(--card2);border-radius:8px;padding:10px 12px;display:flex;gap:10px;align-items:flex-start}
+.expand-detail{flex:1;font-size:12px;color:var(--text2);line-height:1.7}
+.expand-detail strong{color:var(--text);font-weight:600}
+.expand-btns{display:flex;flex-direction:column;gap:6px;flex-shrink:0}
+.expand-nav-btn{padding:8px 14px;background:rgba(79,124,255,.15);border:1px solid rgba(79,124,255,.3);border-radius:8px;color:var(--blue);font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+.expand-call-btn{padding:8px 14px;background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.25);border-radius:8px;color:var(--green);font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+
+/* ── BADGES ── */
+.badge{font-size:10px;font-weight:700;padding:3px 8px;border-radius:20px;letter-spacing:.2px}
+.b-cyl{background:rgba(79,124,255,.15);color:var(--blue)}
+.b-area{background:rgba(163,230,53,.1);color:#86efac}
+.b-gps{background:rgba(167,139,250,.15);color:var(--purple)}
+.b-done{background:rgba(34,197,94,.15);color:var(--green)}
+.b-time{background:rgba(245,158,11,.12);color:var(--orange)}
+.b-dist{background:rgba(148,163,184,.1);color:var(--text2)}
+.b-nogps{background:rgba(239,68,68,.1);color:var(--red)}
+
+/* ── EMPTY / DONE ── */
+.all-done{text-align:center;padding:60px 24px;display:none}
+.all-done-icon{font-size:64px;margin-bottom:16px}
+.all-done-title{font-size:22px;font-weight:800;margin-bottom:8px}
+.all-done-sub{font-size:13px;color:var(--text2);line-height:1.7}
+
+/* ── SETUP SCREEN ── */
+#setupScreen{flex:1;overflow-y:auto;padding:32px 20px;display:flex;flex-direction:column;gap:16px}
+.setup-logo{font-size:32px;font-weight:900;background:linear-gradient(135deg,#4f7cff,#a78bfa,#22c55e);-webkit-background-clip:text;-webkit-text-fill-color:transparent;line-height:1.2;margin-bottom:4px}
+.setup-sub{font-size:13px;color:var(--text2);line-height:1.6}
+.setup-section-label{font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px}
+.dm-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dm-btn{padding:14px 10px;background:var(--card);border:2px solid var(--border);border-radius:var(--radius);color:var(--text);font-size:14px;font-weight:700;cursor:pointer;text-align:center;transition:all .15s}
+.dm-btn.active{background:rgba(79,124,255,.15);border-color:var(--blue);color:var(--blue)}
+.setup-input{width:100%;padding:14px 16px;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);color:var(--text);font-size:16px;outline:none}
+.setup-input:focus{border-color:var(--blue)}
+.start-btn{width:100%;padding:18px;background:var(--blue);color:#fff;border:none;border-radius:var(--radius);font-size:17px;font-weight:800;cursor:pointer;letter-spacing:-.2px}
+.start-btn:active{background:var(--blue2)}
+.setup-info{font-size:12px;text-align:center;padding:8px;border-radius:8px}
+.setup-info.ok{color:var(--green);background:rgba(34,197,94,.08)}
+.setup-info.warn{color:var(--orange);background:rgba(245,158,11,.08)}
+
+/* ── GPS STATUS PILL ── */
+.gps-pill{position:fixed;bottom:16px;right:16px;background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:6px 12px;font-size:11px;font-weight:700;z-index:100;transition:all .3s}
+.gps-pill.good{color:var(--green);border-color:rgba(34,197,94,.3)}
+.gps-pill.weak{color:var(--orange);border-color:rgba(245,158,11,.3)}
+.gps-pill.none{color:var(--text3)}
+
+/* ── TOAST ── */
+#toast{position:fixed;bottom:60px;left:50%;transform:translateX(-50%) translateY(10px);background:var(--green);color:#fff;padding:10px 20px;border-radius:30px;font-size:13px;font-weight:700;opacity:0;transition:all .25s;pointer-events:none;z-index:200;white-space:nowrap;box-shadow:0 4px 20px rgba(0,0,0,.4)}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ── UPCOMING LABEL ── */
+.upcoming-label{padding:10px 16px 6px;font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:1px}
+#deliveryGpsPinOverlay{display:none;position:fixed;inset:0;z-index:10000;background:#050914ed;padding:12px;align-items:center;justify-content:center}
+#deliveryGpsPinOverlay.open{display:flex}
+#deliveryGpsPinPanel{width:min(680px,100%);max-height:92vh;overflow-y:auto;background:#111827;border:1px solid #334155;border-radius:16px;padding:14px;color:#fff}
+#deliveryGpsPinMap{height:min(55vh,430px);min-height:280px;border-radius:10px;margin:10px 0}
+.deliveryGpsPinActions{display:flex;gap:8px}.deliveryGpsPinActions button{flex:1;padding:12px;border:0;border-radius:9px;font-weight:800;background:#16a34a;color:white}.deliveryGpsPinActions button.secondary{background:#334155;color:#fff}
+</style>
 </head>
 <body>
-<div id="app" class="shell">
-  <header class="topbar"><div class="brandmark">S</div><div><div class="brand">Samruddhi Gas</div><div class="subtitle">DeliveryApp</div></div><span id="network" class="net-pill">Checking…</span></header>
-  <div id="appUpdateBar" class="panel" hidden style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;margin:10px 0;border:1px solid #b7d7cd;background:#edf7f3;color:#145b49;"><span id="appUpdateStatus" role="status" aria-live="polite" style="font-size:12px;flex:1;">Checking app version…</span><button id="appForceUpdate" class="secondary" type="button" style="white-space:nowrap;padding:8px 10px;">Force update</button></div>
-  <main>
-    <section id="loginView" class="panel login-panel">
-      <h1>Delivery login</h1><p class="muted">Sign in with your agency delivery account.</p>
-      <form id="loginForm"><label>Username<input id="username" autocomplete="username" required></label><label>PIN<input id="pin" type="password" inputmode="numeric" pattern="[0-9]{4,8}" autocomplete="current-password" minlength="4" maxlength="8" required></label><button class="primary" type="submit">Sign in</button></form>
-      <div id="loginError" class="error" role="alert"></div><p class="tiny">Your account can only access bookings assigned to your delivery name.</p>
-    </section>
-    <section id="homeView" hidden>
-      <div class="welcome panel"><div><h1 id="welcome">My deliveries</h1><p id="todayText" class="muted"></p></div><button id="logoutBtn" class="quiet">Log out</button></div>
-      <div class="stats"><div class="stat"><span>Assigned</span><strong id="assignedCount">0</strong></div><div class="stat"><span>Pending</span><strong id="pendingCount">0</strong></div><div class="stat"><span>Done on device</span><strong id="doneCount">0</strong></div></div>
-      <div class="panel controls"><div class="row"><button id="refreshBtn" class="secondary">↻ Refresh bookings</button><button id="sortBtn" class="secondary" disabled>Generating live pending route…</button></div><input id="search" type="search" placeholder="Search assigned bookings…" aria-label="Search assigned bookings"></div><section id="publishedRoutePanel" class="panel published-route-panel" hidden><div class="published-route-heading"><div><h2 id="publishedRouteTitle">Live route · assigned pending bookings</h2><p id="publishedRouteSummary" class="muted"></p></div><div class="route-heading-actions"><button id="publishedRouteStart" class="route-start-button" type="button">▶ Start in-app navigation</button><span class="route-live-pill">LIVE ROUTE</span></div></div><div id="publishedRouteMap" class="published-route-map" aria-label="Optimized route overview map with numbered GPS stops"></div><div id="publishedRouteStatus" class="published-route-status" role="status">Loading route map…</div><section id="publishedRouteNavigation" class="route-navigation-panel" hidden><div class="route-nav-top"><span id="routeNavProgress">STOP 1 OF 1</span><span id="routeNavBatch" class="route-nav-mode">BATCH 1/1</span><span id="routeNavGps" class="route-nav-mode">GPS waiting</span></div><div class="route-nav-progress"><span id="routeNavProgressFill"></span></div><div id="routeNavCustomer" class="route-nav-customer">Next customer</div><div id="routeNavMeta" class="route-nav-meta"></div><div class="route-nav-instruction"><div class="route-nav-turn-icon">↱</div><div><div id="routeNavInstruction" class="route-nav-turn-text">Ready to navigate</div><div id="routeNavInstructionDistance" class="route-nav-turn-distance">Tap Start in-app navigation</div></div></div><div id="routeNavTargetDistance" class="route-nav-target-distance"></div><div class="route-nav-actions"><button id="routeNavNext" class="route-next-button" type="button">Mark Done appears on arrival</button><button id="routeNavFollow" class="route-restart-button" type="button">Following location</button><button id="routeNavRestart" class="route-restart-button" type="button">Restart</button></div><div class="route-nav-footer"><label><input id="routeNavVoice" type="checkbox"> Speak turn instructions</label><button id="routeNavStop" class="route-restart-button" type="button" hidden>Pause navigation</button></div><div id="routeNavStatus" class="route-nav-status" role="status"></div></section><div id="publishedRouteStops" class="published-route-stops"></div></section><div class="panel gps-lookup"><h2>Capture GPS without a booking</h2><p class="muted">Search by consumer number or customer name, then capture the customer location only.</p><div class="row"><input id="gpsSearch" type="search" placeholder="Consumer number or customer name" aria-label="Search consumer master"><button id="gpsSearchBtn" class="secondary">Search consumer</button></div><div id="gpsSearchResults" class="gps-search-results" aria-live="polite"></div></div>
-      <div id="syncNotice" class="notice"><b>Live route status:</b> Your route is generated automatically from your already-assigned pending bookings. No daily office publishing is required. When you mark a delivery Done, that stop is removed and the remaining route is recalculated. Original booking allocations never change. For a booking without a saved entrance pin, GPS is captured automatically when you tap Mark Done; no separate missing-GPS list or pin-picker step is needed. A fresh GPS fix (1–30 m) is still required to record a completed visit. If GPS is unavailable, the delivery remains pending and the app explains the GPS problem. “Done” is not an official HPCL delivery record.</div>
-      <div id="message" class="message" aria-live="polite"></div><div id="bookingList" class="booking-groups"></div>
-    </section>
-  </main>
-  <footer>Use HPCL records as the official delivery confirmation source.</footer>
-</div>
-<dialog id="stopDialog"><div class="dialog-content"><button id="closeDialog" class="close" aria-label="Close">×</button><div id="stopDetail"></div></div></dialog>
-<dialog id="pinPickerDialog"><div class="pin-picker-dialog-content" style="max-height:90vh;overflow-y:auto">
-  <div class="pin-picker-heading"><div><b>Confirm customer entrance</b><div id="pinPickerConsumer" class="small"></div></div><button id="pinPickerClose" class="quiet" type="button" aria-label="Cancel map selection">×</button></div>
-  <div id="pinPickerAccuracy" class="small"></div>
-  <div class="pin-map-controls"><button id="pinPickerStreet" class="secondary" type="button">Road map</button><button id="pinPickerSatellite" class="secondary" type="button">Satellite</button></div>
-  <div id="pinPickerMap" class="pin-map" aria-label="Map to select customer entrance"></div>
-  <div class="small" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:9px 0 6px">
-    <label>Manual latitude<input id="pinPickerManualLat" type="number" step="any" min="-90" max="90" inputmode="decimal" style="display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text)"></label>
-    <label>Manual longitude<input id="pinPickerManualLng" type="number" step="any" min="-180" max="180" inputmode="decimal" style="display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text)"></label>
+
+<!-- SETUP SCREEN -->
+<div id="setupScreen">
+  <div>
+    <div class="setup-logo" style="font-size:20px">Samruddhi Gas Agency<br><span style="font-size:13px;opacity:.7">समृद्धी गॅस एजन्सी · HP Gas · Katol</span></div>
+    <div class="setup-sub" style="margin-top:8px">Select your name to load today's deliveries.<br>आपले नाव निवडा.</div>
   </div>
-  <button id="pinPickerApplyManual" class="secondary" type="button" style="width:100%;margin-bottom:8px">Apply manual coordinates</button>
-  <div id="pinPickerCoords" class="pin-map-coords"></div>
-  <div class="pin-map-actions"><button id="pinPickerRetry" class="secondary" type="button">↻ Refresh GPS</button><button id="pinPickerCancel" class="secondary" type="button">Cancel</button><button id="pinPickerConfirm" class="primary" type="button">Confirm entrance pin</button></div>
-</div></dialog>
-<script src="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.js"><\/script>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""><\/script><script src="https://unpkg.com/@tomickigrzegorz/leaflet-rotate@0.2.4/dist/leaflet-rotate.umd.min.js" crossorigin=""><\/script>
-<script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet/leaflet-maplibre-gl.js"><\/script>
-<script src="app.js?v=20261204-navigation-v55"><\/script>
-</body></html>
-`;
+  <div>
+    <div class="setup-section-label">Your Name · आपले नाव</div>
+    <div class="dm-grid" id="dmGrid"></div>
+  </div>
+  <div>
+    <div class="setup-section-label">Or type name</div>
+    <input class="setup-input" id="dmNameInput" type="text" placeholder="Type name…" autocomplete="off">
+  </div>
+  <button class="start-btn" onclick="goToPin()">Continue → पुढे</button>
+  <div class="setup-info" id="setupInfo"></div>
+</div>
+
+<!-- PIN SCREEN -->
+<div id="pinScreen" style="display:none;padding:32px 20px">
+  <div class="setup-logo" style="margin-bottom:8px">🔐 Enter PIN</div>
+  <div class="setup-sub" style="margin-bottom:16px">Enter your 4–8 digit PIN.<br>आपला PIN टाका.</div>
+  <div id="pinNameDisplay" style="font-size:15px;font-weight:800;padding:8px 0;color:var(--blue)"></div>
+  <input id="pinInput" type="password" inputmode="numeric" maxlength="8"
+    class="setup-input" style="font-size:28px;letter-spacing:12px;text-align:center;margin-bottom:8px"
+    placeholder="••••" oninput="onPinInput()">
+  <div id="pinErr" style="font-size:12px;color:var(--red);text-align:center;min-height:18px;margin-bottom:8px"></div>
+  <button class="start-btn" id="pinVerifyBtn" onclick="verifyPin()">Verify PIN · तपासा</button>
+  <div id="firstPinSetup" style="display:none;margin-top:16px">
+    <div class="setup-sub" style="color:var(--orange);margin-bottom:10px">First time! Set your PIN.<br>पहिल्यांदा! PIN सेट करा.</div>
+    <input id="pinConfirm" type="password" inputmode="numeric" maxlength="8"
+      class="setup-input" style="font-size:28px;letter-spacing:12px;text-align:center;margin-bottom:10px"
+      placeholder="Confirm PIN">
+    <button class="start-btn" onclick="createDeliveryPin()">Set PIN & Start</button>
+  </div>
+  <div style="text-align:center;margin-top:14px">
+    <button onclick="backToSetup()" style="background:none;border:none;color:var(--text3);font-size:12px;cursor:pointer">← Back to name selection</button>
+  </div>
+</div>
+
+<!-- MAIN SCREEN (hidden until login) -->
+<div id="mainScreen" style="display:none;flex-direction:column;height:100%;overflow:hidden">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-row1">
+      <div>
+        <div class="header-name" id="headerName">—</div>
+        <div class="header-date" id="headerDate">—</div>
+      </div>
+      <span class="mode-badge" id="modeBadge">—</span>
+    </div>
+    <div class="progress-row">
+      <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressFill" style="width:0%"></div></div>
+      <div class="progress-label" id="progressLabel">0 / 0</div>
+    </div>
+    <div class="stat-row">
+      <div class="stat-chip pend"><span class="sv" id="statPend">0</span><span class="sl">Pending</span></div>
+      <div class="stat-chip done"><span class="sv" id="statDone">0</span><span class="sl">Done</span></div>
+      <div class="stat-chip cyl"><span class="sv" id="statCyl">0</span><span class="sl">Cyls</span></div>
+      <div class="stat-chip gps"><span class="sv" id="statGps">0</span><span class="sl">GPS</span></div>
+    </div>
+  </div>
+
+  <!-- Search -->
+  <div class="search-wrap">
+    <input class="search-input" id="searchInput" type="text" placeholder="🔍 Search name, address…  नाव शोधा" oninput="renderList()" autocomplete="off">
+  </div>
+  <div class="search-wrap" style="padding-top:0">
+    <input class="search-input" id="gpsOnlySearch" type="text" placeholder="📍 GPS-only: consumer number or name" autocomplete="off">
+    <button class="expand-call-btn" style="width:100%;margin-top:7px" onclick="searchGpsOnlyConsumers()">Search consumer for GPS only</button>
+    <div id="gpsOnlyResults"></div>
+  </div>
+
+  <!-- Current stop (route mode) -->
+  <div id="currentStopWrap" style="display:none">
+    <div class="current-stop-wrap">
+      <div class="current-stop" id="currentStopCard"></div>
+    </div>
+    <div class="upcoming-label" id="upcomingLabel">Next Stops</div>
+  </div>
+
+  <!-- Scrollable list -->
+  <div class="list-wrap" id="listWrap">
+    <div id="listContent"></div>
+    <div class="all-done" id="allDoneState">
+      <div class="all-done-icon">🎉</div>
+      <div class="all-done-title">All Done! सर्व झाले!</div>
+      <div class="all-done-sub">Great work today!<br>आजची सर्व डिलिव्हरी पूर्ण.</div>
+    </div>
+  </div>
+
+</div>
+
+<!-- GPS status pill -->
+<div class="gps-pill none" id="gpsPill">📍 GPS…</div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<div id="deliveryGpsPinOverlay"><div id="deliveryGpsPinPanel"><div style="font-weight:800;font-size:17px">📍 Confirm exact house entrance</div><div id="deliveryGpsPinConsumer" style="font-size:12px;color:#cbd5e1;margin-top:4px"></div><div style="font-size:12px;color:#cbd5e1;margin-top:8px">GPS fix: <b id="deliveryGpsPinAccuracy"></b>. Drag the pin to the customer's actual main entrance.</div><div id="deliveryGpsPinMap"></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:9px 0 6px"><label style="font-size:11px;color:#cbd5e1">Manual latitude<input id="deliveryGpsPinManualLat" type="number" step="any" min="-90" max="90" inputmode="decimal" style="display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:8px;border:1px solid #334155;border-radius:8px;background:#0f172a;color:#f8fafc"></label><label style="font-size:11px;color:#cbd5e1">Manual longitude<input id="deliveryGpsPinManualLng" type="number" step="any" min="-180" max="180" inputmode="decimal" style="display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:8px;border:1px solid #334155;border-radius:8px;background:#0f172a;color:#f8fafc"></label></div><button id="deliveryGpsPinApplyManual" class="secondary" type="button" style="width:100%;margin:0 0 8px">Apply manual coordinates</button><div id="deliveryGpsPinCoords" style="font-size:11px;color:#cbd5e1;margin:6px 0"></div><div class="deliveryGpsPinActions"><button class="secondary" onclick="setDeliveryGpsLayer('street')">Street</button><button class="secondary" onclick="setDeliveryGpsLayer('satellite')">Satellite</button><button class="secondary" onclick="retryDeliveryGpsPin()">↻ Refresh GPS</button><button id="deliveryGpsPinSave" onclick="saveDeliveryGpsPin()">Confirm & Save</button><button class="secondary" onclick="cancelDeliveryGpsPin()">Cancel</button></div></div></div>
+<script>
+// ================================================================
+// CONFIG & STATE
+// ================================================================
+const SAVE_KEY = 'lpg_delivery_v3';
+const SB_URL   = window.SB_URL  || null;
+const SB_ANON  = window.SB_ANON || null;
+
+let APP = { dmName:'', deliveries:[], date:'', mode:'list', pendingCompletions:[], pendingGps:[], deliverySyncVersion:3 };
+let _gps = null;          // latest GPS reading
+let _gpsCount = 0;
+let _sbClient = null;
+let _expandedId = null;
+
+// ================================================================
+// INIT
+// ================================================================
+let DELIVERY_SESSION_TOKEN = localStorage.getItem('lpg_delivery_session_token') || '';
+window.addEventListener('DOMContentLoaded', () => {
+  if (SB_URL && SB_ANON) {
+    _sbClient = createApiClient(() => DELIVERY_SESSION_TOKEN);
+  }
+  const saved = getSaved();
+  const today = todayKey();
+  if (saved && saved.date === today && saved.dmName) {
+    APP = saved;
+    if (!Array.isArray(APP.pendingCompletions)) APP.pendingCompletions = [];
+    if (!Array.isArray(APP.pendingGps)) APP.pendingGps = [];
+    if (APP.deliverySyncVersion !== 3) { APP.pendingGps = APP.pendingGps || []; APP.deliverySyncVersion=3; }
+    // Re-inject fresh data if available (dashboard may have updated deliveries)
+    if (window.DELIVERY_DATA && window.DELIVERY_DATA.deliveries) {
+      mergeFreshData(window.DELIVERY_DATA.deliveries);
+    }
+    showMain();
+    syncDeliveryCompletions();
+  } else {
+    buildSetup();
+  }
+  startGPSWatch();
+});
+
+// ── PIN AUTH ──
+async function hashPin(pin) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(pin + 'lpg_salt_2526'));
+  return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+
+function goToPin() {
+  const name = document.getElementById('dmNameInput').value.trim();
+  if (!name) { toast('Enter your name · नाव टाका','#ef4444'); return; }
+  // Check data exists for this name
+  const d = window.DELIVERY_DATA;
+  if (!d || !d.deliveries || !d.deliveries.length) { toast('No data loaded!','#ef4444'); return; }
+  document.getElementById('setupScreen').style.display = 'none';
+  document.getElementById('pinScreen').style.display = 'block';
+  document.getElementById('pinNameDisplay').textContent = name;
+  document.getElementById('pinInput').value = '';
+  document.getElementById('pinErr').textContent = '';
+  document.getElementById('firstPinSetup').style.display = 'none';
+  document.getElementById('pinVerifyBtn').style.display = 'block';
+  // Check if this delivery boy already has a PIN
+  checkIfFirstTime(name);
+}
+
+async function checkIfFirstTime(name) {
+  // Account provisioning is office-admin-only. Never allow a delivery user
+  // to create or overwrite their own PIN from an exported delivery file.
+  document.getElementById('firstPinSetup').style.display = 'none';
+  document.getElementById('pinVerifyBtn').style.display = 'block';
+  document.getElementById('pinErr').textContent = 'Enter your office-issued 4–8 digit PIN.';
+}
+
+function onPinInput() {
+  const v = document.getElementById('pinInput').value;
+  // User submits explicitly so 4–8 digit PINs are not prematurely checked.
+}
+
+async function verifyPin() {
+  const name = document.getElementById('dmNameInput').value.trim();
+  const pin  = document.getElementById('pinInput').value.trim();
+  const err  = document.getElementById('pinErr');
+  if (!/^\d{4,8}$/.test(pin)) { err.textContent = 'Enter a 4–8 digit PIN'; return; }
+  if (!SB_URL || !SB_ANON) { err.textContent = 'Secure API settings missing. Contact office.'; return; }
+  err.textContent = 'Checking…';
+  try {
+    const result = await newProjectApiPost({action:'login',name,pin});
+    if (!result.user || result.user.role !== 'delivery') { err.textContent='❌ Delivery account required.'; return; }
+    DELIVERY_SESSION_TOKEN=result.token;
+    localStorage.setItem('lpg_delivery_session_token', DELIVERY_SESSION_TOKEN);
+    _sbClient=createApiClient(() => DELIVERY_SESSION_TOKEN);
+    err.textContent=''; startDelivery();
+  } catch(e) { err.textContent = '❌ Invalid PIN or network error. Try again.'; }
+}
+
+async function createDeliveryPin() {
+  const err=document.getElementById('pinErr');
+  err.textContent='PIN creation is disabled in the delivery app. Please ask the office administrator to create or reset your PIN.';
+}
+
+function backToSetup() {
+  document.getElementById('pinScreen').style.display = 'none';
+  document.getElementById('setupScreen').style.display = 'flex';
+}
+
+function todayKey() { return new Date().toLocaleDateString('en-IN'); }
+function getSaved() { try { return JSON.parse(localStorage.getItem(SAVE_KEY)); } catch(e){ return null; } }
+function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(APP)); } catch(e){} }
+
+// If fresh data injected — add new stops, don't remove existing
+function mergeFreshData(fresh) {
+  const existing = new Set(APP.deliveries.map(d => d.id));
+  const myFresh = fresh.filter(x =>
+    x.deliveryMan && x.deliveryMan.toLowerCase().trim() === APP.dmName.toLowerCase().trim()
+  );
+  myFresh.forEach(x => {
+    if (!existing.has(x.consumerNo || x.orderNo)) {
+      APP.deliveries.push(normalizeStop(x, APP.deliveries.length));
+    }
+  });
+}
+
+function normalizeStop(x, i) {
+  return {
+    id:          x.consumerNo || x.orderNo || String(i),
+    consumerNo:  x.consumerNo || '',
+    consumerName:x.consumerName || 'Unknown',
+    address:     x.address || '',
+    area:        x.area || '',
+    mobile:      x.mobile || '',
+    qty:         x.qty || 1,
+    orderNo:     x.orderNo || '',
+    lat:         x.lat || null,
+    lng:         x.lng || null,
+    done:        false,
+    doneAt:      null,
+    gpsAt:       x.gpsAt || (x.lat != null && x.lng != null && Number.isFinite(Number(x.lat)) && Number.isFinite(Number(x.lng)) ? 'saved' : null),
+    routeOrder:  i,
+    _distKm:     null,
+  };
+}
+
+// ================================================================
+// SETUP
+// ================================================================
+function buildSetup() {
+  const d = window.DELIVERY_DATA;
+  const grid = document.getElementById('dmGrid');
+  const info = document.getElementById('setupInfo');
+
+  if (!d || !d.deliveries || !d.deliveries.length) {
+    grid.innerHTML = '<div style="color:var(--text3);font-size:12px;grid-column:1/-1;text-align:center;padding:20px">No data loaded.<br>ऑफिसला सांगा.</div>';
+    info.className = 'setup-info warn';
+    info.textContent = 'No delivery data — open from dashboard';
+    return;
+  }
+
+  const dms = [...new Set(d.deliveries.map(x => x.deliveryMan).filter(Boolean))].sort();
+  grid.innerHTML = dms.map(n =>
+    \`;
 
 function openShareDelivery() {
   if (!STATE.pending.length) {
