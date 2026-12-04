@@ -48,6 +48,7 @@ assert.ok(genericDb.includes("gpsOfficeVerificationRequired") && genericDb.inclu
 
 const gpsManage = section('if (action === "gps_manage")', 'if (action === "preview_delivered_csv"');
 assert.ok(gpsManage.includes('update({status:"rejected"})'), "Reject must preserve the GPS record with rejected status");
+assert.ok(gpsManage.includes('if (op === "correct_pin")') && gpsManage.includes('source:"OFFICE_PIN_CORRECTION"') && gpsManage.includes('pin_lat:lat,pin_lng:lng'), "Office entrance-pin correction must preserve the GPS row and append audit history");
 assert.ok(gpsManage.includes('if (op === "delete")'), "Permanent GPS deletion must remain a separate admin action");
 
 const locations = section('if (action === "locations_manage")', 'if (action === "gps_search_consumers")');
