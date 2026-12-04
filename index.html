@@ -586,8 +586,8 @@ async function submitLocation(){
   btn.disabled=true;btn.innerHTML='<span class="loading-spinner"></span><span>Submitting…</span>';
   try{
     const result=await lpgPublicPost({action:'gps_link_capture',link_token:_linkToken,raw_lat:best.lat,raw_lng:best.lng,pin_lat:_entrancePosition.lat,pin_lng:_entrancePosition.lng,acc:best.acc,readings:_stableReadings.slice(-20)});
-    document.querySelector('#successCard .status-title').textContent='Location Received — Verification Pending';
-    document.getElementById('successDetail').textContent='Your location has been received and is awaiting agency verification. Thank you. · आपले लोकेशन मिळाले आहे. एजन्सीकडून पडताळणी केली जाईल.';
+    document.querySelector('#successCard .status-title').textContent='Location Received';
+    document.getElementById('successDetail').textContent='Your customer entrance location has been received and saved. Thank you. · आपले लोकेशन मिळाले आहे. धन्यवाद.';
     if(result.history_saved===false)document.getElementById('successDetail').textContent+=' (Capture history could not be recorded; the location itself was saved.)';
     showSuccess();document.getElementById('pinMapPanel').style.display='none';_captureReady=false;_linkToken='';
     try{const u=new URL(location.href);u.searchParams.delete('t');u.searchParams.delete('k');history.replaceState({},'',u.pathname);}catch(_){}
