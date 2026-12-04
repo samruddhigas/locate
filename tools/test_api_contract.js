@@ -84,7 +84,7 @@ assert.ok(app.includes("fresh_single_fix_with_entrance_confirmation") && app.inc
 assert.ok(app.includes("autoPin:true") && app.includes("options.autoPin?{lat:best.lat,lng:best.lng}"), "Mark Done must save the fresh visit GPS automatically without opening the pin picker");
 assert.ok(app.includes("String(x.consumer_no)===String(item.consumer_no)"), "GPS queue sync must remove only the matching consumer capture");
 assert.ok(!app.includes("state.pendingGps.some(g=>String(g.booking_key)===String(item.booking_key)))"), "GPS queue failures must not block delivery completion sync");
-assert.ok(app.includes("if(!selected)") && app.includes("pinPickerConfirm').disabled=offset>500||!accuracyOk"), "GPS capture must reject poor final fixes instead of saving them as precise");
+assert.ok(app.includes("if(!selected)") && app.includes("pinPickerConfirm').disabled=offset>500||!accuracyOk") && app.includes("options.autoPin?{lat:best.lat,lng:best.lng}"), "Manual GPS mapping must reject poor final fixes while delivery completion uses the fresh device pin automatically");
 assert.ok(app.includes("readings:(best.samples||[{lat:best.lat,lng:best.lng,acc:accuracy,ts:best.ts}])"), "Only the best selected fix should be submitted, without averaging while moving");
 assert.ok(app.includes("delivery_manual_lookup"), "DeliveryApp must support GPS-only consumer lookup");
 assert.ok(app.includes("pendingGps:state.pendingGps"), "Offline GPS captures must persist across reloads");
