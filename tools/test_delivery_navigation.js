@@ -22,9 +22,9 @@ assert(source.includes("async function optimizeLiveRouteByRoadTime(stops)") && s
 assert(source.includes("rows.filter(stop=>!!getCoords(stop)).forEach") && source.includes("GPS is captured automatically when you mark delivery done"),"Route stop list must hide missing-GPS bookings while preserving them in assigned bookings");
 assert(source.includes("Live route · assigned pending bookings") && source.includes("CAPTURED · REVIEW PAUSED"),"Route UI must distinguish live assigned route and captured GPS while office verification is paused");
 assert(/const APP_BUILD='20261204-v\d+'/.test(source) && source.includes("Build '+APP_BUILD+' loaded."),"Force-update banner must expose the currently loaded build");
-assert(source.includes("const APP_BUILD='20261204-v58'") && html.includes("app.js?v=20261204-navigation-v58"),"Release build and script cache-buster must match v57");
+assert(source.includes("const APP_BUILD='20261204-v58'") && html.includes("app.js?v=20261204-navigation-v58"),"Release build and script cache-buster must match v58");
 const sw=fs.readFileSync(path.join(__dirname,"..","deliveryapp","sw.js"),"utf8");
-assert(sw.includes("samruddhi-delivery-v57-navigation") && !sw.includes("samruddhi-delivery-v55-navigation"),"Service worker must use a fresh v57 navigation cache namespace");
+assert(sw.includes("samruddhi-delivery-v58-navigation") && !sw.includes("samruddhi-delivery-v55-navigation"),"Service worker must use a fresh v58 navigation cache namespace");
 assert(source.includes("streetFallback") && source.includes("maxNativeZoom:19"),"Location pin map must have a road fallback and usable satellite zoom");
 assert(source.includes("if(layer==='street'&&map)") && source.includes("if(layer==='satellite')$('pinPickerCoords').textContent='Satellite imagery could not load"),"Late road errors must not overlay active satellite imagery; satellite errors must be reported only while satellite is active");
 assert(source.includes("MapLibre road tiles unavailable. OpenStreetMap road fallback is active.") && source.includes("touchZoom:true") && source.includes("doubleClickZoom:true"),"In-app navigation map must fall back to Esri and retain touch zoom");
