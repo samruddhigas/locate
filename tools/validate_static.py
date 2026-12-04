@@ -202,7 +202,7 @@ gps_migration = ROOT / "supabase" / "migrations" / "20261126061457_gps_capture_i
 gps_checks = [
     ("Dashboard shares the canonical standalone DeliveryApp link instead of exporting customer-data HTML", "https://samruddhigas.github.io/locate/deliveryapp/" in dashboard_source and "function generateDeliveryApp(dmName)" in dashboard_source and "const finalHtml = DELIVERY_APP_HTML.replace" not in dashboard_source[dashboard_source.index("function generateDeliveryApp(dmName) {"):dashboard_source.index("\nfunction copyWhatsAppText(dmName)", dashboard_source.index("function generateDeliveryApp(dmName) {"))] and "new Blob" not in dashboard_source[dashboard_source.index("function generateDeliveryApp(dmName) {"):dashboard_source.index("\nfunction copyWhatsAppText(dmName)", dashboard_source.index("function generateDeliveryApp(dmName) {"))]),
     ("consumer GPS watch uses fresh high-accuracy readings", "timeout:45000,maximumAge:0" in consumer_source),
-    ("consumer capture has an 18-second bounded window", "},18000);" in consumer_source),
+    ("consumer capture has a 30-second bounded window", "},30000);" in consumer_source),
     ("consumer map can display weak fixes without allowing weak submission", "function showEntranceMap(c,allowWeakFix=false)" in consumer_source and "GPS accuracy is ±" in consumer_source),
     ("consumer permission denial is distinguished from transient GPS errors", "if(err&&err.code===1)" in consumer_source),
     ("consumer GPS uses a parallel one-shot high-accuracy fallback", "getCurrentPosition(onGPSReading,onGPSError" in consumer_source),
