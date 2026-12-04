@@ -2080,3 +2080,48 @@ Section 35's Google Maps app handoff was based on a misunderstanding and is supe
 - The automated route-optimizer test uses synthetic coordinates; it does not establish actual Katol-area route quality or road-network availability.
 - Phase 1 remains **NOT COMPLETE / NOT ACCEPTED** until the above office-PC and Android field checks pass. Do not proceed to Phase 2 before acceptance.
 
+
+
+---
+
+# Phase 1 GPS Foundation — follow-up execution update (4 December 2026)
+
+**Acceptance status: SOURCE FIXES COMMITTED / BACKEND DEPLOYED / STATIC VALIDATION PASSED / PAGES + APK BUILDS IN PROGRESS / NOT PHYSICALLY ACCEPTED.**
+
+## Production target and safeguards
+- Canonical repository: `samruddhigas/locate`, branch `main`.
+- Latest source commit at this update: `028cf975c50c11e133d8e0e786b97e562948625d`.
+- Production Supabase project only: `uggqsvgxjhvdfkddqzyh`.
+- `lpg-api`: ACTIVE version **73**, deployed and read back from the specified project. Deployed source SHA-256: `ca9f4eb0f0c226ced4b22fe4497b348eb640ad2de5b068e75b3168ec677f5c88`.
+- Reversible office verification setting remains `public.lpg_security.gps_verification_required = 'false'`.
+- No customer GPS rows, GPS history, bookings, pending/delivered records, allocations or completion records were deleted or rewritten by this update.
+
+## Additional root causes and fixes
+- A deployed generic DeliveryApp pending-booking lookup still returned coordinates only for `approved` or `staff_pin` records, even though the live route-generation path respected the pause switch. This made the policy inconsistent across API paths.
+- Fixed the generic delivery lookup to use the same reversible policy as live route generation. When verification is paused, any valid saved entrance coordinate can be returned for the delivery user's own server-filtered assignments, regardless of historical approval/rejection status. Invalid, missing, malformed, out-of-range and (0,0) points remain excluded.
+- Removed the accuracy metadata gate from the paused mode of live route eligibility; accuracy thresholds remain in the historic approval-required mode. This matches the rule that a successfully saved valid customer coordinate is immediately eligible while the pause is active.
+- Added authenticated office `gps_manage/correct_pin`: updates only the entrance pin fields on an existing GPS record, preserves raw GPS/capture metadata and status, and appends a separate `OFFICE_PIN_CORRECTION` history event. It does not approve or reject the record.
+- Dashboard approval-detail map now has manual latitude/longitude correction and an explicit save action. Dragged pin position is retained when the modal closes and reopens; saved corrections persist through the GPS API and are audited in history.
+- Existing dashboard MapLibre JS renderer include was present in v51 (prior deployment record attributes the earlier blank map to the missing JS renderer). Approval map has OpenFreeMap road style with OSM raster fallback and Esri road/satellite styles with explicit tile-error status. Actual imagery coverage is not physically verified; do not claim satellite success until visible imagery is confirmed.
+
+## Automated verification
+- GitHub Actions static validation run **47289384072** for commit `028cf975c50c11e133d8e0e786b97e562948625d`: **PASSED**. This includes dashboard UI contracts, GPS source contracts, API contract tests, delivery navigation checks, synthetic route optimizer test and static HTML/inline-script checks.
+- A preceding test run failed because a new test assertion referenced `genericDb` before its declaration. The test was reordered and the subsequent canonical validation passed.
+- Android build run **47289384096** and GitHub Pages deployment run **47289383113** were still running/pending at the time of this update; do not report either as complete until their run results are checked.
+- Private DeliveryApp mirror scheduled synchronization must be verified after the canonical source update. The private mirror sync workflow polls the canonical repository every five minutes and mirrors the API source and Android/PWA app files.
+
+## Read-only database snapshot after backend deployment
+- `lpg_gps`: 6 rows.
+- `lpg_gps_history`: 14 rows.
+- `lpg_pending`: 254 rows.
+- `lpg_delivered`: 8,284 rows.
+- `lpg_delivery_completions`: 4 rows.
+- Policy switch: `false`.
+- Counts match the preceding audit snapshot; no historical data rewrite was performed.
+
+## Remaining acceptance boundary
+- Not physically tested: road/Esri/satellite tile visibility on the office PC; satellite zoom coverage around Katol; map modal resizing/reopen and pin dragging; consumer map on real Android Chrome; DeliveryApp map on the target Android phone; Android precise-location permission prompts, real GPS accuracy/time-to-fix and weak-signal behavior; manual pin correction through the live authenticated UI; offline capture and subsequent sync; end-to-end consumer single-use link lookup/save; delivery login and route navigation.
+- CI/static tests and backend source read-back are not substitutes for these device tests.
+- Verify Pages publication and exact deployed asset versions after the Actions deployment run completes.
+- Verify the private mirror contains the new `lpg-api/index.ts` blob and that its validation/build runs pass after scheduled sync.
+- Phase 1 remains **NOT COMPLETE / NOT ACCEPTED** until the physical-device and office-PC acceptance checks pass. Do not proceed to Phase 2.
