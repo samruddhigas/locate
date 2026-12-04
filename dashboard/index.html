@@ -1,4 +1,4 @@
-<!-- Samruddhi Gas Agency Dashboard: GPS foundation release v50; connected to production lpg-api v68. -->
+<!-- Samruddhi Gas Agency Dashboard: GPS foundation release v52; connected to production lpg-api v72. -->
 <!-- This file does not include service-role credentials. Live DB workflows still require in-browser verification. -->
 <!-- Audit notes: fixed numeric keyset paging, mutation result checks, report source/XSS, GPS legacy review policy, role gates and secure consumer capture URL. -->
 <!DOCTYPE html>
@@ -1920,7 +1920,13 @@ body.delivery-restricted .logged-in-bar #loggedInRole { display:none !important;
                 📡 <span id="adReadings">—</span> readings &nbsp;·&nbsp; ±<span id="adAcc">—</span>m avg accuracy &nbsp;·&nbsp; by <span id="adDM">—</span>
               </div>
               <div id="adCoords" style="font-size:11px;color:var(--text3);font-family:monospace;margin-bottom:12px;"></div>
-              <div style="font-size:11px;color:var(--text2);margin-bottom:10px;">Office verification is paused. Valid saved coordinates are automatically eligible for route optimization. Historical approval records remain unchanged. The pin can be inspected and adjusted visually.</div>
+              <div style="font-size:11px;color:var(--text2);margin-bottom:10px;">Office verification is paused. Valid saved coordinates are automatically eligible for route optimization. Historical approval records remain unchanged. Drag the pin or enter exact entrance coordinates, then save the correction.</div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+                <input id="adManualLat" type="number" step="any" placeholder="Latitude" aria-label="Entrance latitude" style="flex:1;min-width:130px;padding:9px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text);">
+                <input id="adManualLng" type="number" step="any" placeholder="Longitude" aria-label="Entrance longitude" style="flex:1;min-width:130px;padding:9px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text);">
+                <button type="button" onclick="setApprovalManualCoordinates()" style="padding:9px 12px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text);">Apply coordinates</button>
+              </div>
+              <button id="saveApprovalPinBtn" type="button" onclick="saveApprovalDetailPinCorrection()" style="width:100%;padding:11px;border-radius:10px;border:0;font-size:12px;font-weight:800;cursor:pointer;background:var(--blue);color:#fff;margin-bottom:10px;">Save corrected entrance pin</button>
               <div style="display:none;grid-template-columns:1fr 1fr 1fr;gap:8px;">
                 <button onclick="approveDetailPin()" style="padding:11px;border-radius:10px;border:none;font-size:12px;font-weight:800;cursor:pointer;background:var(--green);color:#fff;">✅ Approve</button>
                 <button onclick="approveDetailPinCorrected()" style="padding:11px;border-radius:10px;border:none;font-size:12px;font-weight:800;cursor:pointer;background:var(--blue);color:#fff;">📍 Approve Corrected</button>
@@ -9129,6 +9135,7 @@ let _adMapMode    = 'road';
 let _adRoadErrors = 0;
 let _adRoadFallbackUsed = false;
 let _adCurrentCno = null;    // consumer being reviewed
+let _adPinOverrides = Object.create(null); // preserve entrance corrections across modal reopen
 let _selApprovals = new Set();
 
 function loadGpsApprovals() {
@@ -9477,7 +9484,8 @@ function openApprovalDetail(cno, isApproved) {
   if(importLabel) importLabel.style.display=AUTH?.role==='admin'?'':'none';
   const sub = STATE.gpsApprovals[cno] || STATE.consumerGPS[cno];
   if (!sub) return;
-  const lat=Number(sub.pinLat??sub.pin_lat??sub.lat),lng=Number(sub.pinLng??sub.pin_lng??sub.lng);
+  const savedPin=_adPinOverrides[cno];
+  const lat=Number(savedPin?.lat??sub.pinLat??sub.pin_lat??sub.lat),lng=Number(savedPin?.lng??sub.pinLng??sub.pin_lng??sub.lng);
   if(!Number.isFinite(lat)||lat < -90||lat>90||!Number.isFinite(lng)||lng < -180||lng>180||(lat===0&&lng===0)){
     showToast2('This GPS record has no valid customer entrance coordinates.');return;
   }
@@ -9490,6 +9498,8 @@ function openApprovalDetail(cno, isApproved) {
   document.getElementById('apprvDetail').style.display = 'flex';
   _adMapMode='road';_adRoadErrors=0;_adRoadFallbackUsed=false;
   const status=document.getElementById('adMapStatus');if(status)status.textContent='Loading road map…';
+  const manualLat=document.getElementById('adManualLat'),manualLng=document.getElementById('adManualLng');
+  if(manualLat)manualLat.value=lat.toFixed(6);if(manualLng)manualLng.value=lng.toFixed(6);
   setTimeout(() => {
     if(!window.maplibregl){if(status)status.textContent='Map renderer did not load. Check the office PC internet connection and reload the Dashboard.';return;}
     if(_adMap){_adMap.remove();_adMap=null;_adMarker=null;}
@@ -9501,6 +9511,9 @@ function openApprovalDetail(cno, isApproved) {
       const update=()=>{
         const p=_adMarker.getLngLat();
         document.getElementById('adCoords').textContent=p.lat.toFixed(6)+', '+p.lng.toFixed(6)+' (corrected)';
+        const ml=document.getElementById('adManualLat'),mn=document.getElementById('adManualLng');
+        if(ml)ml.value=p.lat.toFixed(6);if(mn)mn.value=p.lng.toFixed(6);
+        _adPinOverrides[_adCurrentCno]={lat:p.lat,lng:p.lng};
       };
       _adMarker.on('dragend',update);
       _adMap.on('load',()=>{if(status)status.textContent='Map renderer ready; checking requested tile imagery…';});
@@ -9527,7 +9540,35 @@ function openApprovalDetail(cno, isApproved) {
 }
 function closeApprovalDetail() {
   document.getElementById('apprvDetail').style.display = 'none';
+  if(_adMarker&&_adCurrentCno){const p=_adMarker.getLngLat();_adPinOverrides[_adCurrentCno]={lat:p.lat,lng:p.lng};}
   if(_adMap){_adMap.remove();_adMap=null;_adMarker=null;}
+}
+function setApprovalManualCoordinates(){
+  const latText=document.getElementById('adManualLat')?.value?.trim(),lngText=document.getElementById('adManualLng')?.value?.trim();
+  const lat=Number(latText),lng=Number(lngText);
+  if(!latText||!lngText||!Number.isFinite(lat)||lat < -90||lat>90||!Number.isFinite(lng)||lng < -180||lng>180||(lat===0&&lng===0)){showToast2('Enter valid non-zero customer coordinates.');return;}
+  if(!_adMap||!_adMarker)return;
+  _adMarker.setLngLat([lng,lat]);_adMap.easeTo({center:[lng,lat],zoom:Math.max(18,_adMap.getZoom())});
+  _adPinOverrides[_adCurrentCno]={lat,lng};
+  document.getElementById('adCoords').textContent=lat.toFixed(6)+', '+lng.toFixed(6)+' (corrected)';
+}
+async function saveApprovalDetailPinCorrection(){
+  const cno=_adCurrentCno,sub=STATE.gpsApprovals[cno]||STATE.consumerGPS[cno]||{};
+  if(!cno||!_adMarker||!AUTH?.token||!['admin','staff'].includes(AUTH.role)){showToast2('Office admin/staff login is required to save a pin correction.');return;}
+  const p=_adMarker.getLngLat(),lat=Number(p.lat),lng=Number(p.lng);
+  if(!Number.isFinite(lat)||lat < -90||lat>90||!Number.isFinite(lng)||lng < -180||lng>180||(lat===0&&lng===0)){showToast2('Invalid entrance coordinates.');return;}
+  const btn=document.getElementById('saveApprovalPinBtn');if(btn){btn.disabled=true;btn.textContent='Saving…';}
+  try{
+    const result=await gpsApi('correct_pin',{consumer_no:cno,lat,lng});
+    const updated={...sub,lat,lng,pinLat:lat,pinLng:lng,pin_lat:lat,pin_lng:lng,status:result.data?.status||sub.status||'capturing'};
+    STATE.consumerGPS[cno]=updated;if(STATE.gpsApprovals[cno])STATE.gpsApprovals[cno]=updated;
+    _adPinOverrides[cno]={lat,lng};
+    try{localStorage.setItem('lpg_gps',JSON.stringify(STATE.consumerGPS));saveGpsApprovals();}catch(_){}
+    document.getElementById('adCoords').textContent=lat.toFixed(6)+', '+lng.toFixed(6)+' · saved entrance pin';
+    const status=document.getElementById('adMapStatus');if(status)status.textContent=result.history_saved===false?'Pin saved; audit history insert reported an error.':'Corrected entrance pin saved and audit history appended.';
+    showToast2(result.history_saved===false?'Pin saved, but history needs investigation.':'Customer entrance pin corrected and saved.');
+  }catch(e){showToast2('Could not save pin correction: '+(e.message||e));}
+  finally{if(btn){btn.disabled=false;btn.textContent='Save corrected entrance pin';}}
 }
 async function _doApprove(lat, lng, acc) {
   const cno=_adCurrentCno;
