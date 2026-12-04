@@ -23,7 +23,7 @@ assert(source.includes("Live route · assigned pending bookings") && source.incl
 assert(/const APP_BUILD='20261204-v\d+'/.test(source) && source.includes("Build '+APP_BUILD+' loaded."),"Force-update banner must expose the currently loaded build");
 assert(source.includes("const APP_BUILD='20261204-v55'") && html.includes("app.js?v=20261204-navigation-v55"),"Release build and script cache-buster must match v55");
 const sw=fs.readFileSync(path.join(__dirname,"..","deliveryapp","sw.js"),"utf8");
-assert(sw.includes("samruddhi-delivery-v54-gps-foundation") && !sw.includes("samruddhi-delivery-v51-gps-foundation"),"Service worker must use a fresh v52 cache namespace");
+assert(sw.includes("samruddhi-delivery-v55-navigation") && !sw.includes("samruddhi-delivery-v54-gps-foundation"),"Service worker must use a fresh v55 navigation cache namespace");
 assert(source.includes("streetFallback") && source.includes("maxNativeZoom:19"),"Location pin map must have a road fallback and usable satellite zoom");
 assert(source.includes("if(layer==='street'&&map)") && source.includes("if(layer==='satellite')$('pinPickerCoords').textContent='Satellite imagery could not load"),"Late road errors must not overlay active satellite imagery; satellite errors must be reported only while satellite is active");
 assert(source.includes("MapLibre road tiles unavailable. OpenStreetMap road fallback is active.") && source.includes("touchZoom:true") && source.includes("doubleClickZoom:true"),"In-app navigation map must fall back to Esri and retain touch zoom");
