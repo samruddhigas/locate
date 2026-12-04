@@ -1433,6 +1433,32 @@ Deno.serve(async (req) => {
         const {error:historyErr}=await db.from("lpg_gps_history").insert({consumer_no:consumerNo,raw_lat:validRawLat,raw_lng:validRawLng,pin_lat:lat,pin_lng:lng,acc,reading_count:Math.max(1,Number(body.count)||1),readings:[],pin_offset_m:validRawLat!==null&&validRawLng!==null?Number(Math.hypot((lat-validRawLat)*111320,(lng-validRawLng)*111320*Math.cos(validRawLat*Math.PI/180)).toFixed(2)):null,source:isManualSave?"OFFICE_MANUAL":"OFFICE_REVIEW",capture_mode:captureMode,captured_by:user.name,status:locationStatus,captured_at:now});
         return Response.json({ data, history_saved:!historyErr, history_error:historyErr?.message||null }, { headers:cors });
       }
+      // Correct only the saved entrance pin. Preserve the original GPS fix,
+      // capture metadata, approval status, and all prior history.
+      if (op === "correct_pin") {
+        if (!consumerNo || consumerNo.length>40 || !validCoords(body.lat,body.lng))
+          return Response.json({error:"A valid consumer number and entrance coordinates are required"},{status:400,headers:cors});
+        const {data:current,error:readError}=await db.from("lpg_gps")
+          .select("consumer_no,lat,lng,pin_lat,pin_lng,raw_lat,raw_lng,acc,count,status,source,capture_mode,captured_at,dm_name")
+          .eq("consumer_no",consumerNo).maybeSingle();
+        if(readError)return Response.json({error:"Could not load the existing GPS record: "+readError.message},{status:503,headers:cors});
+        if(!current)return Response.json({error:"GPS record not found"},{status:404,headers:cors});
+        const lat=Number(body.lat),lng=Number(body.lng),now=new Date().toISOString();
+        const {data,error}=await db.from("lpg_gps").update({lat,lng,pin_lat:lat,pin_lng:lng})
+          .eq("consumer_no",consumerNo)
+          .select("consumer_no,lat,lng,pin_lat,pin_lng,acc,count,status,source,captured_at,dm_name,raw_lat,raw_lng,capture_mode")
+          .single();
+        if(error)return Response.json({error:"Could not save corrected entrance pin: "+error.message},{status:400,headers:cors});
+        const {error:historyError}=await db.from("lpg_gps_history").insert({
+          consumer_no:consumerNo,raw_lat:current.raw_lat,raw_lng:current.raw_lng,
+          pin_lat:lat,pin_lng:lng,acc:current.acc??null,reading_count:Math.max(1,Number(current.count)||1),
+          readings:[],pin_offset_m:current.raw_lat!=null&&current.raw_lng!=null
+            ? Number(Math.hypot((lat-Number(current.raw_lat))*111320,(lng-Number(current.lng))*111320*Math.cos(Number(current.raw_lat)*Math.PI/180)).toFixed(2)) : null,
+          source:"OFFICE_PIN_CORRECTION",capture_mode:"office_pin_correction",
+          captured_by:user.name,status:current.status||"capturing",captured_at:now
+        });
+        return Response.json({success:true,data,history_saved:!historyError,history_error:historyError?.message||null},{headers:cors});
+      }
       if (op === "reject") {
         if (!isOffice) return Response.json({ error:"Office permission required to reject GPS records" }, { status:403, headers:cors });
         if (!consumerNo || consumerNo.length>40) return Response.json({ error:"A valid consumer_no is required" }, { status:400, headers:cors });
