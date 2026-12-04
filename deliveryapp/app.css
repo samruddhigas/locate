@@ -66,3 +66,19 @@
 @media(max-width:420px){.navigation-active #routeNavMap{height:calc(100dvh - 300px);min-height:330px}}
 
 .maplibregl-marker.nav-map-vehicle{transition:transform .45s linear;will-change:transform}
+
+
+/* v57: put live turn guidance above the map and reserve the viewport for the road. */
+.navigation-active #publishedRouteStatus{display:none!important}
+.navigation-active .route-navigation-panel{display:flex;flex-direction:column;gap:0}
+.navigation-active .route-nav-top{order:0}
+.navigation-active .route-nav-progress{order:1}
+.navigation-active .route-nav-instruction{order:2}
+.navigation-active #routeNavTargetDistance{order:3}
+.navigation-active #routeNavMap{order:4;flex:1 1 auto;height:calc(100dvh - 410px);min-height:270px;max-height:none;margin:0 -14px;width:calc(100% + 28px);border-radius:0}
+.navigation-active .route-nav-customer,.navigation-active .route-nav-meta{display:none!important}
+.navigation-active .route-nav-actions{order:5;padding-bottom:max(8px,env(safe-area-inset-bottom))}
+.navigation-active .route-nav-footer{order:6}
+.navigation-active .route-nav-status{order:7;min-height:34px}
+.navigation-active .route-nav-instruction{padding:9px 12px}
+@media(max-width:420px){.navigation-active #routeNavMap{height:calc(100dvh - 390px);min-height:250px}}
