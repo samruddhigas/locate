@@ -1886,7 +1886,7 @@ body.delivery-restricted .logged-in-bar #loggedInRole { display:none !important;
         <div id="apprvTableView" style="display:none;padding:0 16px 16px;">
           <div style="display:flex;gap:8px;align-items:center;padding:10px 0 8px;">
             <label style="display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;">
-              <input type="checkbox" id="selectAllApprv" onchange="toggleSelectAll(this)"> Select All Pending
+              <span style="font-size:11px;color:var(--text2);">Historical GPS captures · office verification paused</span>
             </label>
             <div style="flex:1"></div>
             <input placeholder="🔍 Search consumer…" oninput="filterApprovalTable(this.value)"
@@ -9268,7 +9268,7 @@ function renderApprovalStats() {
   const el = document.getElementById('approvalStats');
   if (!el) return;
   el.innerHTML = [
-    { label:'Pending Review', val:pending,  color:'var(--orange)' },
+    { label:'Unreviewed captures · not blocking routes', val:pending,  color:'var(--orange)' },
     { label:'Approved',       val:approved, color:'var(--green)'  },
     { label:'Temporary verified (3 visits)', val:Object.keys(STATE.temporaryConsumerGPS||{}).length, color:'var(--purple)' },
     { label:'Total GPS pins',val:Object.keys(STATE.consumerGPS).length+Object.keys(STATE.temporaryConsumerGPS||{}).length, color:'var(--blue)' },
@@ -9307,7 +9307,7 @@ function renderApprovalMap() {
         .bindPopup(`<b>${escHtml(sub.consumerName||cno)}</b><br>${escHtml(sub.area||'')}<br>
           📡 ${sub.source==='staff_pin'?'Office-placed manual pin':((sub.count||1)+' readings · ±'+Math.round(sub.acc||10)+'m')}<br>
           by ${escHtml(sub.dmName||'—')}<br>
-          <button data-review-gps="${escAttr(cno)}" data-review-approved="false" onclick="openApprovalDetail(this.dataset.reviewGps,false)" style="margin-top:6px;padding:5px 12px;background:#f39c12;color:#fff;border:none;border-radius:6px;cursor:pointer;font-weight:700;font-size:12px;">Review & Approve</button>`)
+          <button data-review-gps="${escAttr(cno)}" data-review-approved="false" onclick="openApprovalDetail(this.dataset.reviewGps,false)" style="margin-top:6px;padding:5px 12px;background:#f39c12;color:#fff;border:none;border-radius:6px;cursor:pointer;font-weight:700;font-size:12px;">View captured pin</button>`)
         .on('popupopen', e => { const b=e.popup.getElement()?.querySelector('[data-review-gps]'); if(b) b.addEventListener('click',()=>openApprovalDetail(b.dataset.reviewGps,false)); })
         .openPopup();
       bounds.push([sub.lat, sub.lng]);
@@ -9380,11 +9380,9 @@ function renderApprovalTable(filter) {
     <tbody>${_filteredApprv.map(r => {
       const isPending = r._status==='pending';
       const statusHtml = isPending
-        ? `<span style="color:var(--orange);font-weight:700;">⏳ Pending</span>`
-        : `<span style="color:var(--green);font-weight:700;">✅ Approved</span>`;
-      const chk = isPending
-        ? `<input type="checkbox" data-cno="${escAttr(r.cno)}" onchange="toggleApprovalSel(this)" style="cursor:pointer;">`
-        : `<span style="color:var(--green);font-size:14px;">✅</span>`;
+        ? `<span style="color:var(--orange);font-weight:700;">📍 Captured · verification paused</span>`
+        : `<span style="color:var(--green);font-weight:700;">Previously approved</span>`;
+      const chk = `<span style="color:var(--text3);font-size:11px;">—</span>`;
       return `<tr style="border-bottom:1px solid var(--border);transition:background .1s;" onmouseover="this.style.background='rgba(255,255,255,.03)'" onmouseout="this.style.background=''">
         <td style="padding:9px 6px;text-align:center;">${chk}</td>
         <td style="padding:9px 6px;font-weight:600;color:var(--text);">${escHtml(r.consumerName||r.cno)}<br><span style="font-size:10px;color:var(--text3);">${escHtml(r.cno)}</span></td>
@@ -9394,7 +9392,7 @@ function renderApprovalTable(filter) {
         <td style="padding:9px 6px;">${statusHtml}${r.dmName?`<br><span style="font-size:10px;color:var(--text3);">${escHtml(r.dmName)}</span>`:''}</td>
         <td style="padding:9px 6px;text-align:center;">
           <button data-approval-cno="${escAttr(r.cno)}" data-approval-status="${!isPending}" onclick="openApprovalDetail(this.dataset.approvalCno,this.dataset.approvalStatus==='true')" style="padding:5px 12px;border-radius:6px;border:none;font-size:11px;font-weight:700;cursor:pointer;background:${isPending?'var(--orange)':'var(--surface)'};color:${isPending?'#fff':'var(--text2)'};border:1px solid var(--border);">
-            ${isPending?'Review':'Edit'}
+            ${'View'}
           </button>
         </td>
       </tr>`;
