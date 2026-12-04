@@ -5314,8 +5314,9 @@ async function copyConsumerValue(cno,kind){
 function buildLocationSection(cno) {
   const g       = STATE.consumerGPS[cno];
   const pending  = STATE.gpsApprovals[cno];
-  const hasApproved = g && (g.status==='approved' || g.source==='approved');
-  const hasPending  = !!pending;
+  const savedLat=Number(g?.pinLat??g?.pin_lat??g?.lat),savedLng=Number(g?.pinLng??g?.pin_lng??g?.lng);
+  const hasApproved = !!(g&&Number.isFinite(savedLat)&&savedLat>=-90&&savedLat<=90&&Number.isFinite(savedLng)&&savedLng>=-180&&savedLng<=180&&!(savedLat===0&&savedLng===0));
+  const hasPending  = !!pending&&!hasApproved;
 
   if (!g && !pending) return `
     <div class="profile-section">
@@ -5326,7 +5327,7 @@ function buildLocationSection(cno) {
 
   const src = hasApproved ? g : (pending || g);
   const statusBadge = hasApproved
-    ? `<span style="background:rgba(46,204,113,.15);color:var(--green);font-size:10px;padding:2px 8px;border-radius:8px;font-weight:700;">✅ Approved</span>`
+    ? `<span style="background:rgba(46,204,113,.15);color:var(--green);font-size:10px;padding:2px 8px;border-radius:8px;font-weight:700;">📍 Saved · route eligible</span>`
     : (src.source==='office_manual' || src.status==='unverified')
       ? `<span style="background:rgba(243,156,18,.15);color:var(--orange);font-size:10px;padding:2px 8px;border-radius:8px;font-weight:700;">⚠️ Unverified</span>`
       : hasPending
@@ -5342,11 +5343,11 @@ function buildLocationSection(cno) {
       ${pRow('Accuracy', (src.source==='staff_pin'||src.source==='office_manual') ? 'Office-entered pin (unverified; not device GPS)' : (src.acc ? `±${Math.round(src.acc)}m` : '—'))}
       ${pRow('Readings', (src.count||1)+' GPS readings averaged')}
       ${pRow('Captured by', (()=>{const s=src.source||'';if(s==='consumer_link_pinned'||s==='consumer_link') return '📱 Consumer (self-pinned)';if(s==='delivery_app_pin') return '🛵 Delivery man (first visit)';if(s==='delivery_app') return '🛵 Delivery man (auto-GPS)';if(s==='staff_pin'||s==='office_manual') return '🖥️ Staff/Admin (manual pin)';return s||'—';})())}
-      ${hasApproved ? pRow('Approved', new Date(g.capturedAt||'').toLocaleDateString('en-IN')) : ''}
+      ${hasApproved ? pRow('Saved', new Date(g.capturedAt||'').toLocaleDateString('en-IN')) : ''}
       ${hasPending  ? pRow('Submitted by', pending.dmName||'—') : ''}
       <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
-        ${hasPending ? `<button onclick="quickApprove('${cno}')" class="btn btn-primary" style="font-size:11px;padding:6px 14px;">✅ Approve Now</button>` : ''}
-        <button onclick="openProfileReapprove('${cno}')" class="btn" style="font-size:11px;padding:6px 14px;">🗺️ ${hasApproved?'Edit / Re-approve':'Review on Map'}</button>
+        
+        <button onclick="openProfileReapprove('${cno}')" class="btn" style="font-size:11px;padding:6px 14px;">🗺️ ${hasApproved?'Inspect / Edit Entrance Pin':'Inspect Capture'}</button>
         <button onclick="closeModal();openPinMap('${cno}')" class="btn" style="font-size:11px;padding:6px 14px;color:var(--blue);border-color:var(--blue)">📍 Pin on Map</button>
         ${hasApproved && AUTH?.role==='admin' ? `<button onclick="clearConsumerGPS('${escAttr(cno)}','${escAttr(lookupConsumerName(cno)||cno)}')" class="btn" style="font-size:11px;padding:6px 14px;color:var(--red);border-color:var(--red);">✕ Clear</button>` : ''}
       </div>
