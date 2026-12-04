@@ -9,7 +9,9 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.css"/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<title>Samruddhi Gas Agency (HP Gas) — Dashboard v50</title>
+<script src="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet/leaflet-maplibre-gl.js"></script>
+<title>Samruddhi Gas Agency (HP Gas) — Dashboard v51</title>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
   :root {
@@ -9457,9 +9459,13 @@ function setApprovalDetailMapLayer(mode){
   _adRoadErrors=0;
   const status=document.getElementById('adMapStatus');
   if(status)status.textContent=_adMapMode==='satellite'?'Loading Esri satellite imagery…':_adMapMode==='esri'?'Loading Esri road map…':'Loading road map…';
-  if(_adMapMode==='satellite')_adMap.setStyle(_approvalSatelliteStyle());
-  else if(_adMapMode==='esri')_adMap.setStyle(_approvalEsriRoadStyle());
-  else _adMap.setStyle(_adRoadFallbackUsed?_approvalOsmRoadStyle():'https://tiles.openfreemap.org/styles/liberty');
+  try{
+    if(_adMapMode==='satellite')_adMap.setStyle(_approvalSatelliteStyle());
+    else if(_adMapMode==='esri')_adMap.setStyle(_approvalEsriRoadStyle());
+    else _adMap.setStyle(_adRoadFallbackUsed?_approvalOsmRoadStyle():'https://tiles.openfreemap.org/styles/liberty');
+    _adMap.once('style.load',()=>{if(_adMap){_adMap.resize();if(status)status.textContent=_adMapMode==='satellite'?'Satellite imagery style loaded; imagery tiles are being checked.':_adMapMode==='esri'?'Esri road style loaded; tiles are being checked.':'Road map style loaded; tiles are being checked.';}});
+    requestAnimationFrame(()=>{if(_adMap)_adMap.resize();});
+  }catch(e){if(status)status.textContent='Could not switch map layer: '+(e?.message||'unknown error')+'. The entrance pin coordinates are preserved.';}
 }
 function openApprovalDetail(cno, isApproved) {
   _adCurrentCno = cno;
@@ -9495,7 +9501,8 @@ function openApprovalDetail(cno, isApproved) {
         document.getElementById('adCoords').textContent=p.lat.toFixed(6)+', '+p.lng.toFixed(6)+' (corrected)';
       };
       _adMarker.on('dragend',update);
-      _adMap.on('load',()=>{if(status)status.textContent=_adMapMode==='satellite'?'Satellite imagery loaded.':'Road map loaded.';});
+      _adMap.on('load',()=>{if(status)status.textContent='Map renderer ready; checking requested tile imagery…';});
+      _adMap.on('style.load',()=>{if(_adMap&&status)status.textContent=_adMapMode==='satellite'?'Satellite style ready; imagery tiles are loading.':_adMapMode==='esri'?'Esri road style ready; tiles are loading.':'Road style ready; tiles are loading.';});
       _adMap.on('error',e=>{
         if(_adMapMode==='road'&&!_adRoadFallbackUsed){
           _adRoadErrors++;
