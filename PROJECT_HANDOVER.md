@@ -2318,3 +2318,5 @@ This release changes `MainActivity.kt` to expose native Android speed and bearin
 - Added an authenticated-app WebView bridge method to switch the existing foreground shift GPS service into navigation mode only while in-app navigation is active.
 - Navigation mode requests high-accuracy fused location updates at a 1-second target interval (750 ms minimum interval) and permits 1-second sample persistence. Pausing/stopping navigation restores the existing 5-second shift tracking cadence and 5-second persistence interval.
 - No new permission, Supabase table, schema, or booking data mutation was introduced. Native Android source changed, so a newly built APK is required for the high-rate native feed; the hosted web app alone cannot activate this bridge on older installed APKs. Browser geolocation remains the fallback.
+
+- Added GPS-accuracy-gated off-route detection against the active road geometry. When the device is more than 55 m from the route and a reliable GPS fix is available, the app requests a fresh road route from the current position (with a 12-second reroute guard). Detection is inactive until a route geometry has loaded.
