@@ -9464,18 +9464,18 @@ function _approvalEsriRoadStyle(){
   return {version:8,sources:{esriRoad:{type:'raster',tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:19,attribution:'Tiles © Esri'}},layers:[{id:'esri-road',type:'raster',source:'esriRoad',minzoom:0,maxzoom:22}]};
 }
 function setApprovalDetailMapLayer(mode){
-  if(!_adMap)return;
+  const map=_adMap,token=_adMapOpenToken;if(!map)return;
   _adMapMode=['satellite','esri'].includes(mode)?mode:'road';
   _adRoadErrors=0;
-  const status=document.getElementById('adMapStatus');
-  if(status)status.textContent=_adMapMode==='satellite'?'Loading Esri satellite imagery…':_adMapMode==='esri'?'Loading Esri road map…':'Loading road map…';
+  const selectedMode=_adMapMode,status=document.getElementById('adMapStatus');
+  if(status)status.textContent=selectedMode==='satellite'?'Loading Esri satellite imagery…':selectedMode==='esri'?'Loading Esri road map…':'Loading road map…';
   try{
-    if(_adMapMode==='satellite')_adMap.setStyle(_approvalSatelliteStyle());
-    else if(_adMapMode==='esri')_adMap.setStyle(_approvalEsriRoadStyle());
-    else _adMap.setStyle(_adRoadFallbackUsed?_approvalOsmRoadStyle():'https://tiles.openfreemap.org/styles/liberty');
-    _adMap.once('style.load',()=>{if(_adMap){_adMap.resize();if(status)status.textContent=_adMapMode==='satellite'?'Satellite imagery style loaded; imagery tiles are being checked.':_adMapMode==='esri'?'Esri road style loaded; tiles are being checked.':'Road map style loaded; tiles are being checked.';}});
-    requestAnimationFrame(()=>{if(_adMap)_adMap.resize();});
-  }catch(e){if(status)status.textContent='Could not switch map layer: '+(e?.message||'unknown error')+'. The entrance pin coordinates are preserved.';}
+    if(selectedMode==='satellite')map.setStyle(_approvalSatelliteStyle());
+    else if(selectedMode==='esri')map.setStyle(_approvalEsriRoadStyle());
+    else map.setStyle(_adRoadFallbackUsed?_approvalOsmRoadStyle():'https://tiles.openfreemap.org/styles/liberty');
+    map.once('style.load',()=>{if(_adMap===map&&token===_adMapOpenToken){map.resize();if(status)status.textContent=selectedMode==='satellite'?'Satellite imagery style loaded; imagery tiles are being checked.':selectedMode==='esri'?'Esri road style loaded; tiles are being checked.':'Road map style loaded; tiles are being checked.';}});
+    requestAnimationFrame(()=>{if(_adMap===map&&token===_adMapOpenToken)map.resize();});
+  }catch(e){if(_adMap===map&&token===_adMapOpenToken&&status)status.textContent='Could not switch map layer: '+(e?.message||'unknown error')+'. The entrance pin coordinates are preserved.';}
 }
 function openApprovalDetail(cno, isApproved) {
   const openToken=++_adMapOpenToken;
@@ -9519,8 +9519,8 @@ function openApprovalDetail(cno, isApproved) {
         _adPinOverrides[_adCurrentCno]={lat:p.lat,lng:p.lng};
       };
       _adMarker.on('dragend',update);
-      _adMap.on('load',()=>{if(status)status.textContent='Map renderer ready; checking requested tile imagery…';});
-      _adMap.on('style.load',()=>{if(_adMap&&status)status.textContent=_adMapMode==='satellite'?'Satellite style ready; imagery tiles are loading.':_adMapMode==='esri'?'Esri road style ready; tiles are loading.':'Road style ready; tiles are loading.';});
+      _adMap.on('load',()=>{if(openToken===_adMapOpenToken&&status)status.textContent='Map renderer ready; checking requested tile imagery…';});
+      _adMap.on('style.load',()=>{if(openToken===_adMapOpenToken&&_adMap&&status)status.textContent=_adMapMode==='satellite'?'Satellite style ready; imagery tiles are loading.':_adMapMode==='esri'?'Esri road style ready; tiles are loading.':'Road style ready; tiles are loading.';});
       _adMap.on('error',e=>{
         if(openToken!==_adMapOpenToken||!_adMap)return;
         if(_adMapMode==='road'&&!_adRoadFallbackUsed){
