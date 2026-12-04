@@ -343,7 +343,7 @@ async function optimizeLiveRouteByRoadTime(stops){
 function navInstruction(step){const m=step?.maneuver||{},type=m.type||'continue',mod=(m.modifier||'').replace(/_/g,' '),road=step?.name?' onto '+step.name:'';if(type==='depart')return 'Start'+road;if(type==='arrive')return 'You have reached the customer';if(type==='turn')return 'Turn '+(mod||'ahead')+road;if(type==='continue'||type==='new name')return 'Continue'+road;if(type==='roundabout'||type==='rotary')return 'Enter the roundabout'+(m.exit?' and take exit '+m.exit:'')+road;if(type==='merge')return 'Merge '+mod+road;if(type==='fork')return 'Keep '+mod+' at the fork'+road;if(type==='on ramp')return 'Take the ramp'+road;if(type==='off ramp')return 'Take the exit'+road;if(type==='end of road')return 'At the end of the road, turn '+mod+road;if(type==='uturn')return 'Make a U-turn'+road;return String(type).replace(/_/g,' ')+road;}
 function showNavStep(){
  const step=_navSteps[_navStep],instruction=step?navInstruction(step):'Follow the highlighted road to the customer';
- const maneuver=step?.maneuver?.location,remaining=maneuver&&_navFix?distance(_navFix,{lat:maneuver[1],lng:maneuver[0]}):null;
+ const maneuver=step?.maneuver?.location,remaining=maneuver&&_navFix?distanceAlongRouteToManeuver(_navFix,{lat:maneuver[1],lng:maneuver[0]},_navRouteCoords):null;
  const type=step?.maneuver?.type||'continue',modifier=step?.maneuver?.modifier||'';
  const glyph=type==='arrive'?'●':type==='uturn'?'↶':type==='roundabout'||type==='rotary'?'⟳':modifier.includes('left')?'↰':modifier.includes('right')?'↱':type==='fork'?'↗':'↑';
  $('routeNavManeuverIcon').textContent=glyph;
@@ -352,7 +352,7 @@ function showNavStep(){
  const stage=metres===null?0:metres<=18?4:metres<=60?3:metres<=200?2:metres<=500?1:0;
  $('routeNavInstructionDistance').textContent=metres===null?'Waiting for accurate turn distance':stage===4?'TURN NOW':stage===3?'Prepare to turn · '+inAppNavDistance(metres):stage===2?'Get ready · '+inAppNavDistance(metres):metres<=500?'Upcoming · '+inAppNavDistance(metres):'In '+inAppNavDistance(metres);
  const voiceKey=_navStep+':'+stage;
- if(step&&stage>0&&_navSpoken!==voiceKey&&$('routeNavVoice').checked&&'speechSynthesis' in window){
+ if(step&&stage>0&&!['continue','new name','depart'].includes(type)&&_navSpoken!==voiceKey&&$('routeNavVoice').checked&&'speechSynthesis' in window){
   _navSpoken=voiceKey;
   try{speechSynthesis.cancel();const phrase=stage===4?'Turn now. '+instruction:stage===3?'Prepare to turn in '+inAppNavDistance(metres)+'. '+instruction:'In '+inAppNavDistance(metres)+', '+instruction;speechSynthesis.speak(new SpeechSynthesisUtterance(phrase));}catch(_){}
  }
@@ -403,6 +403,27 @@ function distanceToNavigationRoute(point,coords){
   const d=Math.hypot(ax+t*dx,ay+t*dy);if(d<best)best=d;
  }
  return best;
+}
+function distanceAlongRouteToManeuver(current,target,coords){
+ if(!current||!target||!Array.isArray(coords)||coords.length<2)return distance(current,target);
+ const locate=point=>{
+  const latScale=111320,lonScale=111320*Math.cos(point.lat*Math.PI/180);let best={error:Infinity,index:0,t:0};
+  for(let i=1;i<coords.length;i++){
+   const ax=(coords[i-1][0]-point.lng)*lonScale,ay=(coords[i-1][1]-point.lat)*latScale;
+   const bx=(coords[i][0]-point.lng)*lonScale,by=(coords[i][1]-point.lat)*latScale;
+   const dx=bx-ax,dy=by-ay,len=dx*dx+dy*dy,t=len?Math.max(0,Math.min(1,-(ax*dx+ay*dy)/len)):0;
+   const error=Math.hypot(ax+t*dx,ay+t*dy);if(error<best.error)best={error,index:i-1,t};
+  }
+  return best;
+ };
+ const a=locate(current),b=locate(target);
+ if(b.index<a.index||(b.index===a.index&&b.t<a.t))return distance(current,target);
+ const segmentLength=i=>distance({lat:coords[i][1],lng:coords[i][0]},{lat:coords[i+1][1],lng:coords[i+1][0]});
+ if(a.index===b.index)return Math.max(0,(b.t-a.t)*segmentLength(a.index));
+ let total=(1-a.t)*segmentLength(a.index);
+ for(let i=a.index+1;i<b.index;i++)total+=segmentLength(i);
+ total+=b.t*segmentLength(b.index);
+ return total;
 }
 function updateNavigationMap(fix,immediate=false){
  if(!_navActive||!fix||!ensureNavigationMap())return;
