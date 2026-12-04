@@ -1977,3 +1977,34 @@ Section 35's Google Maps app handoff was based on a misunderstanding and is supe
 
 ### Phase 1 execution work order
 - The complete copy-ready prompt is maintained in `PHASE_1_EXECUTION_PROMPT.md`. Follow it as the Phase 1 work order. It includes the investigation, reversible verification-pause policy, map/GPS requirements, automated tests, deployment and acceptance criteria.
+
+
+## 46. 4 December 2026 — Phase 1 GPS foundation implementation and production backend release
+
+### Production backend and reversible GPS policy
+- Read-only inspection confirmed production project ID `uggqsvgxjhvdfkddqzyh`, `lpg-api` v67 before this release, six current `lpg_gps` rows, and 14 `lpg_gps_history` rows. `lpg_security` had no configuration rows.
+- Added one reversible policy key: `lpg_security.key='gps_verification_required'`. Its current value is `false`, so office verification is paused. If the row is absent, the API defaults to the historic safe behavior (verification required); set it to `true` to reactivate office verification later.
+- Deployed `lpg-api` v68 to the designated project only. Read-back confirmed the deployed `index.ts` content exactly matches canonical GitHub source (120,425 characters; source blob `50c010f9400783593c13366357ee00f65e807cf2`).
+- Live route generation now accepts valid saved customer entrance coordinates without office approval when the policy is false. Rejected GPS records remain excluded. Invalid, missing, out-of-range and (0,0) coordinates are excluded. Device accuracy must be >0 and <=30 m; office-manual/staff pins may have null accuracy only when their source is explicitly `office_manual` or `staff_pin`.
+- GPS capture records and GPS history are not rewritten by this policy. Delivery-completion server checks remain booking-specific and still require the exact visit GPS proof. Booking allocations, delivery history and user records were not changed.
+
+### Dashboard, consumer capture and DeliveryApp source changes
+- `dashboard/index.html`: GPS approval detail map replaced the Leaflet/MapLibre bridge-based modal renderer with direct MapLibre GL. It now has separate Road (OpenFreeMap), Esri road and Esri satellite style choices, navigation controls, draggable marker, coordinate display, resize handling, visible loading/error status and OSM raster fallback. Approval/reject actions are hidden while office verification is paused; historical records remain viewable. Dashboard route optimizer counts valid saved non-rejected coordinates and excludes invalid/(0,0) points.
+- `index.html` consumer capture: OpenFreeMap road fallback now points to actual OSM raster tiles (previous fallback variable was named OSM but actually used Esri street tiles). Consumer success message no longer says “verification pending”; it confirms that the location was received and saved.
+- `deliveryapp/app.js`: release build `20261204-v50`; route UI identifies saved but unreviewed coordinates as “CAPTURED · REVIEW PAUSED”; missing-GPS bookings remain in the existing pending list with no navigation coordinate. Invalid/(0,0) coordinates are excluded in client route parsing. Capture success status reflects immediate route eligibility.
+- `deliveryapp/index.html` script cache-buster and `deliveryapp/sw.js` cache namespace were bumped to v50 for Force update.
+- DeliveryApp's HTML already included MapLibre GL and the Leaflet bridge before this work; do not describe that library as newly added or as the confirmed cause of the original map issue. The exact original live tile failure is not conclusively established because office-PC browser/network access is not remotely observable. The detail modal was changed to direct MapLibre to remove the bridge dependency and provide deterministic fallback/error handling.
+- The Esri World Imagery service metadata was reachable during external inspection and advertises global imagery at varying resolutions. This does not prove tile imagery availability or resolution at the agency's exact location or zoom.
+
+### Tests and deployments — evidence boundary
+- Static validation passed on intermediate commit `f7fbdb54f12cd4958089628f40403661acfcab38` (GitHub Actions run `47270164762`). Subsequent changes to route status wording and invalid-coordinate client filtering triggered newer validation/build workflows; record their final results only after those jobs finish.
+- The final current source commit at time of this entry is `7ff57e8be6d4fe73a8f416731019fcf818b0190d`. Validation run `47270193057`, Pages deployment `47270192400`, and Android build `47270192950` were queued/in progress; do not claim their completion until verified.
+- Physical office-PC map rendering, satellite imagery at Katol-area zoom, marker dragging, Android GPS acquisition/accuracy, capture speed, offline sync, login and sequential navigation have not been tested on the owner's actual devices. These remain Phase 1 acceptance items; static CI and an APK build do not replace them.
+
+### Private mirror and handover
+- Private mirror `samruddhigas/SAMRUDDHI-DELIVERY-APP` has an automated five-minute sync workflow from canonical `locate/main`. A README update was committed to trigger an immediate sync after the canonical changes; confirm the sync workflow and compare Git blob hashes for `app.js`, `index.html`, `sw.js`, `android-location` and `supabase/functions/lpg-api/index.ts` before marking mirror synchronization complete.
+- ChatGPT Library handover copy must be updated from this GitHub master after the release workflows settle. Keep GitHub `PROJECT_HANDOVER.md` as the canonical source.
+
+### Phase 1 acceptance status
+- Implemented in source/backend: reversible verification pause policy, live-route eligibility for valid saved captures, zero-coordinate rejection, approval-modal renderer replacement, road/Esri/satellite choices, explicit fallback/error messaging, consumer OSM fallback correction, capture status wording, Dashboard route eligibility and DeliveryApp v50 cache update.
+- Not yet accepted: real tile rendering on office PC, satellite coverage at exact local zoom, actual Android capture/marker/manual correction, Android permission edge cases, offline capture/sync, and final production release workflow checks. Phase 1 must remain **not fully accepted** until these real-device checks are completed.
