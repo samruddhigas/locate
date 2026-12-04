@@ -1,5 +1,5 @@
 'use strict';
-const CACHE='samruddhi-delivery-v56-navigation';
+const CACHE='samruddhi-delivery-v57-navigation';
 const ASSETS=['./','./index.html','./app.css','./app.js','./manifest.json','./icon.svg'];
 self.addEventListener('message',event=>{if(event.data&&event.data.type==='SKIP_WAITING')self.skipWaiting();});
 self.addEventListener('install',event=>event.waitUntil((async()=>{const cache=await caches.open(CACHE);await cache.addAll(ASSETS);await self.skipWaiting()})()));
