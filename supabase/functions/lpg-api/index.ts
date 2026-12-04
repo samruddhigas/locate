@@ -1413,7 +1413,7 @@ Deno.serve(async (req) => {
         const isManualSave=op === "manual_save";
         const isManualEvidence=isManualSave || body.source==="office_manual" || body.source==="staff_pin";
         const acc=isManualEvidence?null:Number(body.acc ?? 5);
-        if (!consumerNo || consumerNo.length>40 || !validCoords(lat,lng) || (!isManualEvidence && (!Number.isFinite(acc) || acc<=0 || acc>30)))
+        if (!consumerNo || consumerNo.length>40 || !validCoords(lat,lng) || (!isManualEvidence && (acc===null || !Number.isFinite(acc) || acc<=0 || acc>30)))
           return Response.json({ error:"Invalid consumer number or GPS coordinates" }, { status:400, headers:cors });
         const source=isManualEvidence ? "office_manual" : (op === "approve" ? "approved" : (["manual","approved"].includes(String(body.source)) ? String(body.source) : "delivery_app"));
         const locationStatus=op === "approve" ? "approved" : (isManualEvidence ? "unverified" : "approved");
