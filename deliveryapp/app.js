@@ -347,9 +347,9 @@ function initialBearing(a,b){const rad=Math.PI/180,lat1=a.lat*rad,lat2=b.lat*rad
 function navCameraFollow(latlng,heading){
  if(!_publishedMap||!_navFollow)return;
  if(Number.isFinite(heading)&&typeof _publishedMap.setHeading==='function')_publishedMap.setHeading(heading,{ease:.25,deadzone:1});
- const size=_publishedMap.getSize();
- _publishedMap.panTo(latlng,{animate:true,duration:.35});
- _publishedMap.panBy([0,Math.round(size.y*.18)],{animate:true,duration:.35});
+ const size=_publishedMap.getSize(),current=_publishedMap.latLngToContainerPoint(latlng),target=L.point(size.x*.5,size.y*.68);
+ const offset=current.subtract(target);
+ if(Math.abs(offset.x)>1||Math.abs(offset.y)>1)_publishedMap.panBy(offset,{animate:true,duration:.35});
 }
 function onNavPosition(pos){
  const c=pos?.coords||pos,lat=Number(c?.latitude??c?.lat),lng=Number(c?.longitude??c?.lng),acc=Number(c?.accuracy??c?.acc),ts=Number(pos?.timestamp)||Date.now(),age=Date.now()-ts;
