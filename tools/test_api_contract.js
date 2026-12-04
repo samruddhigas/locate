@@ -79,8 +79,9 @@ assert.ok(app.includes("Getting location…"), "Mark Done must attempt GPS autom
 assert.ok(app.includes("navigator.geolocation.watchPosition"), "GPS capture must continuously watch for better high-accuracy fixes");
 assert.ok(app.includes("bestFix.acc<=10"), "GPS capture should stop early when a 10m or better fix is available");
 assert.ok(app.includes(")),40000);"), "GPS watch must have a bounded 30-second fresh-fix window");
-assert.ok(app.includes("const stableStop=requiresStableStop?await waitForStableStopFix(18000):null") && app.includes("captureGps(r,button,'delivery_after_mark_delivered'"), "Mark Done must acquire a fresh visit fix within a bounded 18-second window");
-assert.ok(app.includes("fresh_single_fix_with_entrance_confirmation") && app.includes("p.acc<=30"), "GPS acquisition must accept one fresh 1–30 m fix and then require entrance-pin confirmation");
+assert.ok(app.includes("const stableStop=requiresStableStop?await waitForStableStopFix(30000):null") && app.includes("captureGps(r,button,'delivery_after_mark_delivered'"), "Mark Done must acquire a fresh visit fix within a bounded 30-second window");
+assert.ok(app.includes("fresh_single_fix_with_entrance_confirmation") && app.includes("p.acc<=30"), "GPS acquisition must accept one fresh 1–30 m fix");
+assert.ok(app.includes("autoPin:true") && app.includes("options.autoPin?{lat:best.lat,lng:best.lng}"), "Mark Done must save the fresh visit GPS automatically without opening the pin picker");
 assert.ok(app.includes("String(x.consumer_no)===String(item.consumer_no)"), "GPS queue sync must remove only the matching consumer capture");
 assert.ok(!app.includes("state.pendingGps.some(g=>String(g.booking_key)===String(item.booking_key)))"), "GPS queue failures must not block delivery completion sync");
 assert.ok(app.includes("if(!selected)") && app.includes("pinPickerConfirm').disabled=offset>500||!accuracyOk"), "GPS capture must reject poor final fixes instead of saving them as precise");
