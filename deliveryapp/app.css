@@ -47,3 +47,6 @@
 .published-route-panel.navigation-active .published-route-map{position:sticky;top:70px;z-index:4;height:42vh;min-height:260px;max-height:380px;margin-top:8px}
 
 .booking-groups{display:block}.booking-group{margin:16px 0}.booking-group-title{font-size:17px;margin:14px 2px 9px;color:#183b32}.booking-group+.booking-group{border-top:1px solid var(--line);padding-top:8px}.route-next-button:disabled{opacity:.55;cursor:not-allowed}
+
+/* v55 navigation camera */
+.route-nav-position-wrap{background:transparent;border:0}.route-nav-position{width:30px;height:30px;display:grid;place-items:center;color:#fff;font-size:22px;line-height:1;text-shadow:0 1px 3px #073c80,0 0 2px #073c80;filter:drop-shadow(0 1px 2px #0008);transform-origin:50% 50%}.published-route-panel.navigation-active .published-route-map{height:58vh;min-height:360px;max-height:620px;top:64px}
