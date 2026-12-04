@@ -120,7 +120,7 @@ assert.ok(dashboard.includes("async function searchGpsOnlyConsumers()"), "Embedd
 assert.ok(dashboard.includes("'delivery_manual_lookup'"), "Embedded GPS-only search must use the dedicated manual lookup permission");
 assert.ok(api.includes('DELIVERY_BOY_MANUAL_LOOKUP'), "Manual GPS-only captures must be clearly labeled in the GPS registry");
 assert.ok(app.includes("options.autoPin?{lat:best.lat,lng:best.lng}:await chooseGpsPin(r,best)") && app.includes("pin_lat:pin.lat,pin_lng:pin.lng") && app.includes("autoPin:true"), "Mark Done must save the fresh GPS pin automatically; manual mapping still uses the draggable entrance pin");
-assert.ok(app.includes("waitForStableStopFix(18000)") && !app.includes("const warmFix="), "DeliveryApp must acquire a fresh visit fix rather than reuse a previous mapping coordinate");
+assert.ok(app.includes("waitForStableStopFix(30000)") && !app.includes("const warmFix="), "DeliveryApp must acquire a fresh visit fix rather than reuse a previous mapping coordinate");
 assert.ok(dashboard.includes("getStableDashboardStopFix(40000)") && !dashboard.includes("const warmFix="), "Dashboard delivery GPS must acquire a fresh visit fix rather than reuse a previous mapping coordinate");
 assert.ok(dashboard.includes("const payload={booking_key:String(d.orderNo||d.id||''),consumer_no:String(d.consumerNo),raw_lat:best.lat,raw_lng:best.lng,pin_lat:p.lat,pin_lng:p.lng") && dashboard.includes("showDeliveryGpsPin(d,best)"), "Dashboard Mark Done must keep raw GPS separate from the confirmed entrance pin");
 assert.ok(dashboard.includes("box.querySelectorAll('[data-location-exception]')"), "Office exception review buttons must be wired to authenticated review actions");
