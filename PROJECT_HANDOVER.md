@@ -1,6 +1,6 @@
 # SAMRUDDHI LPG PROJECT HANDOVER
 **Living technical and operational record**  
-**Last reviewed:** 3 December 2026  
+**Last reviewed:** 4 December 2026  
 **Project owner:** Samruddhi Gas Agency, Katol, Maharashtra  
 **Repository:** https://github.com/samruddhigas/locate  
 **Default branch:** `main`
@@ -42,8 +42,8 @@ The system is intended to make daily office and delivery work easier without req
 ### GitHub source of truth
 - Repository: https://github.com/samruddhigas/locate
 - Default branch: `main`
-- Latest feature release: DeliveryApp v48 (`70947770501e33fbf799691ac4e7c282ae2ae453`, app.js; `ee7b838a0c0a86d087a076f71914bde22c7cb92e`, index; `6693a86d163605e6b413210a70b8ad1b8c6802f1`, service worker), Dashboard v48 (`46858ac2ac27bdf43c7baaa39bab628bec6ad854`), and release validation (`2c02e3b75508224238c05ae0e0372d6e8601ea72`).
-- Latest code release page: https://github.com/samruddhigas/locate/commit/70947770501e33fbf799691ac4e7c282ae2ae453
+- Latest feature release: DeliveryApp v51 (app.js blob b250c25353ec78798716bcdf756812f78f894594; index blob e29abee289f5a9e7961bf3ea479667cbc392192f; service-worker blob 49dde4435ce28095474b904c7452b0f57c45b06e), Dashboard v50 (blob 6e24c6a854872c2c403dfe0b17d8cdc5585efe4f), and release validation run 47283400240 (passed).
+- Latest code release page: https://github.com/samruddhigas/locate/commit/16a483ac4c4f8d3ac859b2a94315a0dcd6ea1a5f
 
 ### Supabase production project
 - Project name: `Samruddhi-LPG-Production`
@@ -69,7 +69,7 @@ The root consumer URL is only the form entry point. A customer must receive a va
 
 ### Backend
 Supabase Edge Functions currently listed:
-- `lpg-api` — ACTIVE, version **67**, `verify_jwt=false` (the function implements its own request/session authorization; continue auditing every action).
+- `lpg-api` — ACTIVE, version **68**, `verify_jwt=false` (the function implements its own request/session authorization; continue auditing every action).
 - `deliveryapp` — ACTIVE, version **3**, `verify_jwt=false`.
 
 Do not assume `deliveryapp` function version 3 is the app's entire implementation. The standalone PWA in `deliveryapp/` is the canonical delivery runtime. The Dashboard now shares this standalone app URL; its legacy embedded HTML template remains in source but is no longer used to generate or export customer-data app files.
@@ -99,7 +99,7 @@ This list is based on prior project work and source references; re-check the liv
 - Avoid duplicate delivery records and duplicate GPS submissions.
 - Keep audit/history data where designed.
 - A consumer's approved GPS pin must not be silently overwritten by an unreviewed capture.
-- Route publication should use only eligible/approved coordinates according to the current rules.
+- Route generation follows the reversible gps_verification_required policy: while false, valid saved non-rejected entrance coordinates are eligible immediately; invalid, missing, or zero coordinates remain excluded.
 - Preserve existing consumer and delivery data. No “reset database” or destructive cleanup as a debugging shortcut.
 
 ---
@@ -2008,3 +2008,32 @@ Section 35's Google Maps app handoff was based on a misunderstanding and is supe
 ### Phase 1 acceptance status
 - Implemented in source/backend: reversible verification pause policy, live-route eligibility for valid saved captures, zero-coordinate rejection, approval-modal renderer replacement, road/Esri/satellite choices, explicit fallback/error messaging, consumer OSM fallback correction, capture status wording, Dashboard route eligibility and DeliveryApp v50 cache update.
 - Not yet accepted: real tile rendering on office PC, satellite coverage at exact local zoom, actual Android capture/marker/manual correction, Android permission edge cases, offline capture/sync, and final production release workflow checks. Phase 1 must remain **not fully accepted** until these real-device checks are completed.
+
+## 47. 4 December 2026 — DeliveryApp v51 road-map fallback hardening and regression validation
+
+### Canonical source changes
+- deliveryapp/app.js is now build 20261204-v51. The customer entrance-pin picker and route overview use OpenStreetMap raster tiles (https://tile.openstreetmap.org/{z}/{x}/{y}.png) as the road-map fallback when the OpenFreeMap MapLibre style fails. This removes the prior inconsistent Esri World Street Map fallback from those DeliveryApp paths.
+- The pin-picker reports road fallback tile success/failure and satellite imagery tile success/failure. It only displays that satellite imagery tiles loaded after a real Esri tile-load event; an imagery error remains visible and does not claim satellite is working.
+- deliveryapp/index.html script cache-buster is v51 and deliveryapp/sw.js cache namespace is samruddhi-delivery-v51-gps-foundation. Force update/cache invalidation is advanced for the hosted PWA.
+- Dashboard GPS approval detail remains direct MapLibre GL with OpenFreeMap road style, OpenStreetMap raster road fallback, Esri road and Esri World Imagery styles, draggable pin, resize handling, and explicit errors. Consumer LocationCapture and DeliveryApp entrance-pin capture continue to use Leaflet with the MapLibre GL bridge and independent raster fallback layers. This source inspection does not establish that external tile requests render on the owner’s office PC or Android device.
+- Root-cause boundary: the DeliveryApp entrance/route road fallback previously depended on Esri street tiles, unlike the consumer and Dashboard OpenStreetMap fallback. That inconsistency is corrected. The original blank-tile incident’s exact live cause (tile request failure, network filtering, WebGL/GPU, or device/browser condition) remains unproven until browser console/network and physical-device checks are completed.
+
+### Backend and production data
+- Supabase project remains only uggqsvgxjhvdfkddqzyh, status ACTIVE_HEALTHY; lpg-api remains ACTIVE v68 and deliveryapp remains ACTIVE v3.
+- Deployed lpg-api v68 read-back matches canonical supabase/functions/lpg-api/index.ts (Git blob 50c010f9400783593c13366357ee00f65e807cf2; deployed function SHA-256 e2f9a3ceb578afe1993a74e58e82190c9e7b06f8fb70193e553f5d0df17a64c0).
+- Read-only live check: lpg_security.gps_verification_required=false; lpg_gps contains 6 rows; lpg_gps_history contains 14 rows. These counts are observations, not a claim that every saved pin is physically verified.
+- No database migration or data write was made for v51. No customer, GPS, booking, delivery history, allocation, route or user records were changed by the map fallback release. Delivery-completion security remains server-side and booking-specific.
+
+### Automated tests and build artifacts
+- GitHub Actions static validation run 47283400240 passed on commit 16a483ac4c4f8d3ac859b2a94315a0dcd6ea1a5f: GPS source contracts 64/64; sequential in-app navigation tests passed; API contract tests passed; route optimizer synthetic regression passed (804.59 km greedy to 602.01 km after 2-opt); 3 HTML pages and 3 inline scripts checked.
+- Android debug APK build run 47283400275 passed. Artifact samruddhi-delivery-android-debug, ID 15815339792, ZIP digest sha256:2db658dfe248a34df31d173d582ba49a461be58853e36a1db977a7f83e701c59. Extracted app-debug.apk SHA-256: be506642a046c29575397d166f29192f1066801552e0e209e044b730b6d5af77. This is a debug/test APK, not a production-signed release.
+- Earlier intermediate validation runs failed because existing test assertions still expected the old Esri fallback and v50 cache identifiers. Those test contracts were updated to match v51/OSM; the final validation run above passed.
+
+### Private mirror synchronization
+- Private mirror samruddhigas/SAMRUDDHI-DELIVERY-APP auto-sync commit: c26103f24c376f133e8d7b9bb4389bd2d20697ca (Auto-sync DeliveryApp from locate 16a483a).
+- Canonical and private mirror Git blob hashes match for app.js (b250c25353ec78798716bcdf756812f78f894594), index.html (e29abee289f5a9e7961bf3ea479667cbc392192f), sw.js (49dde4435ce28095474b904c7452b0f57c45b06e), and supabase/functions/lpg-api/index.ts (50c010f9400783593c13366357ee00f65e807cf2). Android Gradle source files checked also match. Mirror README was updated to v51.
+
+### Deployment and physical acceptance boundary
+- The GitHub Pages deployment for this exact v51 commit was not independently confirmed in the available deployment evidence, and the public Pages URLs could not be fetched in this session. Treat live publication as pending verification, not as a success claim.
+- Not physically tested: office-PC approval map road/Esri/satellite rendering, Katol-area satellite zoom coverage, modal reopen/resize, real marker dragging, Android permission prompts, GPS acquisition/accuracy/timeouts, manual entrance correction, offline capture/sync, consumer one-time-link save, delivery login and in-app navigation.
+- Phase 1 remains NOT FULLY ACCEPTED until those office-PC and Android checks pass. Automated CI, backend read-back, and APK compilation are not substitutes for field testing.
