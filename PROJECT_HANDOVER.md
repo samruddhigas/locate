@@ -2382,3 +2382,8 @@ The driver reported that the app announced instructions such as "Turn left at 8 
 - Enable device media volume and test voice guidance in motion only in a safe, permitted environment.
 - Confirm the card shows a distance before the turn (not only "8 m"), advances through preparation and "TURN NOW", and does not repeat the same voice alert continuously.
 - Confirm the app reroutes after a real deviation and the route still ends at the assigned customer.
+
+
+## v58 navigation distance accuracy refinement
+- Turn distance is now measured along the returned road geometry (projected current GPS position to the maneuver along route segments), rather than straight-line distance to the maneuver coordinate. If the maneuver is behind the current route position or route geometry is unavailable, it safely falls back to straight-line distance.
+- Voice guidance skips ordinary "continue"/"new name" steps so it does not speak every straight-road segment as if it were a turn. Turn alerts remain staged at approximately 500 m, 200 m, 60 m and 18 m.
