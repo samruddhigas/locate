@@ -377,8 +377,8 @@ function setNavigationRouteGeometry(coords){
  try{_navMapLibre.getSource('samruddhi-nav-route').setData({type:'FeatureCollection',features:[{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:coords}}]});}catch(_){}
 }
 function distanceToNavigationRoute(point,coords){
- if(!point||!Array.isArray(coords)||coords.length<2)return Infinity;
- const latScale=111320,lonScale=111320*Math.cos(Number(point.lat)*Math.PI/180),px=0,py=0;
+ if(!point||!Array.isArray(coords)||coords.length<2)return 0;
+ const latScale=111320,lonScale=111320*Math.cos(Number(point.lat)*Math.PI/180);
  let best=Infinity;
  for(let i=1;i<coords.length;i++){
   const ax=(coords[i-1][0]-point.lng)*lonScale,ay=(coords[i-1][1]-point.lat)*latScale;
