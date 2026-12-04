@@ -90,7 +90,7 @@ assert.ok(app.includes("delivery_manual_lookup"), "DeliveryApp must support GPS-
 assert.ok(app.includes("pendingGps:state.pendingGps"), "Offline GPS captures must persist across reloads");
 assert.ok(app.includes("Delivery NOT marked done. Valid GPS (1–30 m) is required."), "Delivery must remain pending if GPS capture fails");
 assert.ok(api.includes('acc > 30'), "Server must enforce a realistic 30m maximum GPS accuracy");
-assert.ok(api.includes("const singleValidFix=cleanReadings.length===1&&acc<=30&&cleanReadings[0].acc<=30"), "Delivery GPS must accept one valid 1–30 m reading before entrance-pin confirmation");
+assert.ok(api.includes("const singleValidFix=cleanReadings.length===1&&acc<=30&&cleanReadings[0].acc<=30"), "Delivery GPS must accept one valid fresh 1–30 m reading");
 assert.ok(api.includes("readingSpan<8000||clusterSpread>20"), "When multiple readings are supplied, delivery GPS must retain the 3-reading, 8-second, 20-metre stationary cluster gate");
 assert.ok(api.includes("const singleFreshFix=cleanReadings.length===1&&acc<=30") && api.includes("Math.abs(Date.now()-cleanReadings[0].ts)<=60*1000"), "Consumer link capture must accept one fresh 1–30 m reading only within 60 seconds");
 assert.ok(api.includes('"delivery_manual_lookup"'), "Server must permit GPS-only consumer lookup for delivery accounts");
@@ -119,7 +119,7 @@ assert.ok(dashboard.includes("APP.pendingGps"), "Embedded DeliveryApp must persi
 assert.ok(dashboard.includes("async function searchGpsOnlyConsumers()"), "Embedded DeliveryApp must support GPS-only consumer search");
 assert.ok(dashboard.includes("'delivery_manual_lookup'"), "Embedded GPS-only search must use the dedicated manual lookup permission");
 assert.ok(api.includes('DELIVERY_BOY_MANUAL_LOOKUP'), "Manual GPS-only captures must be clearly labeled in the GPS registry");
-assert.ok(app.includes("const selected=await chooseGpsPin(r,best)") && app.includes("pin_lat:pin.lat,pin_lng:pin.lng"), "Mark Done GPS capture must confirm the movable entrance pin before saving");
+assert.ok(app.includes("options.autoPin?{lat:best.lat,lng:best.lng}:await chooseGpsPin(r,best)") && app.includes("pin_lat:pin.lat,pin_lng:pin.lng") && app.includes("autoPin:true"), "Mark Done must save the fresh GPS pin automatically; manual mapping still uses the draggable entrance pin");
 assert.ok(app.includes("waitForStableStopFix(18000)") && !app.includes("const warmFix="), "DeliveryApp must acquire a fresh visit fix rather than reuse a previous mapping coordinate");
 assert.ok(dashboard.includes("getStableDashboardStopFix(40000)") && !dashboard.includes("const warmFix="), "Dashboard delivery GPS must acquire a fresh visit fix rather than reuse a previous mapping coordinate");
 assert.ok(dashboard.includes("const payload={booking_key:String(d.orderNo||d.id||''),consumer_no:String(d.consumerNo),raw_lat:best.lat,raw_lng:best.lng,pin_lat:p.lat,pin_lng:p.lng") && dashboard.includes("showDeliveryGpsPin(d,best)"), "Dashboard Mark Done must keep raw GPS separate from the confirmed entrance pin");
