@@ -1908,6 +1908,7 @@ body.delivery-restricted .logged-in-bar #loggedInRole { display:none !important;
             <!-- GPS verification is paused; this map remains available for historical inspection and coordinate correction. -->
             <div style="display:flex;gap:8px;padding:8px 12px;background:var(--surface2);">
               <button type="button" class="btn" onclick="setApprovalDetailMapLayer('road')">Road map</button>
+              <button type="button" class="btn" onclick="setApprovalDetailMapLayer('esri')">Esri road</button>
               <button type="button" class="btn" onclick="setApprovalDetailMapLayer('satellite')">Satellite</button>
             </div>
             <div id="adMap" style="height:260px;min-height:220px;background:#e5e7eb;"></div>
@@ -9447,13 +9448,17 @@ function _approvalSatelliteStyle(){
 function _approvalOsmRoadStyle(){
   return {version:8,sources:{osm:{type:'raster',tiles:['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],tileSize:256,maxzoom:19,attribution:'© OpenStreetMap contributors'}},layers:[{id:'osm-road',type:'raster',source:'osm',minzoom:0,maxzoom:22}]};
 }
+function _approvalEsriRoadStyle(){
+  return {version:8,sources:{esriRoad:{type:'raster',tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:19,attribution:'Tiles © Esri'}},layers:[{id:'esri-road',type:'raster',source:'esriRoad',minzoom:0,maxzoom:22}]};
+}
 function setApprovalDetailMapLayer(mode){
   if(!_adMap)return;
-  _adMapMode=mode==='satellite'?'satellite':'road';
+  _adMapMode=['satellite','esri'].includes(mode)?mode:'road';
   _adRoadErrors=0;
   const status=document.getElementById('adMapStatus');
-  if(status)status.textContent=_adMapMode==='satellite'?'Loading Esri satellite imagery…':'Loading road map…';
+  if(status)status.textContent=_adMapMode==='satellite'?'Loading Esri satellite imagery…':_adMapMode==='esri'?'Loading Esri road map…':'Loading road map…';
   if(_adMapMode==='satellite')_adMap.setStyle(_approvalSatelliteStyle());
+  else if(_adMapMode==='esri')_adMap.setStyle(_approvalEsriRoadStyle());
   else _adMap.setStyle(_adRoadFallbackUsed?_approvalOsmRoadStyle():'https://tiles.openfreemap.org/styles/liberty');
 }
 function openApprovalDetail(cno, isApproved) {
