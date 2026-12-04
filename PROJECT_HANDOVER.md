@@ -2260,3 +2260,33 @@ Section 35's Google Maps app handoff was based on a misunderstanding and is supe
 - Static validation passed on commit `0be522b49735ecd8d5adccbcb9c7e2c76c1be139`; the final static-validator-only commit is `ff3f5f285b7a10afe4088165e1be54a7d1e60e7c` and its run should be checked before declaring final validation complete.
 - The validation suite covers the in-panel arrival action, separate Pending/Delivered sections, and live GPS follow/heading-up code paths.
 - Physical Android acceptance is still required for heading sensors, WebView GPS callbacks, continuous movement, actual arrival threshold, completion and rerouting. Do not claim Google Maps service parity or completed real-device acceptance until tested.
+
+
+---
+
+# Live navigation camera and native GPS heading fix — 4 December 2026 (v55)
+
+**Hosted DeliveryApp build:** `20261204-v55`  
+**Canonical repository:** `samruddhigas/locate`  
+**Supabase:** no API deployment or database changes; use only project `uggqsvgxjhvdfkddqzyh`.
+
+## Screenshot diagnosis
+The v54 screenshot showed the six-stop route overview still dominating the navigation map, with a small live location marker, no visible direction arrow, and a map camera that did not keep the road ahead in view. The navigation panel's “8 m to next turn” is the distance to the next routing maneuver, not the 885 m customer distance; these are separate measures.
+
+## v55 changes
+- Navigation camera now keeps the live vehicle position in the lower third of the map, leaving more road visible ahead. It follows accepted fresh GPS fixes with smooth pan animation and zooms in for the active stop.
+- Added a clear direction arrow for the current vehicle position. It rotates with the best available heading.
+- Native Android GPS callback now forwards `Location.speed` and `Location.bearing` when the device provides them. If heading is unavailable, the web app derives bearing from successive fresh GPS fixes while the device is moving.
+- Navigation view suppresses the other numbered customer pins while retaining the active destination pin, reducing visual clutter. The all-stop route overview is restored when navigation is stopped.
+- The all-route overview line is prevented from appearing over the active turn-by-turn route if its asynchronous routing request finishes late.
+- Very stale fixes and very weak fixes above 150 m accuracy are excluded from live navigation updates. The arrival Mark Done rule remains strict: current stop within 35 m and GPS accuracy 35 m or better; the existing secure fresh-visit GPS/backend completion flow remains unchanged.
+- Web app build, script cache-buster and service-worker cache namespace advanced to v55.
+
+## APK requirement
+This release changes `MainActivity.kt` to expose native Android speed and bearing. **A new APK is required** for the native heading/speed callback. A hosted Force update alone cannot add this native bridge to an already-installed APK. The hosted web assets still update through Force update, but the improved native heading feed becomes available only after installing the v55 APK.
+
+## Verification status
+- Static validation and navigation regression tests were updated for the v55 camera and native heading contract; check the associated GitHub Actions runs before treating them as passed.
+- Android Gradle build must complete successfully and its APK artifact must be produced before distribution.
+- No actual Android device is available to this development environment. Physical movement, compass heading, route-following smoothness, GPS drift and arrival must still be tested on the delivery phone.
+- Do not claim Google Maps parity, live traffic support, tilt/perspective camera, or Phase 1 acceptance. This remains OpenStreetMap/OSRM-based routing with device GPS.
