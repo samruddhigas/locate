@@ -1915,3 +1915,65 @@ Section 35's Google Maps app handoff was based on a misunderstanding and is supe
 ### Remaining data and acceptance boundary
 - Screenshot state: 61 bookings assigned, 6 with usable GPS, 55 without GPS. The system must keep all 61 assigned bookings visible and pending as applicable. Only actual eligible coordinates can be placed on a geographically correct route. Capture/approve the remaining customer entrance pins through the existing consumer lookup / GPS capture workflow; do not auto-approve or substitute area-centre estimates.
 - Route navigation must continue to use the existing in-app navigation and sequential-stop workflow; no external navigation handoff or daily office route publishing is introduced by this change.
+
+
+## 45. 4 December 2026 — Master remaining-work register and Phase 1 execution brief
+
+### Verified release status and unresolved defects
+- GitHub Pages deployment and automated validation passed for the latest GPS approval renderer changes (validation run `47049910144`; Pages deployment run `47049908626`). Android debug APK compilation/upload passed for commit `40ae525aff80cf541a0a16b0a5ab16f52b596a74` (workflow run `47049835797`). These prove automated source checks, hosted deployment workflow and APK compilation only; they do not prove live map tiles, satellite imagery, GPS accuracy, login, route guidance or offline sync on physical devices.
+- Owner's latest screenshots still showed blank map tiles for Road/Esri/Satellite in the GPS approval modal. MapLibre/OpenFreeMap renderer alignment was committed and deployed, but actual office-PC map rendering remains unverified. Treat the map issue as unresolved until live acceptance passes.
+- Latest screenshot showed 61 assigned pending bookings, 6 with GPS and 55 without GPS. Keep all assigned bookings visible in Pending Deliveries; only valid actual coordinates can be map/navigation stops. Never invent or geocode area-centre coordinates.
+- Owner instructed that office GPS verification be paused and every valid captured location become eligible for optimization. Current route eligibility still requires office-approved permanent GPS or eligible temporary GPS. This policy change is NOT yet implemented end-to-end. Phase 1 must implement it reversibly while preserving historical approval records.
+
+### Phase 1 — GPS foundation (next execution; highest priority)
+1. Diagnose and fix blank GPS approval map tiles using the working DeliveryApp MapLibre/OpenFreeMap pattern. Inspect style/source/sprite/glyph requests, WebGL, CSP, script order, modal sizing, console and network errors; do not keep adding blind tile URLs.
+2. Make road/satellite controls truthful and functional. Verify real satellite imagery and zoom in the actual office area; provide clear fallback/error status if a free provider does not supply imagery.
+3. Make office approval, DeliveryApp capture and consumer location-link maps use consistent interaction: zoom, pan, movable entrance pin, exact coordinate display, persistence through layer switching/modal reopen and save.
+4. Improve bounded Android GPS acquisition, permission handling, accuracy reporting, timeout/retry and manual pin correction. Eliminate indefinite waits and preserve capture history.
+5. Implement a reversible “office verification paused” policy across Supabase API and every client filter: all valid saved captured coordinates become immediately route-eligible; missing, zero, malformed or invalid coordinates remain excluded. Preserve old approved/rejected/capturing/history rows and allow future reactivation through one policy switch. Do not weaken official delivery-completion proof.
+6. Add tests for map load/failure/retry, modal reopen/resize, layer switching, zoom/pan, pin-coordinate synchronization, GPS permission/accuracy/timeout, manual correction, eligibility policy, invalid coordinates and historical-state preservation.
+7. Deploy/read back the correct Supabase function if changed; deploy Pages; build/upload APK; bump Force update/cache IDs; synchronize private DeliveryApp mirror and handover. Record exact evidence; do not claim physical testing unless performed.
+
+### Phase 2 — route engine and navigation (after Phase 1)
+1. Generate live routes automatically from each signed-in delivery person's already-assigned pending bookings; no daily office route publishing.
+2. Keep every assigned pending booking in Pending Deliveries. GPS-available bookings alone receive route numbering, map pins and navigation controls; GPS-missing bookings remain unnumbered with no navigation button.
+3. Use only actual valid customer entrance coordinates; no approximate area-centre geocoding or fabricated pins.
+4. Verify road-network travel-time optimization, stop ordering, depot origin, route line/geometry, in-app turn guidance, active-stop highlighting and Next Stop progression.
+5. Recalculate remaining route after each successful completion without changing original allocations.
+6. Test zero eligible GPS, one stop, 2–40 stops, over 40 stops, OSRM timeout/unavailability and incomplete-matrix fallback.
+7. Keep optimization sequence-only within fixed office allocations. Never auto-transfer, reassign or rebalance bookings.
+
+### Phase 3 — DeliveryApp operational reliability
+1. Audit Android login, session persistence, role checks and assigned-booking authorization; resolve invalid login reports without exposing/resetting PINs without authorization.
+2. Enforce correct GPS evidence for delivery completion according to the agreed workflow; distinguish location capture from official HPCL delivery confirmation.
+3. Test Mark Done with good/poor GPS, permission denied, timeout, offline mode, app restart and reconnection.
+4. Queue offline actions safely, prevent duplicates, retry sync and reconcile server acknowledgements without losing local work.
+5. Ensure completed bookings leave the active route and remain in completion/history records; protect against duplicate taps/replay.
+6. Verify Android UI, Force update, service-worker cache invalidation, map responsiveness and low-network behavior on actual phones.
+7. Delivery boys use only the separate DeliveryApp, not the office Dashboard.
+
+### Phase 4 — Office Dashboard and data operations
+1. Audit dashboard login, admin/staff permissions, account recovery and role-restricted actions.
+2. Test Pending Today search/filter for every authorized login; keep the single pending-delivery list authoritative.
+3. Audit consumer master and pending booking imports, duplicate prevention, Order Number uniqueness and date-wise summaries.
+4. Verify consumer master/delivered-cylinder synchronization and reconcile against uploaded HPCL files; do not infer missing records.
+5. Audit manual allocation, fixed delivery areas, office-controlled reassignment and audit trail. Never transfer/reassign automatically.
+6. Verify GPS history, capture metadata, correction, paused-verification indicator and future reactivation control.
+7. Verify dashboard route analysis is advisory and respects office allocations.
+8. Recheck reporting, finance/GST and bank reconciliation only against documented scope; do not claim undeployed panels work.
+
+### Phase 5 — production acceptance, security and handover
+1. Run complete regression across Dashboard, consumer location capture, Supabase API and DeliveryApp.
+2. Verify Supabase RLS, role authorization, expected-project guard, Edge Function JWT/auth behavior and logs; do not weaken security to fix login.
+3. Revisit backup/restore design and perform a safe test only after explicit scope approval (previously deferred).
+4. Resolve office allocation exceptions only with owner/office instruction: last audit reported 39 Allocation Pending bookings and 6 bookings assigned to PRAFUL without a matching active delivery login. Do not auto-assign or create credentials.
+5. Deploy production changes, verify deployed versions/source hashes and build a fresh APK from the same final commit.
+6. Synchronize canonical repo, private DeliveryApp mirror, GitHub handover and Library reference copy; refresh Library version metadata before overwriting.
+7. Publish a final acceptance matrix with passed, failed and not-physically-tested items. CI/build success alone is not production acceptance.
+
+### Business/data exceptions requiring office decision — not code auto-fixes
+- Last read-only audit reported 39 pending bookings with `Allocation Pending` and 6 bookings assigned to `PRAFUL` without a matching active delivery-role login. Office must decide the correct allocation/account setup. Preserve current assignments until instructed.
+- The 61 assigned / 6 GPS / 55 GPS-missing screenshot is a point-in-time app state, not a permanent database count. Re-read live data before operational action.
+
+### Phase 1 execution work order
+- The complete copy-ready prompt is maintained in `PHASE_1_EXECUTION_PROMPT.md`. Follow it as the Phase 1 work order. It includes the investigation, reversible verification-pause policy, map/GPS requirements, automated tests, deployment and acceptance criteria.
