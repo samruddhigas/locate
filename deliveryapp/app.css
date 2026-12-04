@@ -42,3 +42,6 @@
 .route-stop-active{border:2px solid #1768c7!important;background:#f0f6ff}
 .route-stop-active .route-stop-badge{background:#1768c7}
 @media(max-width:420px){.published-route-map{height:54vh;min-height:330px}.route-nav-actions{flex-wrap:wrap}.route-next-button{min-width:100%}}
+
+/* Keep the live route map in view while the driver scrolls through navigation details. */
+.published-route-panel.navigation-active .published-route-map{position:sticky;top:70px;z-index:4;height:42vh;min-height:260px;max-height:380px;margin-top:8px}
