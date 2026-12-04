@@ -8725,7 +8725,7 @@ async function buildRouteOptimizer() {
     const gpsIsApproved = gps && (isTemporary || gps.status === 'approved' || gps.source === 'approved' || gps.source === 'staff_pin') &&
       Number.isFinite(Number(gps.lat)) && Number(gps.lat) >= -90 && Number(gps.lat) <= 90 &&
       Number.isFinite(Number(gps.lng)) && Number(gps.lng) >= -180 && Number(gps.lng) <= 180;
-    if (gps && gps.status!=='rejected' && Number.isFinite(Number(gps.lat)) && Number.isFinite(Number(gps.lng)) && Number(gps.lat)>=-90 && Number(gps.lat)<=90 && Number(gps.lng)>=-180 && Number(gps.lng)<=180) {
+    if (gps && gps.status!=='rejected' && Number.isFinite(Number(gps.lat)) && Number(gps.lat)>=-90 && Number(gps.lat)<=90 && Number.isFinite(Number(gps.lng)) && Number(gps.lng)>=-180 && Number(gps.lng)<=180 && !(Number(gps.lat)===0&&Number(gps.lng)===0) && (gps.acc==null?['office_manual','staff_pin'].includes(String(gps.source||'')):(Number(gps.acc)>0&&Number(gps.acc)<=30))) {
       byDM.get(dm).push({
         area:p.area || 'GPS customer stop',
         consumers:[p],
