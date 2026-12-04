@@ -168,15 +168,34 @@ class MainActivity : Activity() {
     private fun fetchFusedLocation(callbackId: String) {
         val client = LocationServices.getFusedLocationProviderClient(this)
         val cancellation = CancellationTokenSource()
+        val handler = Handler(Looper.getMainLooper())
+        var completed = false
+        // Bound stalled fused-location Tasks and fall back to GPS/network providers.
+        val fallback = Runnable {
+            if (!completed) {
+                completed = true
+                cancellation.cancel()
+                fetchPlatformLocation(callbackId, null)
+            }
+        }
+        handler.postDelayed(fallback, 8_000L)
         client.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, cancellation.token)
             .addOnSuccessListener { location ->
+                if (completed) return@addOnSuccessListener
+                completed = true
+                handler.removeCallbacks(fallback)
                 if (location != null && isFreshLocation(location) && location.accuracy <= 10f) {
                     sendGps(callbackId, location)
                 } else {
                     fetchPlatformLocation(callbackId, location?.takeIf { isFreshLocation(it) })
                 }
             }
-            .addOnFailureListener { fetchPlatformLocation(callbackId, null) }
+            .addOnFailureListener {
+                if (completed) return@addOnFailureListener
+                completed = true
+                handler.removeCallbacks(fallback)
+                fetchPlatformLocation(callbackId, null)
+            }
     }
 
     @SuppressLint("MissingPermission")
