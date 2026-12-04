@@ -21,7 +21,7 @@ assert(source.includes("async function optimizeLiveRouteByRoadTime(stops)") && s
 assert(source.includes("rows.filter(stop=>!!getCoords(stop)).forEach") && source.includes("GPS is captured automatically when you mark delivery done"),"Route stop list must hide missing-GPS bookings while preserving them in assigned bookings");
 assert(source.includes("Live route · assigned pending bookings") && source.includes("CAPTURED · REVIEW PAUSED"),"Route UI must distinguish live assigned route and captured GPS while office verification is paused");
 assert(/const APP_BUILD='20261204-v\d+'/.test(source) && source.includes("Build '+APP_BUILD+' loaded."),"Force-update banner must expose the currently loaded build");
-assert(source.includes("const APP_BUILD='20261204-v54'") && html.includes("app.js?v=20261204-gps-foundation-v54"),"Release build and script cache-buster must match v54");
+assert(source.includes("const APP_BUILD='20261204-v55'") && html.includes("app.js?v=20261204-navigation-v55"),"Release build and script cache-buster must match v55");
 const sw=fs.readFileSync(path.join(__dirname,"..","deliveryapp","sw.js"),"utf8");
 assert(sw.includes("samruddhi-delivery-v54-gps-foundation") && !sw.includes("samruddhi-delivery-v51-gps-foundation"),"Service worker must use a fresh v52 cache namespace");
 assert(source.includes("streetFallback") && source.includes("maxNativeZoom:19"),"Location pin map must have a road fallback and usable satellite zoom");
@@ -37,7 +37,7 @@ assert.equal(getCoordsFn({lat:"",lng:""}),null,"Blank coordinates must not becom
 assert(html.includes("maplibre-gl.js")&&html.includes("leaflet-maplibre-gl.js"),"MapLibre/Leaflet adapter missing");
 assert(html.includes('id="routeNavInstruction"')&&html.includes('id="routeNavNext"')&&html.includes('id="routeNavFollow"'),"In-app navigation controls missing");
 assert(source.includes("watchPosition(onNavPosition")&&source.includes("requestNativeGps(onNavPosition"),"Navigation must use browser and native live GPS");
-assert(source.includes("acc>250") && source.includes("navigation-active"),"Live map must keep usable coarse GPS motion and stay visible during navigation");
+assert(source.includes("acc>150") && source.includes("navigation-active"),"Live map must reject very weak/stale GPS and stay visible during navigation");
 assert(source.includes("Mark Done — Cylinder Delivered") && source.includes("to next turn"),"Navigation must detect arrival and show live distance to the next turn");
 assert(source.includes("autoPin:true") && source.includes("options.autoPin?{lat:best.lat,lng:best.lng}"),"Mark Done must save the fresh GPS pin automatically without opening a manual pin picker");
 assert(source.includes("if(resetProgress&&_navActive&&_navFix)fetchInAppDirections()"),"Remaining route must request new turn-by-turn directions after delivery completion");
@@ -93,4 +93,6 @@ console.log("In-app navigation tests passed: no external app handoff, MapLibre/O
 
 assert(source.includes("function completeCurrentNavigationStop()") && source.includes("Mark Done — Cylinder Delivered"),"Navigation must provide a Mark Done action after GPS-confirmed arrival");
 assert(source.includes("Pending deliveries") && source.includes("Delivered") && source.includes("function createBookingCard"),"Pending and delivered bookings must render in separate sections");
-assert(source.includes("setHeading(heading") && source.includes("panTo(ll,{animate:true,duration:.25})") && source.includes("function initialBearing"),"Navigation must continuously follow GPS and rotate heading-up using device heading or movement bearing");
+assert(source.includes("setHeading(heading") && source.includes("function navCameraFollow") && source.includes("panBy([0,Math.round(size.y*.18)]") && source.includes("function initialBearing") && source.includes("bearing==null?null:Number(bearing)"),"Navigation must follow GPS with a lower-third camera, heading-up rotation and native bearing fallback");
+assert(source.includes("if(_navActive&&p.kind==='stop'&&!p.active)return;") && source.includes("route-nav-position-wrap"),"Navigation view must declutter stop markers and show a direction arrow for the live vehicle");
+assert(native.includes("location.hasBearing()") && native.includes("location.hasSpeed()"),"Native GPS callback must expose device bearing and speed to the navigation camera");
