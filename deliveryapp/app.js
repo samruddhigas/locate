@@ -380,7 +380,7 @@ function updateNavigationMap(fix,immediate=false){
  if(!_navActive||!fix||!ensureNavigationMap())return;
  if(!_navMapMarker){
   const node=document.createElement('div');node.className='nav-map-vehicle';node.innerHTML='<span></span>';
-  _navMapMarker=new maplibregl.Marker({element:node,anchor:'center',rotationAlignment:'map'}).setLngLat([fix.lng,fix.lat]).addTo(_navMapLibre);
+  _navMapMarker=new maplibregl.Marker({element:node,anchor:'center',rotationAlignment:'viewport'}).setLngLat([fix.lng,fix.lat]).addTo(_navMapLibre);
  }else _navMapMarker.setLngLat([fix.lng,fix.lat]);
  if(Number.isFinite(fix.heading)){_navCameraBearing=fix.heading;const node=_navMapMarker.getElement();if(node)node.style.setProperty('--vehicle-heading',fix.heading+'deg');}
  if(!_navFollow)return;
