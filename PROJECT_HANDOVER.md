@@ -2238,3 +2238,25 @@ Section 35's Google Maps app handoff was based on a misunderstanding and is supe
 - Test weak GPS and network loss, queued GPS/completion synchronization, and retry behavior.
 - Confirm missing-GPS bookings remain visible in the ordinary assigned list and no allocation or booking transfer occurs.
 - Do not claim Google Maps parity, physical-device acceptance, or Phase 1 completion until these tests pass.
+
+
+---
+
+# DeliveryApp navigation and booking-list update — 4 December 2026 (v54)
+
+**Hosted app build:** `20261204-v54`  
+**Canonical repository:** `samruddhigas/locate`  
+**Backend:** no Supabase deployment or database mutation; continue using only project `uggqsvgxjhvdfkddqzyh`.
+
+## Driver-facing changes
+- Delivery bookings are rendered in two separate sections: **Pending deliveries** and **Delivered**. Search applies to both. A locally completed offline delivery appears in Delivered with a waiting-to-sync status; server completion remains governed by the existing authenticated delivery-completion API.
+- When live navigation GPS confirms the current stop is within 35 metres and has reported accuracy of 35 metres or better, the navigation panel enables **Mark Done — Cylinder Delivered**. It calls the same `completeBooking` flow as the Pending list, including fresh visit GPS capture, backend completion validation, offline queue handling, and route refresh. It does not bypass completion validation.
+- When the driver is outside the arrival threshold or GPS accuracy is insufficient, the navigation Mark Done action is disabled.
+- Navigation map now follows every accepted live GPS update while follow mode is on. A pinned Leaflet rotation plugin provides heading-up map rotation using device GPS heading where available, or a movement-derived bearing when the device is moving. The map and next-turn distance update with live fixes.
+- The existing blue route, spoken next-turn instruction and automatic route recalculation remain in place. If heading data is unavailable or the rotation plugin cannot load, the map can still follow the live position north-up; rotation is not guaranteed in that fallback state.
+- Web asset, stylesheet and service-worker cache versions are v54. No native Android source changed; the existing APK shell can receive the hosted changes through **Force update**.
+
+## Automated verification
+- Static validation passed on commit `0be522b49735ecd8d5adccbcb9c7e2c76c1be139`; the final static-validator-only commit is `ff3f5f285b7a10afe4088165e1be54a7d1e60e7c` and its run should be checked before declaring final validation complete.
+- The validation suite covers the in-panel arrival action, separate Pending/Delivered sections, and live GPS follow/heading-up code paths.
+- Physical Android acceptance is still required for heading sensors, WebView GPS callbacks, continuous movement, actual arrival threshold, completion and rerouting. Do not claim Google Maps service parity or completed real-device acceptance until tested.
