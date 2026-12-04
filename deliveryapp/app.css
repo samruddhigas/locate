@@ -82,3 +82,15 @@
 .navigation-active .route-nav-status{order:7;min-height:34px}
 .navigation-active .route-nav-instruction{padding:9px 12px}
 @media(max-width:420px){.navigation-active #routeNavMap{height:calc(100dvh - 390px);min-height:250px}}
+
+
+/* v58: anticipatory, spoken maneuver guidance with a prominent Google-style turn card. */
+.navigation-active .route-nav-instruction{display:flex;align-items:center;gap:13px;min-height:88px;padding:12px 14px;background:#fff;border:1px solid #d3e2f5;border-radius:14px;box-shadow:0 3px 14px #10251c18}
+.navigation-active .route-nav-turn-icon{width:58px;height:58px;flex:0 0 58px;border-radius:13px;background:#1676e8;color:#fff;font-size:38px;line-height:1;font-weight:900}
+.navigation-active .route-nav-turn-copy{min-width:0;display:flex;flex-direction:column;gap:4px}
+.navigation-active .route-nav-turn-distance{font-size:23px;line-height:1.05;font-weight:900;color:#145db1;margin:0;letter-spacing:-.4px}
+.navigation-active .route-nav-turn-text{font-size:15px;line-height:1.25;font-weight:800;color:#18324d}
+.navigation-active .route-nav-instruction-distance-now{color:#b3261e}
+.navigation-active .route-nav-target-distance{font-size:13px;font-weight:800}
+.navigation-active .route-nav-footer{font-size:12px}
+@media(max-width:420px){.navigation-active .route-nav-turn-distance{font-size:21px}.navigation-active .route-nav-instruction{min-height:82px}}
