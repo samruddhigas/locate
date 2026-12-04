@@ -22,6 +22,24 @@ const db = createClient(URL, SERVICE_KEY, {
   },
 });
 
+// One reversible policy flag controls whether office approval is required before
+// a saved customer entrance coordinate can be used for route planning.
+// Missing setting defaults to the historic secure behavior (verification required).
+async function gpsOfficeVerificationRequired(): Promise<boolean> {
+  const { data, error } = await db.from("lpg_security")
+    .select("value").eq("key", "gps_verification_required").maybeSingle();
+  if (error) throw new Error("Could not read GPS verification policy: " + error.message);
+  return !data || String(data.value).trim().toLowerCase() !== "false";
+}
+
+function validCustomerGpsPoint(lat: unknown, lng: unknown): {lat:number;lng:number} | null {
+  if (lat === null || lat === undefined || lat === "" || lng === null || lng === undefined || lng === "") return null;
+  const a = Number(lat), b = Number(lng);
+  if (!Number.isFinite(a) || a < -90 || a > 90 || !Number.isFinite(b) || b < -180 || b > 180) return null;
+  if (a === 0 && b === 0) return null;
+  return {lat:a,lng:b};
+}
+
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
@@ -552,7 +570,7 @@ Deno.serve(async (req) => {
       const rawLat = Number(body.raw_lat ?? body.lat), rawLng = Number(body.raw_lng ?? body.lng);
       const pinLat = Number(body.pin_lat ?? body.lat), pinLng = Number(body.pin_lng ?? body.lng);
       const acc = Number(body.acc);
-      const validCoord = (a:number,b:number) => Number.isFinite(a) && a >= -90 && a <= 90 && Number.isFinite(b) && b >= -180 && b <= 180;
+      const validCoord = (a:number,b:number) => validCustomerGpsPoint(a,b)!==null;
       if (!/^[A-Za-z0-9_-]{40,100}$/.test(linkToken) || !validCoord(rawLat,rawLng) || !validCoord(pinLat,pinLng) || !Number.isFinite(acc) || acc <= 0 || acc > 30)
         return Response.json({error:"Invalid capture request: a fresh GPS fix with accuracy within 30 metres is required"},{status:400,headers:cors});
       const readings = Array.isArray(body.readings) ? body.readings.slice(-20) : [];
@@ -652,6 +670,9 @@ Deno.serve(async (req) => {
     // can be published; area-centre estimates remain planning hints, never delivery stops.
     if (action === "route_manage") {
       const op = String(body.op || "");
+      let officeVerificationRequired = true;
+      try { officeVerificationRequired = await gpsOfficeVerificationRequired(); }
+      catch (e) { return Response.json({error:String((e as Error)?.message||"GPS policy unavailable")},{status:503,headers:cors}); }
       const validDate = (v: unknown) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) &&
         !Number.isNaN(Date.parse(v)) && new Date(v).toISOString().slice(0,10) === v;
       const routeDate = String(body.route_date || new Date().toISOString().slice(0,10));
@@ -679,7 +700,7 @@ Deno.serve(async (req) => {
           let temporaryRows:any[]=[];
           if(consumerNos.length){
             const {data:gps,error:gpsError}=await db.from("lpg_gps")
-              .select("consumer_no,lat,lng,pin_lat,pin_lng,status,source")
+              .select("consumer_no,lat,lng,pin_lat,pin_lng,acc,captured_at,status,source")
               .in("consumer_no",consumerNos);
             if(gpsError)return Response.json({error:"Could not load approved customer GPS pins for route generation"},{status:503,headers:cors});
             gpsRows=gps||[];
@@ -689,18 +710,18 @@ Deno.serve(async (req) => {
             if(temporaryError)return Response.json({error:"Could not load verified temporary GPS pins"},{status:503,headers:cors});
             temporaryRows=temporary||[];
           }
-          const validPoint=(lat:any,lng:any)=>{
-            if(lat===null||lat===undefined||lat===""||lng===null||lng===undefined||lng==="")return null;
-            const a=Number(lat),b=Number(lng);
-            return Number.isFinite(a)&&a>=-90&&a<=90&&Number.isFinite(b)&&b>=-180&&b<=180?{lat:a,lng:b}:null;
-          };
+          const validPoint=(lat:any,lng:any)=>validCustomerGpsPoint(lat,lng);
           const gpsByConsumer=new Map<string,any>();
           for(const g of gpsRows){
-            // Manual office pins remain unverified until an explicit approval action
-            // sets status=approved. Never route on source labels alone.
-            const allowed=g.status==="approved";
-            const point=allowed?validPoint(g.pin_lat??g.lat,g.pin_lng??g.lng):null;
-            if(point)gpsByConsumer.set(String(g.consumer_no),{...point,source:g.source||"captured_gps",verified:true});
+            // When office verification is paused, valid saved entrance pins are
+            // immediately usable. Rejected historical pins stay excluded; history/status
+            // records are never rewritten. Invalid/(0,0) coordinates are never stops.
+            const allowed=officeVerificationRequired ? g.status==="approved" : g.status!=="rejected";
+            const accuracyOk=g.acc==null
+              ? ["office_manual","staff_pin"].includes(String(g.source||""))
+              : Number.isFinite(Number(g.acc)) && Number(g.acc)>0 && Number(g.acc)<=30;
+            const point=allowed&&accuracyOk?validPoint(g.pin_lat??g.lat,g.pin_lng??g.lng):null;
+            if(point)gpsByConsumer.set(String(g.consumer_no),{...point,source:officeVerificationRequired?(g.source||"approved_gps"):"captured_unverified",verified:g.status==="approved"});
           }
           for(const g of temporaryRows){
             const point=validPoint(g.lat,g.lng);
@@ -839,8 +860,9 @@ Deno.serve(async (req) => {
         const temporary:any=temporaryByConsumer.get(stop.consumer_no);
         const location=gps||temporary;
         const lat=Number(gps?.pin_lat??gps?.lat??temporary?.lat),lng=Number(gps?.pin_lng??gps?.lng??temporary?.lng);
-        if(!location||!Number.isFinite(lat)||lat < -90||lat>90||!Number.isFinite(lng)||lng < -180||lng>180)
-          return Response.json({error:"Consumer "+stop.consumer_no+" has no office-approved or 3-delivery temporary GPS pin"}, {status:409,headers:cors});
+        const point=validCustomerGpsPoint(lat,lng);
+        if(!location||!point||(officeVerificationRequired && !temporary && gps?.status!=="approved")||(!officeVerificationRequired && !temporary && gps?.status==="rejected"))
+          return Response.json({error:"Consumer "+stop.consumer_no+" has no valid route-eligible customer GPS pin"}, {status:409,headers:cors});
         const locationVerified=!!temporary || gps?.status==="approved";
         routeStops.push({...stop,lat,lng,location_source:temporary?"temporary_3_delivery":(gps?.source==="office_manual"||gps?.source==="staff_pin"?"office_manual":"captured_gps"),location_verified:locationVerified});
       }
@@ -1157,9 +1179,8 @@ Deno.serve(async (req) => {
       const captureMode = String(body.capture_mode || "initial_mapping").slice(0, 40);
       const bookingKey = String(body.booking_key || "").trim();
       const gpsMaxAgeMs = user.role === "delivery" ? 48 * 60 * 60 * 1000 : 5 * 60 * 1000;
-      if (!consumerNo || consumerNo.length > 40 || !Number.isFinite(lat) || lat < -90 || lat > 90 ||
-          !Number.isFinite(lng) || lng < -180 || lng > 180 || !Number.isFinite(rawLat) || rawLat < -90 || rawLat > 90 ||
-          !Number.isFinite(rawLng) || rawLng < -180 || rawLng > 180 || !Number.isFinite(acc) || acc <= 0 || acc > 30) {
+      if (!consumerNo || consumerNo.length > 40 || !validCustomerGpsPoint(lat,lng) || !validCustomerGpsPoint(rawLat,rawLng) ||
+          !Number.isFinite(acc) || acc <= 0 || acc > 30) {
         return Response.json({ error: "Invalid GPS capture values: valid coordinates and reported accuracy within 30 metres are required" }, { status: 400, headers: cors });
       }
       const pinOffsetMeters=Math.hypot((lat-rawLat)*111320,(lng-rawLng)*111320*Math.cos(rawLat*Math.PI/180));
@@ -1323,9 +1344,7 @@ Deno.serve(async (req) => {
       const op = String(body.op || "");
       const isOffice = user.role === "admin" || user.role === "staff";
       const consumerNo = String(body.consumer_no || "").trim();
-      const validCoords = (lat: unknown, lng: unknown) =>
-        typeof lat === "number" && Number.isFinite(lat) && lat >= -90 && lat <= 90 &&
-        typeof lng === "number" && Number.isFinite(lng) && lng >= -180 && lng <= 180;
+      const validCoords = (lat: unknown, lng: unknown) => validCustomerGpsPoint(lat,lng)!==null;
       if (op === "capture") {
         return Response.json({ error:"Use gps_capture for delivery readings" }, { status:400, headers:cors });
       }
