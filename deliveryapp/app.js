@@ -377,8 +377,9 @@ async function refreshLiveRoute(showMessage=false,resetProgress=false){
  state.publishedRoute=ordered.map((s,i)=>({...s,stop_order:i+1}));
  state.publishedRouteInfo={...(result.route||{}),optimization_method:road?'road_network_travel_time':'server_straight_line_fallback',...(road?{total_distance_km:Number(road.distanceKm.toFixed(2)),drive_minutes:Math.round(road.durationMin)}:{})};
  state.sortMode=stops.length?'published':'assigned';
- if(resetProgress)setRouteProgress(0);
+ if(resetProgress){setRouteProgress(0);if(_navActive){_navRouteOrigin=null;_navSteps=[];_navStep=0;_navSpoken=-1;if(_navRouteLine&&_publishedMap){_publishedMap.removeLayer(_navRouteLine);_navRouteLine=null;}}}
  updateRouteControl();render();
+ if(resetProgress&&_navActive&&_navFix)fetchInAppDirections();
  if(showMessage)$('message').textContent='Live route generated from '+stops.length+' assigned pending booking(s): '+located.length+' route-eligible GPS stops; '+missing.length+' still need GPS or office verification. '+(road?'Optimized by road travel time.':(located.length<2?'Road-time optimization is not needed for fewer than two GPS stops.':'Using server route order; road-time service unavailable or route too large.'))+' No daily publishing or booking transfer required.';
  return true;
 }
