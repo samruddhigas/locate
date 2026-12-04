@@ -2125,3 +2125,35 @@ Section 35's Google Maps app handoff was based on a misunderstanding and is supe
 - Verify Pages publication and exact deployed asset versions after the Actions deployment run completes.
 - Verify the private mirror contains the new `lpg-api/index.ts` blob and that its validation/build runs pass after scheduled sync.
 - Phase 1 remains **NOT COMPLETE / NOT ACCEPTED** until the physical-device and office-PC acceptance checks pass. Do not proceed to Phase 2.
+
+
+---
+
+# Phase 1 release follow-up — 4 December 2026 (latest checkpoint)
+
+**Latest canonical source commit:** `e44a6e660631ad86d8174f0d3c33dcfb3a916748` (Dashboard label v52).  
+**Production API:** `lpg-api` ACTIVE v73 in project `uggqsvgxjhvdfkddqzyh`.  
+**Canonical static validation:** run `47289652808`, PASSED for the latest source commit.  
+**Private mirror:** auto-sync run `47289610363`, PASSED; private validation run `47289610163`, PASSED. Verified exact matching Git blob hashes for `lpg-api/index.ts`, Android `MainActivity.kt`, `app.js`, `index.html`, and `sw.js`.
+
+## APK build
+- Latest canonical Android debug build run: `47289652857`; Gradle APK build and artifact upload steps PASSED.
+- Artifact: `samruddhi-delivery-android-debug`, artifact ID **15818866917**.
+- Extracted APK: `app-debug.apk`, 3,048,994 bytes, SHA-256 `523cc1e470ccb5f5fa59ff979940bd109b7483d2b15d31a49aea7ea3f00f90d7`.
+- Artifact ZIP SHA-256: `58d49bb67408b5e7c23bf4ab22a74a7dd6a382387e265bbcc48cb7fd4b487a61`.
+- This is a debug/test APK, not a production-signed release. Artifact upload succeeded; the Actions job was still completing its post-build cleanup when last checked.
+
+## Force update and cache versioning
+- DeliveryApp has a visible **Force update** control, calls `registration.update()`, sends `SKIP_WAITING` to the waiting service worker, and reloads on controller change.
+- Service worker cache namespace is `samruddhi-delivery-v51-gps-foundation`; executable `app.js` and `sw.js` are revalidated from network and cached after successful response.
+- DeliveryApp JS build identifier remains `20261204-v51`; no DeliveryApp runtime JS change was required for the latest dashboard-only v52 label commit.
+
+## GitHub Pages
+- Pages build/deployment run `47289652582` for commit `e44a6e660631ad86d8174f0d3c33dcfb3a916748` remained **PENDING** with no job details at the last check. Do not claim the new Dashboard v52 is live until this deployment completes and the public page/assets are verified.
+- Earlier Pages deployment attempts were cancelled when newer commits superseded them. Treat hosted-page publication as pending.
+
+## Acceptance status
+- Automated source validation passed; API v73 is deployed and read back; private mirror hashes match; APK artifact is available.
+- Not physically verified: actual road/Esri/satellite tile rendering on office PC and Android; visible satellite imagery around Katol; map interactions on real devices; Android permission/GPS timing and accuracy; offline capture/sync; consumer link end-to-end; DeliveryApp login and navigation.
+- Production `lpg_gps` currently has 6 rows, all status `approved`; there are no live unapproved GPS rows available for a non-destructive end-to-end eligibility test. Do not fabricate a GPS row to simulate this.
+- Phase 1 remains **NOT COMPLETE / NOT ACCEPTED** until Pages publication, the live authenticated GPS eligibility/correction paths, and the required office-PC/Android physical tests are confirmed. Do not proceed to Phase 2.
