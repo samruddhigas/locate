@@ -22,7 +22,7 @@ assert(source.includes("async function optimizeLiveRouteByRoadTime(stops)") && s
 assert(source.includes("rows.filter(stop=>!!getCoords(stop)).forEach") && source.includes("GPS is captured automatically when you mark delivery done"),"Route stop list must hide missing-GPS bookings while preserving them in assigned bookings");
 assert(source.includes("Live route · assigned pending bookings") && source.includes("CAPTURED · REVIEW PAUSED"),"Route UI must distinguish live assigned route and captured GPS while office verification is paused");
 assert(/const APP_BUILD='20261204-v\d+'/.test(source) && source.includes("Build '+APP_BUILD+' loaded."),"Force-update banner must expose the currently loaded build");
-assert(source.includes("const APP_BUILD='20261204-v57'") && html.includes("app.js?v=20261204-navigation-v57"),"Release build and script cache-buster must match v57");
+assert(source.includes("const APP_BUILD='20261204-v58'") && html.includes("app.js?v=20261204-navigation-v58"),"Release build and script cache-buster must match v57");
 const sw=fs.readFileSync(path.join(__dirname,"..","deliveryapp","sw.js"),"utf8");
 assert(sw.includes("samruddhi-delivery-v57-navigation") && !sw.includes("samruddhi-delivery-v55-navigation"),"Service worker must use a fresh v57 navigation cache namespace");
 assert(source.includes("streetFallback") && source.includes("maxNativeZoom:19"),"Location pin map must have a road fallback and usable satellite zoom");
@@ -86,6 +86,8 @@ els.routeNavRestart.onclick();
 assert.strictEqual(f.getRouteProgress(),0,"Restart must return to stop one");
 assert.strictEqual(f.navInstruction({maneuver:{type:"turn",modifier:"left"},name:"Main Road"}),"Turn left onto Main Road");
 assert.strictEqual(f.navInstruction({maneuver:{type:"arrive"}}),"You have reached the customer");
+assert(source.includes("TURN NOW") && source.includes("Prepare to turn") && source.includes("500 m") && source.includes("speechSynthesis.speak"),"Navigation must provide early distance-based spoken turn alerts and a turn-now state");
+assert(html.includes("routeNavManeuverIcon") && html.includes("type=\"checkbox\" checked> Voice guidance"),"Navigation must show a prominent maneuver arrow and enable voice guidance by default");
 assert.strictEqual(f.inAppNavDistance(1250),"1.3 km");
 assert(storage.size>0,"Progress must be stored locally");
 assert(html.includes('id="routeNavBatch"'),"In-app batch indicator missing");
