@@ -39,10 +39,10 @@ assert(html.includes("maplibre-gl.js")&&html.includes("leaflet-maplibre-gl.js"),
 assert(html.includes('id="routeNavInstruction"')&&html.includes('id="routeNavNext"')&&html.includes('id="routeNavFollow"')&&html.includes('id="routeNavMap"'),"In-app navigation controls/map missing");
 assert(source.includes("watchPosition(onNavPosition")&&source.includes("requestNativeGps(onNavPosition"),"Navigation must use browser and native live GPS");
 assert(source.includes("acc>150") && source.includes("navigation-active"),"Live map must reject very weak/stale GPS and stay visible during navigation");
-assert(source.includes("Mark Done — Cylinder Delivered") && source.includes("to next turn"),"Navigation must detect arrival and show live distance to the next turn");
+assert(source.includes("Mark Done — Cylinder Delivered") && source.includes("Waiting for accurate turn distance"),"Navigation must detect arrival and show live distance to the upcoming turn");
 assert(source.includes("autoPin:true") && source.includes("options.autoPin?{lat:best.lat,lng:best.lng}"),"Mark Done must save the fresh GPS pin automatically without opening a manual pin picker");
 assert(source.includes("if(resetProgress&&_navActive&&_navFix)fetchInAppDirections()"),"Remaining route must request new turn-by-turn directions after delivery completion");
-assert(source.includes("Mark Done — Cylinder Delivered") && source.includes("to next turn"),"Navigation must detect arrival and show live distance to the next turn");
+assert(source.includes("Mark Done — Cylinder Delivered") && source.includes("Waiting for accurate turn distance"),"Navigation must detect arrival and show live distance to the upcoming turn");
 assert(source.includes("autoPin:true") && source.includes("options.autoPin?{lat:best.lat,lng:best.lng}"),"Mark Done must save the fresh GPS pin automatically without opening a manual pin picker");
 assert(source.includes("steps=true")&&source.includes("ROUTING_BASE"),"Turn-by-turn road instructions are not requested");
 assert(source.includes("function rowsForNavigation()") && source.includes("state.publishedRoute.filter(s=>!!getCoords(s))"),"Live navigation must use the generated GPS-located pending stops");
