@@ -2290,3 +2290,13 @@ This release changes `MainActivity.kt` to expose native Android speed and bearin
 - Android Gradle build must complete successfully and its APK artifact must be produced before distribution.
 - No actual Android device is available to this development environment. Physical movement, compass heading, route-following smoothness, GPS drift and arrival must still be tested on the delivery phone.
 - Do not claim Google Maps parity, live traffic support, tilt/perspective camera, or Phase 1 acceptance. This remains OpenStreetMap/OSRM-based routing with device GPS.
+
+
+## v55 final CI, APK and hosted deployment confirmation — 4 December 2026
+- Final canonical source/test commit: `35eeed91a2cf452291f1cd1b96e19b0137b11274`.
+- Static validation run **47302095075** completed **successfully**: Dashboard UI contracts 7/7, GPS source contracts 66/66, DeliveryApp navigation regression passed, API contract tests passed, route-optimizer synthetic regression passed, HTML/inline-script checks passed.
+- GitHub Pages deployment run **47302094497** completed successfully for the final v55 source/test commit.
+- Native Android debug APK build run **47302000039** completed successfully. JavaScript validation, Gradle build and APK artifact upload all passed. Artifact: `samruddhi-delivery-android-debug`, artifact ID **15824911637**, 2,878,359 bytes, SHA-256 `d72fbd21d8a63eb6af759bda35f536fc9065e0f92f91181b04364dfe8b34ac02`, expires **4 March 2027**. Build source commit `6ff948f6b6a45fcda0297fa473d48e6a600630b6` contains the same v55 native Android and DeliveryApp source; later commits only restored the full dashboard and updated regression-test release labels.
+- Verified exact Git blob SHA matches between canonical and private mirror for all five runtime files: DeliveryApp `index.html`, `app.js`, `app.css`, `sw.js`, and Android `MainActivity.kt`.
+- No Supabase API deployment or database mutation was made for v55.
+- **Physical-device acceptance is still pending.** The v55 native APK must be installed to activate the new native speed/bearing callback; then test actual movement, heading-up rotation, lower-third camera follow, rerouting, and the 35 m arrival/accuracy rule. Do not claim Google Maps parity, 3D tilt, traffic-aware routing or Phase 1 acceptance.
