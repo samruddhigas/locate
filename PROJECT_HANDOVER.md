@@ -2037,3 +2037,46 @@ Section 35's Google Maps app handoff was based on a misunderstanding and is supe
 - The GitHub Pages deployment for this exact v51 commit was not independently confirmed in the available deployment evidence, and the public Pages URLs could not be fetched in this session. Treat live publication as pending verification, not as a success claim.
 - Not physically tested: office-PC approval map road/Esri/satellite rendering, Katol-area satellite zoom coverage, modal reopen/resize, real marker dragging, Android permission prompts, GPS acquisition/accuracy/timeouts, manual entrance correction, offline capture/sync, consumer one-time-link save, delivery login and in-app navigation.
 - Phase 1 remains NOT FULLY ACCEPTED until those office-PC and Android checks pass. Automated CI, backend read-back, and APK compilation are not substitutes for field testing.
+
+
+---
+
+# Phase 1 GPS Foundation — execution update (4 December 2026)
+
+**Acceptance status: IMPLEMENTED IN SOURCE / BACKEND DEPLOYED / AUTOMATED CI PASSED / NOT YET PHYSICALLY ACCEPTED.** Do not mark Phase 1 complete until the office-PC and Android-device acceptance tests below are performed and pass.
+
+## Production target and safety
+- Canonical repository: `samruddhigas/locate`, branch `main`.
+- Production Supabase project used: `uggqsvgxjhvdfkddqzyh` only.
+- `lpg-api`: ACTIVE version **71**, deployed from the canonical source; deployed source read-back confirms the paused-policy route filters and nullable-accuracy guard.
+- Reversible setting: `public.lpg_security.gps_verification_required = 'false'`.
+- This change updates one policy row only. No GPS, GPS-history, booking, delivered-history, delivery-completion, or allocation rows were updated or deleted.
+- Read-only counts after deployment: `lpg_gps` 6; `lpg_gps_history` 14; `lpg_pending` 254; `lpg_delivered` 8,284; `lpg_delivery_completions` 4.
+
+## Source changes and root causes
+- `dashboard/index.html`: added the missing MapLibre JavaScript renderer and Leaflet bridge. The dashboard previously included MapLibre CSS but omitted its JavaScript, so the MapLibre approval-detail map could not initialize. Updated layer switching to report style/tile loading and resize after style changes. Dashboard source label is v51.
+- `supabase/functions/lpg-api/index.ts`: both live route paths now follow the reversible verification setting. When verification is paused, valid customer coordinates are eligible regardless of historical approval/rejection status or stored accuracy metadata. Missing, malformed, out-of-range and (0,0) coordinates remain invalid. Historical statuses are not rewritten. Delivery-completion security remains booking-specific and still requires a valid visit GPS history record.
+- `index.html`: bounded consumer capture to 30 seconds; high-accuracy watch remains enabled, one-shot high-accuracy lookup is bounded, and the best valid fresh fix is retained.
+- `android-location/app/src/main/java/in/samruddhigas/delivery/MainActivity.kt`: fused-location requests now fall back after 8 seconds to platform GPS/network providers; the platform-provider wait is itself bounded.
+- `supabase/migrations/20261204122500_pause_office_gps_verification.sql`: records the reversible pause setting.
+- `tools/test_api_contract.js`, `tools/test_delivery_navigation.js`, and `tools/validate_static.py`: regression expectations updated for the 30-second consumer timeout and the new route-eligibility policy. A nullable GPS-accuracy type guard was corrected after Deno type-check identified it.
+
+## Automated verification and build
+- GitHub Actions validation run **47285639334**: PASSED. Dashboard UI contracts 7/7; GPS source contracts 64/64; in-app navigation tests passed; API contract tests passed; route optimizer synthetic regression passed (804.59 km greedy to 602.01 km after 2-opt); 3 HTML pages and 3 inline scripts checked.
+- Canonical Android debug build run **47285639425**: PASSED, including JavaScript validation, Gradle build and artifact upload.
+- APK artifact: `samruddhi-delivery-android-debug`, artifact ID **15816433739**. Extracted file `app-debug.apk`, size 3,048,994 bytes, SHA-256 `a41e058cf83050e1f13b67ca4b8ea0ffdbc927e65739f9451b539fc96546459a`. This is a debug/test APK, not a production-signed release.
+- ZIP artifact SHA-256: `e63be15022369c9bf28aa55efd2e85b714a4418b82706079e16f7e4802e06b81`.
+
+## Private DeliveryApp mirror
+- Private repository: `samruddhigas/SAMRUDDHI-DELIVERY-APP`.
+- Canonical backend source and native Android source were synchronized; the reversible migration was added. README now documents v71 and the paused-verification eligibility rule.
+- The mirror auto-sync workflow was amended to copy the new migration on subsequent syncs.
+- Private Android build run **47285544045**: PASSED and produced artifact ID **15816912480**. A private-repo validation run initially found a nullable-accuracy TypeScript guard issue; the canonical and private sources were corrected, and a fresh validation run is still required after the mirror sync.
+
+## Deployment and physical acceptance boundary
+- GitHub Pages public URLs could not be independently fetched/verified in this session. A successful Git commit or APK build is not evidence that Pages has finished publishing. Verify the deployed dashboard, consumer capture page and DeliveryApp after Pages publication.
+- Not physically verified: office-PC map rendering; OpenFreeMap/OSM road tiles; actual Esri satellite imagery at Katol and close zoom; Esri road layer; map modal reopen/resize; drag-pin and manual coordinate synchronization; Android fine-location permission prompts; real GPS time-to-fix and measured accuracy; weak-signal fallback; consumer one-time-token lookup/save; offline capture and later sync; delivery login and in-app navigation.
+- Satellite imagery must not be reported as working until real imagery tiles visibly load on a target device.
+- The automated route-optimizer test uses synthetic coordinates; it does not establish actual Katol-area route quality or road-network availability.
+- Phase 1 remains **NOT COMPLETE / NOT ACCEPTED** until the above office-PC and Android field checks pass. Do not proceed to Phase 2 before acceptance.
+
