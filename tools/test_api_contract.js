@@ -103,7 +103,7 @@ assert.ok(dashboard.includes("temporary_consumer_gps"), "Office route publishing
 assert.ok(api.includes('delivery_location_exceptions'), "Office must have an authenticated location-exception review queue");
 assert.ok(api.includes('temporary_approved'), "Three consistent delivery visits must produce a route-eligible temporary pin");
 assert.ok(dashboard.includes("async function publishSelectedRoute()"), "Office dashboard must provide route publishing");
-assert.ok(dashboard.includes("routeReadyGpsCount+'/'+STATE.pending.length") && dashboard.includes("office verification paused"), "Office route optimizer must use valid captured GPS while office verification is paused");
+assert.ok(dashboard.includes("routeReadyGpsCount+'/'+STATE.pending.length") && dashboard.includes("office verification paused") && dashboard.includes("Unreviewed captures · not blocking routes"), "Office route optimizer and GPS review UI must show verification is paused");
 assert.ok(dashboard.includes("stopType==='approved_consumer_gps'"), "Office dashboard must publish only approved GPS stops");
 assert.ok(dashboard.includes("await captureDeliveryGPS(d, 'delivery_after_mark_delivered')"), "Embedded DeliveryApp must capture a fresh GPS observation on every Mark Done");
 assert.ok(dashboard.includes("navigator.geolocation.watchPosition(pos=>"), "Embedded DeliveryApp must use continuous GPS updates");
