@@ -409,7 +409,8 @@ function onNavPosition(pos){
  let heading=Number(c?.heading),speed=Number(c?.speed);
  if(!Number.isFinite(heading)||heading<0)heading=null;
  if(!Number.isFinite(speed)||speed<0)speed=null;
- // Do not rotate the navigation camera from a stationary/low-speed compass bearing; it is often noisy.
+ // Stationary Android bearings are often noisy or default to zero; hold the last trusted camera heading.
+ if(speed!==null&&speed<0.8)heading=previous?.heading??_navCameraBearing??null;
  if(heading===null&&previous&&distance(previous,{lat,lng})>=4){
   const moved=distance(previous,{lat,lng}),elapsed=Math.max(.5,(ts-previous.ts)/1000),derivedSpeed=moved/elapsed;
   if(derivedSpeed>=.8)heading=initialBearing(previous,{lat,lng});
