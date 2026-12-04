@@ -87,6 +87,8 @@ assert.strictEqual(f.getRouteProgress(),0,"Restart must return to stop one");
 assert.strictEqual(f.navInstruction({maneuver:{type:"turn",modifier:"left"},name:"Main Road"}),"Turn left onto Main Road");
 assert.strictEqual(f.navInstruction({maneuver:{type:"arrive"}}),"You have reached the customer");
 assert(source.includes("TURN NOW") && source.includes("Prepare to turn") && source.includes("500 m") && source.includes("speechSynthesis.speak"),"Navigation must provide early distance-based spoken turn alerts and a turn-now state");
+assert(source.includes("function distanceAlongRouteToManeuver") && source.includes("distanceAlongRouteToManeuver(_navFix"),"Upcoming turn distance must follow road geometry rather than straight-line distance");
+assert(source.includes("!['continue','new name','depart'].includes(type)"),"Voice guidance must not announce every straight-road continuation as a turn");
 assert(html.includes("routeNavManeuverIcon") && html.includes("type=\"checkbox\" checked> Voice guidance"),"Navigation must show a prominent maneuver arrow and enable voice guidance by default");
 assert.strictEqual(f.inAppNavDistance(1250),"1.3 km");
 assert(storage.size>0,"Progress must be stored locally");
