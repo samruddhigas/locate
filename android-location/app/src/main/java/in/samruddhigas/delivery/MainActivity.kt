@@ -242,7 +242,9 @@ class MainActivity : Activity() {
     }
 
     private fun sendGps(callbackId: String, location: Location) {
-        val js = "window.__nativeGpsCallbacks&&window.__nativeGpsCallbacks['" + callbackId + "']&&window.__nativeGpsCallbacks['" + callbackId + "'](" + location.latitude + "," + location.longitude + "," + location.accuracy + "," + location.time + ",null);"
+        val speed = if (location.hasSpeed()) location.speed.toDouble().toString() else "null"
+        val bearing = if (location.hasBearing()) location.bearing.toDouble().toString() else "null"
+        val js = "window.__nativeGpsCallbacks&&window.__nativeGpsCallbacks['" + callbackId + "']&&window.__nativeGpsCallbacks['" + callbackId + "'](" + location.latitude + "," + location.longitude + "," + location.accuracy + "," + location.time + ",null," + speed + "," + bearing + ");"
         web.post { web.evaluateJavascript(js, null) }
     }
 
