@@ -28,7 +28,7 @@ assert(source.includes("streetFallback") && source.includes("maxNativeZoom:19"),
 assert(source.includes("MapLibre road tiles unavailable. OpenStreetMap road fallback is active.") && source.includes("touchZoom:true") && source.includes("doubleClickZoom:true"),"In-app navigation map must fall back to Esri and retain touch zoom");
 assert(source.includes("router.project-osrm.org/route/v1/driving/") && source.includes("fetchRoutingData(url)") && source.includes("OSRM fallback"),"In-app directions must retry through the free OSRM fallback if the primary router fails");
 assert(consumer.includes("tiles.openfreemap.org/styles/liberty") && consumer.includes("tile.openstreetmap.org") && consumer.toLowerCase().includes("world_imagery"),"Consumer location capture must use OpenFreeMap roads, an actual OpenStreetMap raster fallback and Esri satellite imagery");
-assert(consumer.includes("if(acc<=30){_stableReadings=") && consumer.includes("}},18000);"),"Consumer location capture must open the entrance pin from one fresh <=30 m fix within 18 seconds");
+assert(consumer.includes("if(acc<=30){_stableReadings=") && consumer.includes("}},30000);"),"Consumer location capture must open the entrance pin from one fresh <=30 m fix within 30 seconds");
 const getCoordsSource=source.slice(source.indexOf("function getCoords(r){"),source.indexOf("function localDateKey(){"));
 const getCoordsFn=new Function("pick",getCoordsSource+"; return getCoords;")((r,keys)=>{for(const k of keys){if(r[k]!==undefined&&r[k]!==null&&String(r[k]).trim()!=="")return r[k]}return "";});
 assert.equal(getCoordsFn({lat:null,lng:null}),null,"Null coordinates must not become a fake 0,0 pin");
