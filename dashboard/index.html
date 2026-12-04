@@ -9130,6 +9130,7 @@ function setApprovalMapLayer(mode){
 }
 let _apprvView    = 'map';   // 'map' | 'table'
 let _adMap        = null;    // MapLibre detail modal map
+let _adMapOpenToken = 0;     // reject delayed map initialization/events from closed or superseded modals
 let _adMarker     = null;    // MapLibre draggable entrance marker
 let _adMapMode    = 'road';
 let _adRoadErrors = 0;
@@ -9477,6 +9478,7 @@ function setApprovalDetailMapLayer(mode){
   }catch(e){if(status)status.textContent='Could not switch map layer: '+(e?.message||'unknown error')+'. The entrance pin coordinates are preserved.';}
 }
 function openApprovalDetail(cno, isApproved) {
+  const openToken=++_adMapOpenToken;
   _adCurrentCno = cno;
   const rejectBtn=document.getElementById('rejectGpsBtn');
   if(rejectBtn) rejectBtn.style.display='none';
@@ -9501,6 +9503,7 @@ function openApprovalDetail(cno, isApproved) {
   const manualLat=document.getElementById('adManualLat'),manualLng=document.getElementById('adManualLng');
   if(manualLat)manualLat.value=lat.toFixed(6);if(manualLng)manualLng.value=lng.toFixed(6);
   setTimeout(() => {
+    if(openToken!==_adMapOpenToken||document.getElementById('apprvDetail')?.style.display==='none')return;
     if(!window.maplibregl){if(status)status.textContent='Map renderer did not load. Check the office PC internet connection and reload the Dashboard.';return;}
     if(_adMap){_adMap.remove();_adMap=null;_adMarker=null;}
     try{
@@ -9519,6 +9522,7 @@ function openApprovalDetail(cno, isApproved) {
       _adMap.on('load',()=>{if(status)status.textContent='Map renderer ready; checking requested tile imagery…';});
       _adMap.on('style.load',()=>{if(_adMap&&status)status.textContent=_adMapMode==='satellite'?'Satellite style ready; imagery tiles are loading.':_adMapMode==='esri'?'Esri road style ready; tiles are loading.':'Road style ready; tiles are loading.';});
       _adMap.on('error',e=>{
+        if(openToken!==_adMapOpenToken||!_adMap)return;
         if(_adMapMode==='road'&&!_adRoadFallbackUsed){
           _adRoadErrors++;
           if(_adRoadErrors>=2){
@@ -9539,6 +9543,7 @@ function openApprovalDetail(cno, isApproved) {
   },100);
 }
 function closeApprovalDetail() {
+  _adMapOpenToken++;
   document.getElementById('apprvDetail').style.display = 'none';
   if(_adMarker&&_adCurrentCno){const p=_adMarker.getLngLat();_adPinOverrides[_adCurrentCno]={lat:p.lat,lng:p.lng};}
   if(_adMap){_adMap.remove();_adMap=null;_adMarker=null;}
