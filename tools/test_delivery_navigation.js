@@ -21,11 +21,11 @@ assert(source.includes("async function optimizeLiveRouteByRoadTime(stops)") && s
 assert(source.includes("if(!allStops.length){panel.hidden=true;return;}") && source.includes("GPS NOT AVAILABLE"),"Live route panel must remain visible and list bookings that still need GPS");
 assert(source.includes("Live route · assigned pending bookings") && source.includes("CAPTURED · REVIEW PAUSED"),"Route UI must distinguish live assigned route and captured GPS while office verification is paused");
 assert(/const APP_BUILD='20261204-v\d+'/.test(source) && source.includes("Build '+APP_BUILD+' loaded."),"Force-update banner must expose the currently loaded build");
-assert(source.includes("const APP_BUILD='20261204-v50'") && html.includes("app.js?v=20261204-gps-foundation-v50"),"Release build and script cache-buster must match v49");
+assert(source.includes("const APP_BUILD='20261204-v51'") && html.includes("app.js?v=20261204-gps-foundation-v51"),"Release build and script cache-buster must match v49");
 const sw=fs.readFileSync(path.join(__dirname,"..","deliveryapp","sw.js"),"utf8");
-assert(sw.includes("samruddhi-delivery-v50-gps-foundation") && !sw.includes("samruddhi-delivery-v48"),"Service worker must use a fresh v49 cache namespace");
+assert(sw.includes("samruddhi-delivery-v51-gps-foundation") && !sw.includes("samruddhi-delivery-v48"),"Service worker must use a fresh v51 cache namespace");
 assert(source.includes("streetFallback") && source.includes("maxNativeZoom:19"),"Location pin map must have a road fallback and usable satellite zoom");
-assert(source.includes("MapLibre road tiles unavailable. Esri street-map fallback is active.") && source.includes("touchZoom:true") && source.includes("doubleClickZoom:true"),"In-app navigation map must fall back to Esri and retain touch zoom");
+assert(source.includes("MapLibre road tiles unavailable. OpenStreetMap road fallback is active.") && source.includes("touchZoom:true") && source.includes("doubleClickZoom:true"),"In-app navigation map must fall back to Esri and retain touch zoom");
 assert(source.includes("router.project-osrm.org/route/v1/driving/") && source.includes("fetchRoutingData(url)") && source.includes("OSRM fallback"),"In-app directions must retry through the free OSRM fallback if the primary router fails");
 assert(consumer.includes("tiles.openfreemap.org/styles/liberty") && consumer.includes("tile.openstreetmap.org") && consumer.toLowerCase().includes("world_imagery"),"Consumer location capture must use OpenFreeMap roads, an actual OpenStreetMap raster fallback and Esri satellite imagery");
 assert(consumer.includes("if(acc<=30){_stableReadings=") && consumer.includes("}},18000);"),"Consumer location capture must open the entrance pin from one fresh <=30 m fix within 18 seconds");
