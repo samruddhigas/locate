@@ -1453,7 +1453,7 @@ Deno.serve(async (req) => {
           consumer_no:consumerNo,raw_lat:current.raw_lat,raw_lng:current.raw_lng,
           pin_lat:lat,pin_lng:lng,acc:current.acc??null,reading_count:Math.max(1,Number(current.count)||1),
           readings:[],pin_offset_m:current.raw_lat!=null&&current.raw_lng!=null
-            ? Number(Math.hypot((lat-Number(current.raw_lat))*111320,(lng-Number(current.lng))*111320*Math.cos(Number(current.raw_lat)*Math.PI/180)).toFixed(2)) : null,
+            ? Number(Math.hypot((lat-Number(current.raw_lat))*111320,(lng-Number(current.raw_lng))*111320*Math.cos(Number(current.raw_lat)*Math.PI/180)).toFixed(2)) : null,
           source:"OFFICE_PIN_CORRECTION",capture_mode:"office_pin_correction",
           captured_by:user.name,status:current.status||"capturing",captured_at:now
         });
