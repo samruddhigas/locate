@@ -37,7 +37,6 @@ assert.ok(routes.includes('from("lpg_pending")') && routes.includes('from("lpg_d
 assert.ok(routes.includes('from("lpg_gps")') && routes.includes('from("lpg_gps_temporary")'), "Live route must use approved and three-visit temporary customer GPS pins");
 assert.ok(routes.includes("captured_unverified") && routes.includes("validCustomerGpsPoint") && routes.includes('(!officeVerificationRequired || g.status==="approved")'), "With verification paused, valid captured pins are route-eligible and historical statuses do not block valid coordinates; invalid/(0,0) pins remain excluded");
 assert.ok(routes.includes("const accuracyOk=!officeVerificationRequired ||"), "Historical approval mode retains its accuracy gate");
-assert.ok(genericDb.includes("gpsOfficeVerificationRequired") && genericDb.includes("validCustomerGpsPoint") && genericDb.includes("policyEligible"), "Delivery booking GPS lookup must honor the same reversible policy and reject invalid coordinates");
 assert.ok(routes.includes('while(remaining.length)') && routes.includes('2-opt') && routes.includes('generated_live:true') && routes.includes('requires_publication:false'), "Live route must run nearest-neighbour plus 2-opt and return without daily publishing");
 assert.ok(routes.includes('from("lpg_delivery_routes")') && routes.includes('from("lpg_delivery_route_stops")'), "Office route publication support remains available to office accounts");
 
@@ -45,6 +44,7 @@ const genericDb = section('const { data, error } = await query;\n\n    if (error
 assert.ok(genericDb.includes('table === "lpg_pending"'), "Delivery pending reads should be scoped for GPS enrichment");
 assert.ok(genericDb.includes('from("lpg_gps")'), "Approved GPS should be joined to the delivery user's own bookings");
 assert.ok(genericDb.includes('return Response.json({ data: responseData }'), "GPS enrichment must be in the generic database response");
+assert.ok(genericDb.includes("gpsOfficeVerificationRequired") && genericDb.includes("validCustomerGpsPoint") && genericDb.includes("policyEligible"), "Delivery booking GPS lookup must honor the same reversible policy and reject invalid coordinates");
 
 const gpsManage = section('if (action === "gps_manage")', 'if (action === "preview_delivered_csv"');
 assert.ok(gpsManage.includes('update({status:"rejected"})'), "Reject must preserve the GPS record with rejected status");
