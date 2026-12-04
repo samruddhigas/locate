@@ -455,13 +455,13 @@ function startCapture(){
   let nativeRequested=false;
   try{nativeRequested=requestConsumerNativeGps(onGPSReading,err=>{document.getElementById('accHint').textContent='Native location unavailable; checking browser location…';});}catch(_){nativeRequested=false;}
   if(browserGps){
-    try{_watchId=navigator.geolocation.watchPosition(onGPSReading,onGPSError,{enableHighAccuracy:true,timeout:45000,maximumAge:0});}catch(_){_watchId=null;}
-    try{navigator.geolocation.getCurrentPosition(onGPSReading,onGPSError,{enableHighAccuracy:true,timeout:20000,maximumAge:0});}catch(_){ }
+    try{_watchId=navigator.geolocation.watchPosition(onGPSReading,onGPSError,{enableHighAccuracy:true,timeout:30000,maximumAge:0});}catch(_){_watchId=null;}
+    try{navigator.geolocation.getCurrentPosition(onGPSReading,onGPSError,{enableHighAccuracy:true,timeout:15000,maximumAge:0});}catch(_){ }
     // Network-assisted coarse fix may centre the map but cannot bypass <=30 m save validation.
     try{navigator.geolocation.getCurrentPosition(onGPSReading,onGPSError,{enableHighAccuracy:false,timeout:15000,maximumAge:0});}catch(_){ }
   }
   if(!nativeRequested&&!browserGps){_capturing=false;showError('No supported location provider is available on this device.');resetBtn();return;}
-  _captureTimer=setTimeout(()=>{if(_capturing){_capturing=false;stopWatch();document.getElementById('accMeter').classList.remove('visible');showError('No fresh GPS fix within 18 seconds. Keep Precise location enabled and retry near an open area. No location was submitted.');resetBtn();}},18000);
+  _captureTimer=setTimeout(()=>{if(_capturing){_capturing=false;stopWatch();document.getElementById('accMeter').classList.remove('visible');showError('No fresh GPS fix within 30 seconds. Check Precise location permission and retry near an open area. No location was submitted.');resetBtn();}},30000);
 }
 function readingCentre(a){return{lat:a.reduce((s,r)=>s+r.lat,0)/a.length,lng:a.reduce((s,r)=>s+r.lng,0)/a.length};}
 function pointDistance(a,b,c,d){const R=6371000,x=Math.sin((c-a)*Math.PI/360)**2+Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.sin((d-b)*Math.PI/360)**2;return 2*R*Math.asin(Math.sqrt(x));}
