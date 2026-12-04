@@ -19,7 +19,7 @@ assert(source.includes("waitForStableStopFix(18000)") && !source.includes("waitF
 assert(source.includes("Refresh live route (") && source.includes("No daily publishing or booking transfer required."),"DeliveryApp must generate a live route from pending assignments without daily publishing");
 assert(source.includes("async function optimizeLiveRouteByRoadTime(stops)") && source.includes("/table/v1/driving/") && source.includes("road_network_travel_time"),"Live route must optimize eligible GPS stops using road-network travel times");
 assert(source.includes("if(!allStops.length){panel.hidden=true;return;}") && source.includes("GPS NOT AVAILABLE"),"Live route panel must remain visible and list bookings that still need GPS");
-assert(source.includes("Live route · assigned pending bookings") && source.includes("UNVERIFIED"),"Route UI must distinguish live assigned route and unverified GPS status");
+assert(source.includes("Live route · assigned pending bookings") && source.includes("CAPTURED · REVIEW PAUSED"),"Route UI must distinguish live assigned route and captured GPS while office verification is paused");
 assert(/const APP_BUILD='20261204-v\d+'/.test(source) && source.includes("Build '+APP_BUILD+' loaded."),"Force-update banner must expose the currently loaded build");
 assert(source.includes("const APP_BUILD='20261204-v50'") && html.includes("app.js?v=20261204-gps-foundation-v50"),"Release build and script cache-buster must match v49");
 const sw=fs.readFileSync(path.join(__dirname,"..","deliveryapp","sw.js"),"utf8");
