@@ -506,7 +506,7 @@ function chooseGpsPin(r,best){
    streetFallback=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:22,maxNativeZoom:19,keepBuffer:4,updateWhenIdle:true,attribution:'© OpenStreetMap contributors'});
    try{street=typeof L.maplibreGL==='function'?L.maplibreGL({style:'https://tiles.openfreemap.org/styles/liberty'}):streetFallback;}
    catch(_){street=streetFallback;}
-   let streetFailed=street===streetFallback;
+   let streetFailed=street===streetFallback; // OpenFreeMap failures use the OpenStreetMap raster fallback.
    streetFallback.on('tileload',()=>{if(layer==='street'&&streetFailed)$('pinPickerCoords').textContent='OpenStreetMap road tiles loaded. Drag the pin to the customer entrance.';});
    streetFallback.on('tileerror',()=>{$('pinPickerCoords').textContent='Road map fallback tiles could not load. Pin coordinates remain editable; check the internet connection.';});
    if(street!==streetFallback)street.on('error',()=>{if(!streetFailed){streetFailed=true;if(map.hasLayer(street))map.removeLayer(street);streetFallback.addTo(map);} $('pinPickerCoords').textContent='Road map fallback active. You can continue adjusting the entrance pin.';});
