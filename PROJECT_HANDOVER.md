@@ -2300,3 +2300,14 @@ This release changes `MainActivity.kt` to expose native Android speed and bearin
 - Verified exact Git blob SHA matches between canonical and private mirror for all five runtime files: DeliveryApp `index.html`, `app.js`, `app.css`, `sw.js`, and Android `MainActivity.kt`.
 - No Supabase API deployment or database mutation was made for v55.
 - **Physical-device acceptance is still pending.** The v55 native APK must be installed to activate the new native speed/bearing callback; then test actual movement, heading-up rotation, lower-third camera follow, rerouting, and the 35 m arrival/accuracy rule. Do not claim Google Maps parity, 3D tilt, traffic-aware routing or Phase 1 acceptance.
+
+
+## Dedicated navigation-engine rebuild — 4 December 2026 (v56)
+
+- Replaced the active navigation camera path with a dedicated MapLibre GL map, separate from the Leaflet route-overview map. The route overview remains available when navigation is paused.
+- Navigation camera uses a heading-up follow mode, 55-degree pitch, vehicle marker, smooth camera easing, and a dedicated GeoJSON road-route layer. The marker is viewport-aligned so it remains pointed toward the top of the navigation view as the camera rotates.
+- Navigation now consumes the native foreground shift-location sample queue while active (2-second polling of the latest buffered native sample), including captured bearing and speed, in addition to browser high-accuracy geolocation. The Android shift service currently records valid samples at its existing 5-second throttle; no Android native code or permissions were changed in v56.
+- Turn-by-turn list excludes the initial OSRM departure maneuver so the driver is not told to "Start" after navigation has already started. The route line is drawn on the dedicated MapLibre map as well as the overview map.
+- Pending route assignments, delivery completion validation, GPS arrival threshold, booking allocation, Supabase data and route optimizer rules were not changed.
+- v56 is a hosted web-app change; no APK is required for this release. The Android foreground tracking service is read-only from the navigation screen.
+- Validation must pass in GitHub Actions. Physical Android driving tests are still required to verify heading behavior, camera stability, GPS latency, road snapping, map tile availability and maneuver accuracy. This implementation is Google-Maps-inspired, not a claim of parity with Google's proprietary navigation engine.
