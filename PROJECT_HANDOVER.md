@@ -2320,3 +2320,33 @@ This release changes `MainActivity.kt` to expose native Android speed and bearin
 - No new permission, Supabase table, schema, or booking data mutation was introduced. Native Android source changed, so a newly built APK is required for the high-rate native feed; the hosted web app alone cannot activate this bridge on older installed APKs. Browser geolocation remains the fallback.
 
 - Added GPS-accuracy-gated off-route detection against the active road geometry. When the device is more than 55 m from the route and a reliable GPS fix is available, the app requests a fresh road route from the current position (with a 12-second reroute guard). Detection is inactive until a route geometry has loaded.
+
+
+---
+
+# DeliveryApp navigation screen correction — 4 December 2026 (v57)
+
+## Screenshot-based findings
+The Android screenshots showed that the live navigation screen still displayed the route-overview status line ("Calculating road directions for your live pending route…") above the active navigation map. The turn instruction card was positioned after the map in the document, forcing the driver to scroll below the map to see the next-turn guidance. On a phone viewport, the map also used a fixed minimum height that could consume most of the available screen.
+
+## v57 changes
+- Hide the route-overview status line while active turn-by-turn navigation is running; the dedicated navigation status remains available.
+- Reorder the navigation panel visually so the stop/batch/GPS row, turn instruction, and distance to next turn appear above the map.
+- Hide duplicate customer name/address rows while navigating to reserve screen space for the road map.
+- Make the MapLibre navigation map use the remaining phone viewport with a smaller responsive minimum height, rather than forcing a 390 px minimum that could push controls below the fold.
+- Reduce overlapping camera animations: live follow camera updates are throttled to 650 ms and use a 500 ms ease duration instead of restarting an 850 ms animation every 350 ms.
+- Update the active navigation status as navigation starts, instead of leaving the route overview's stale "calculating" status visible.
+- Bump the hosted DeliveryApp build, HTML asset cache-busters and service-worker cache namespace to v57. No native Android source or Supabase API/schema/data was changed; Force update is sufficient for this hosted UI correction.
+
+## Validation and deployment
+- Static validation and navigation regression tests must pass for the final v57 commit.
+- GitHub Pages deployment must complete successfully before treating the hosted update as available.
+- No production Supabase deployment or database mutation was made.
+- No booking, delivery completion, route allocation or office assignment rules were changed.
+
+## Acceptance still required
+- Force update on the delivery phone and confirm the banner reports `Build 20261204-v57 loaded.`
+- Confirm the next-turn instruction and distance are visible above the navigation map without scrolling.
+- Confirm the route map remains centered on the moving position, stays stable while stationary, and displays the full road route to the active stop.
+- Confirm turn distance advances, rerouting works after a deviation, and delivery completion still requires the existing fresh GPS/35 m validation.
+- Physical Android road-following and maneuver accuracy are not verified by CI. This is still OpenStreetMap/OSRM-based navigation, not Google's proprietary navigation or traffic service.
