@@ -523,8 +523,17 @@ function showEntranceMap(c,allowWeakFix=false){
     catch(_){_consumerStreetLayer=_consumerOsmFallback;}
     _consumerStreetFailed=_consumerStreetLayer===_consumerOsmFallback;
     _consumerSatelliteLayer=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:22,maxNativeZoom:19,keepBuffer:5,updateWhenIdle:true,attribution:'Tiles © Esri'});
-    if(!_consumerStreetFailed)_consumerStreetLayer.on('error',()=>{if(!_consumerStreetFailed){_consumerStreetFailed=true;if(_consumerMap.hasLayer(_consumerStreetLayer))_consumerMap.removeLayer(_consumerStreetLayer);_consumerOsmFallback.addTo(_consumerMap);}const el=document.getElementById('pinDistance');if(el)el.textContent='OpenStreetMap road fallback active. The entrance pin remains adjustable.';});
-    _consumerSatelliteLayer.on('tileerror',()=>{const el=document.getElementById('pinDistance');if(el)el.textContent='Satellite imagery could not load. Switch to Road map; the entrance pin remains adjustable.';});
+    if(!_consumerStreetFailed)_consumerStreetLayer.on('error',()=>{
+      _consumerStreetFailed=true;
+      // A delayed road-tile error must never add an OSM overlay over active satellite imagery.
+      if(_consumerMap&&_consumerMapLayer==='street'){
+        if(_consumerMap.hasLayer(_consumerStreetLayer))_consumerMap.removeLayer(_consumerStreetLayer);
+        if(!_consumerMap.hasLayer(_consumerOsmFallback))_consumerOsmFallback.addTo(_consumerMap);
+        const el=document.getElementById('pinDistance');if(el)el.textContent='OpenStreetMap road fallback active. The entrance pin remains adjustable.';
+      }
+    });
+    _consumerSatelliteLayer.on('tileload',()=>{if(_consumerMapLayer==='satellite'){const el=document.getElementById('pinDistance');if(el)el.textContent='Satellite imagery tiles loaded. Drag the entrance pin to the correct doorway.';}});
+    _consumerSatelliteLayer.on('tileerror',()=>{if(_consumerMapLayer==='satellite'){const el=document.getElementById('pinDistance');if(el)el.textContent='Satellite imagery could not load. Switch to Road map; the entrance pin remains adjustable.';}});
     _consumerStreetLayer.addTo(_consumerMap);_consumerMapLayer='street';
     _consumerMap.on('click',e=>{if(_consumerMarker){_consumerMarker.setLatLng(e.latlng);updateEntranceDistance();}});
   }else _consumerMap.setView([c.lat,c.lng],18);
