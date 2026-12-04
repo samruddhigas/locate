@@ -455,7 +455,7 @@ function startCapture(){
   let nativeRequested=false;
   try{nativeRequested=requestConsumerNativeGps(onGPSReading,err=>{document.getElementById('accHint').textContent='Native location unavailable; checking browser location…';});}catch(_){nativeRequested=false;}
   if(browserGps){
-    try{_watchId=navigator.geolocation.watchPosition(onGPSReading,onGPSError,{enableHighAccuracy:true,timeout:30000,maximumAge:0});}catch(_){_watchId=null;}
+    try{_watchId=navigator.geolocation.watchPosition(onGPSReading,onGPSError,{enableHighAccuracy:true,timeout:45000,maximumAge:0});}catch(_){_watchId=null;}
     try{navigator.geolocation.getCurrentPosition(onGPSReading,onGPSError,{enableHighAccuracy:true,timeout:15000,maximumAge:0});}catch(_){ }
     // Network-assisted coarse fix may centre the map but cannot bypass <=30 m save validation.
     try{navigator.geolocation.getCurrentPosition(onGPSReading,onGPSError,{enableHighAccuracy:false,timeout:15000,maximumAge:0});}catch(_){ }
