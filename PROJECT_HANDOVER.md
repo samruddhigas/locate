@@ -2387,3 +2387,36 @@ The driver reported that the app announced instructions such as "Turn left at 8 
 ## v58 navigation distance accuracy refinement
 - Turn distance is now measured along the returned road geometry (projected current GPS position to the maneuver along route segments), rather than straight-line distance to the maneuver coordinate. If the maneuver is behind the current route position or route geometry is unavailable, it safely falls back to straight-line distance.
 - Voice guidance skips ordinary "continue"/"new name" steps so it does not speak every straight-road segment as if it were a turn. Turn alerts remain staged at approximately 500 m, 200 m, 60 m and 18 m.
+
+
+---
+
+# DeliveryApp live navigation reliability correction — 5 December 2026 (v59)
+
+## Source audit findings
+- The live navigation GPS handler returned immediately whenever the separate Leaflet route-overview map instance was unavailable. That incorrectly coupled live navigation, arrival detection, and route updates to a nonessential overview-map object.
+- The 3D navigation map had no fallback if MapLibre GL was unavailable or failed during initialization, leaving the navigation map blank even though Leaflet and OpenStreetMap road tiles were available.
+- The route geometry renderer only drew into MapLibre GL, so a fallback map could not display the road route.
+- Navigation cleanup also returned early when the overview map was absent, leaving navigation state uncleared.
+
+## v59 changes committed
+- Decoupled live GPS processing and arrival/turn logic from the optional route-overview map. Leaflet-only marker updates are now guarded, while the dedicated navigation map can continue receiving fixes independently.
+- Added an in-app Leaflet + OpenStreetMap road-map fallback when MapLibre GL is unavailable or initialization throws.
+- Added live vehicle marker movement, follow-camera updates, and route-polyline rendering to the fallback map.
+- Kept the MapLibre 3D navigation path as the preferred map when available.
+- Made route drawing and navigation cleanup safe when the overview map is absent.
+- Updated hosted assets and service-worker cache to v59; Force update should load build `20261205-v59`.
+
+## Commits
+- Navigation logic: `91caaaa84711c01cf4335c38a4d84e5642720367`
+- Build label: `c3bd846f3f78e2f5b6b42d6258473b1a4708dae8`
+- DeliveryApp HTML/cache-busting: `dacaa1c0ce2cc3f6128fe9b792fc700cb4635c8a`
+- Navigation fallback styling: `66a9bc63548ceb05976def2c87701c7b75459b42`
+- Service-worker cache: `a62002bcc4d158d5e82806ca97d6e76157ba604c`
+
+## Validation and limits
+- JavaScript syntax validation passed after the navigation source change and build bump.
+- Source-level inspection confirms the GPS handler no longer requires the overview map to exist, and route geometry has both MapLibre and Leaflet rendering paths.
+- No Supabase schema, data, Edge Function, allocation, route ownership, or delivery business rules were changed.
+- GitHub Pages publication and physical Android road-following, heading, spoken prompts, rerouting, and arrival behavior still require live verification. Do not claim these are field-tested until they pass on the delivery phone.
+- This remains OpenStreetMap/OSRM-based in-app navigation, not Google's proprietary navigation or traffic service.
