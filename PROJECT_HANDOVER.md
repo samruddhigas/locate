@@ -2415,6 +2415,8 @@ The driver reported that the app announced instructions such as "Turn left at 8 
 - Service-worker cache: `a62002bcc4d158d5e82806ca97d6e76157ba604c`
 
 ## Validation and limits
+
+- Follow-up hardening commit `93d279ad64cfcea8ab202a8d5356be169b67b7aa`: if MapLibre's initial style/tiles fail before its first load event, navigation now switches to the Leaflet road-map fallback; fallback map size is recalculated when navigation is started again.
 - JavaScript syntax validation passed after the navigation source change and build bump.
 - Source-level inspection confirms the GPS handler no longer requires the overview map to exist, and route geometry has both MapLibre and Leaflet rendering paths.
 - No Supabase schema, data, Edge Function, allocation, route ownership, or delivery business rules were changed.
