@@ -94,3 +94,8 @@
 .navigation-active .route-nav-target-distance{font-size:13px;font-weight:800}
 .navigation-active .route-nav-footer{font-size:12px}
 @media(max-width:420px){.navigation-active .route-nav-turn-distance{font-size:21px}.navigation-active .route-nav-instruction{min-height:82px}}
+
+
+/* v59: readable direction arrow for the Leaflet road-map fallback. */
+.nav-map-fallback-marker{width:38px;height:38px;border-radius:50%;background:#1676e8;border:3px solid #fff;box-shadow:0 2px 8px #10251c66;display:grid;place-items:center;color:#fff;font-size:25px;font-weight:900;}
+.nav-map-fallback-marker span{display:block;line-height:1;transform-origin:center;transition:transform .35s linear;}
