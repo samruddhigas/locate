@@ -1,5 +1,5 @@
 'use strict';
-const APP_BUILD='20261205-v59';
+const APP_BUILD='20261205-v60';
 const API_URL='https://uggqsvgxjhvdfkddqzyh.supabase.co/functions/v1/lpg-api';
 const PUBLISHABLE_KEY='sb_publishable_gvys5Rb8ugEbQrBk2unNQQ_6ZmJSV4q';
 const $=id=>document.getElementById(id);
@@ -341,21 +341,21 @@ async function optimizeLiveRouteByRoadTime(stops){
  }catch(err){console.warn('Live road-time optimization unavailable; keeping server route order.',err);return null;}
  finally{if(timer!==null)clearTimeout(timer);}
 }
-function navInstruction(step){const m=step?.maneuver||{},type=m.type||'continue',mod=(m.modifier||'').replace(/_/g,' '),road=step?.name?' onto '+step.name:'';if(type==='depart')return 'Start'+road;if(type==='arrive')return 'You have reached the customer';if(type==='turn')return 'Turn '+(mod||'ahead')+road;if(type==='continue'||type==='new name')return 'Continue'+road;if(type==='roundabout'||type==='rotary')return 'Enter the roundabout'+(m.exit?' and take exit '+m.exit:'')+road;if(type==='merge')return 'Merge '+mod+road;if(type==='fork')return 'Keep '+mod+' at the fork'+road;if(type==='on ramp')return 'Take the ramp'+road;if(type==='off ramp')return 'Take the exit'+road;if(type==='end of road')return 'At the end of the road, turn '+mod+road;if(type==='uturn')return 'Make a U-turn'+road;return String(type).replace(/_/g,' ')+road;}
+function navInstruction(step){const m=step?.maneuver||{},type=m.type||'continue',mod=(m.modifier||'').replace(/_/g,' '),road=step?.name?' onto '+step.name:'';if(type==='depart')return 'Start'+road;if(type==='arrive'){const stop=rowsForNavigation()[getRouteProgress()],remaining=_navFix&&stop?distance(_navFix,{lat:Number(stop.lat),lng:Number(stop.lng)}):Infinity,accuracy=Number(_navFix?.acc);return remaining<=35&&Number.isFinite(accuracy)&&accuracy<=35?'You have reached the customer':'Continue to the customer';}if(type==='turn')return 'Turn '+(mod||'ahead')+road;if(type==='continue'||type==='new name')return 'Continue'+road;if(type==='roundabout'||type==='rotary')return 'Enter the roundabout'+(m.exit?' and take exit '+m.exit:'')+road;if(type==='merge')return 'Merge '+mod+road;if(type==='fork')return 'Keep '+mod+' at the fork'+road;if(type==='on ramp')return 'Take the ramp'+road;if(type==='off ramp')return 'Take the exit'+road;if(type==='end of road')return 'At the end of the road, turn '+mod+road;if(type==='uturn')return 'Make a U-turn'+road;return String(type).replace(/_/g,' ')+road;}
 function showNavStep(){
  const step=_navSteps[_navStep],instruction=step?navInstruction(step):'Follow the highlighted road to the customer';
- const maneuver=step?.maneuver?.location,remaining=maneuver&&_navFix?distanceAlongRouteToManeuver(_navFix,{lat:maneuver[1],lng:maneuver[0]},_navRouteCoords):null;
+ const maneuver=step?.maneuver?.location,stop=rowsForNavigation()[getRouteProgress()],isArrival=step?.maneuver?.type==='arrive',remaining=isArrival&&_navFix&&stop?distance(_navFix,{lat:Number(stop.lat),lng:Number(stop.lng)}):(maneuver&&_navFix?distanceAlongRouteToManeuver(_navFix,{lat:maneuver[1],lng:maneuver[0]},_navRouteCoords):null);
  const type=step?.maneuver?.type||'continue',modifier=step?.maneuver?.modifier||'';
  const glyph=type==='arrive'?'●':type==='uturn'?'↶':type==='roundabout'||type==='rotary'?'⟳':modifier.includes('left')?'↰':modifier.includes('right')?'↱':type==='fork'?'↗':'↑';
  $('routeNavManeuverIcon').textContent=glyph;
  $('routeNavInstruction').textContent=instruction;
  const metres=remaining===null?null:Math.max(0,Math.round(remaining));
  const stage=metres===null?0:metres<=18?4:metres<=60?3:metres<=200?2:metres<=500?1:0;
- $('routeNavInstructionDistance').textContent=metres===null?'Waiting for accurate turn distance':stage===4?'TURN NOW':stage===3?'Prepare to turn · '+inAppNavDistance(metres):stage===2?'Get ready · '+inAppNavDistance(metres):metres<=500?'Upcoming · '+inAppNavDistance(metres):'In '+inAppNavDistance(metres);
+ $('routeNavInstructionDistance').textContent=metres===null?'Waiting for accurate turn distance':isArrival?(metres<=35&&Number.isFinite(Number(_navFix?.acc))&&Number(_navFix.acc)<=35?'ARRIVED':'Customer in '+inAppNavDistance(metres)):stage===4?'TURN NOW':stage===3?'Prepare to turn · '+inAppNavDistance(metres):stage===2?'Get ready · '+inAppNavDistance(metres):metres<=500?'Upcoming · '+inAppNavDistance(metres):'In '+inAppNavDistance(metres);
  const voiceKey=_navStep+':'+stage;
  if(step&&stage>0&&!['continue','new name','depart'].includes(type)&&_navSpoken!==voiceKey&&$('routeNavVoice').checked&&'speechSynthesis' in window){
   _navSpoken=voiceKey;
-  try{speechSynthesis.cancel();const phrase=stage===4?'Turn now. '+instruction:stage===3?'Prepare to turn in '+inAppNavDistance(metres)+'. '+instruction:'In '+inAppNavDistance(metres)+', '+instruction;speechSynthesis.speak(new SpeechSynthesisUtterance(phrase));}catch(_){}
+  try{speechSynthesis.cancel();const phrase=isArrival?(metres<=35&&Number.isFinite(Number(_navFix?.acc))&&Number(_navFix.acc)<=35?'You have reached the customer.':'Customer in '+inAppNavDistance(metres)+'. Continue to the customer.'):(stage===4?'Turn now. '+instruction:stage===3?'Prepare to turn in '+inAppNavDistance(metres)+'. '+instruction:'In '+inAppNavDistance(metres)+', '+instruction);speechSynthesis.speak(new SpeechSynthesisUtterance(phrase));}catch(_){}
  }
 }
 function setNavStatus(message){$('routeNavStatus').textContent=message;}
@@ -391,7 +391,7 @@ function ensureNavigationMap(){
    if(_navRouteLine&&_navRouteLine.getLatLngs)setNavigationRouteGeometry(_navRouteLine.getLatLngs().map(p=>[p.lng,p.lat]));
    setTimeout(()=>{try{_navMapLibre&&_navMapLibre.resize();}catch(_){}},100);
   });
-  _navMapLibre.on('error',e=>{if(!_navMapReady){const failed=_navMapLibre;_navMapLibre=null;try{failed?.remove();}catch(_){}setNavStatus('3D map tiles unavailable; switching to the road-map fallback.');ensureLeafletNavigationFallback();if(_navFix)updateNavigationMap(_navFix,true);if(_navRouteCoords.length)setNavigationRouteGeometry(_navRouteCoords);}else if(e?.error)setNavStatus('Navigation map connection issue: '+e.error.message);});
+  _navMapLibre.on('error',e=>{const err=e?.error;if(!_navMapReady&&err&&!e?.sourceId&&!e?.tile){const failed=_navMapLibre;_navMapLibre=null;try{failed?.remove();}catch(_){}setNavStatus('3D map style failed; switching to the road-map fallback.');ensureLeafletNavigationFallback();if(_navFix)updateNavigationMap(_navFix,true);if(_navRouteCoords.length)setNavigationRouteGeometry(_navRouteCoords);}else if(err)setNavStatus('Map tile/network issue: '+err.message+' · keeping navigation active and retrying tiles.');});
   return true;
  }catch(e){try{_navMapLibre?.remove();}catch(_){}_navMapLibre=null;setNavStatus('3D map unavailable; switching to road-map fallback.');return ensureLeafletNavigationFallback();}
 }
