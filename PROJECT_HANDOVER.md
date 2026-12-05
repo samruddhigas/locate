@@ -2422,3 +2422,14 @@ The driver reported that the app announced instructions such as "Turn left at 8 
 - No Supabase schema, data, Edge Function, allocation, route ownership, or delivery business rules were changed.
 - GitHub Pages publication and physical Android road-following, heading, spoken prompts, rerouting, and arrival behavior still require live verification. Do not claim these are field-tested until they pass on the delivery phone.
 - This remains OpenStreetMap/OSRM-based in-app navigation, not Google's proprietary navigation or traffic service.
+
+
+---
+
+# Navigation false-arrival and map-error correction — 5 December 2026 (v60)
+
+- User screenshot showed the final OSRM `arrive` maneuver being rendered as “You have reached the customer” while the separate GPS distance showed approximately 191 m. This was a misleading route-instruction label, not the GPS arrival gate.
+- The final-arrival maneuver now displays “Continue to the customer” and a direct GPS distance to the active customer. It displays “You have reached the customer” / “ARRIVED” only when a fresh navigation fix is within 35 m and its reported accuracy is 35 m or better. Voice guidance follows the same rule.
+- MapLibre no longer abandons the 3D map for every early tile/network error. Only an initial map/style error without tile/source context triggers the Leaflet fallback; individual tile errors are reported while navigation remains active.
+- Build and cache namespace advanced to `20261205-v60`. No Supabase project, database, Edge Function, booking allocation, route ownership, or delivery business rule was changed.
+- Static source inspection confirms the false-arrival string is gated by the GPS threshold and tile errors no longer automatically force the fallback. Actual Android map rendering, moving camera, voice, rerouting and arrival still require physical-device acceptance; do not call the full navigation system complete until those tests pass.
