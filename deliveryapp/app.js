@@ -557,7 +557,8 @@ async function fetchInAppDirections(){
   _navBusy=false;
   // If the rider moved substantially while the router was responding, refresh from
   // the newest accepted fix rather than leaving turn guidance anchored to an old point.
-  if(_navActive&&_navFix&&_navRouteOrigin&&distance(_navRouteOrigin,_navFix)>100&&navigator.onLine){
+  if(_navActive&&_navFix&&_navRouteOrigin&&distance(_navRouteOrigin,_navFix)>100&&navigator.onLine&&Date.now()-_navLastRerouteAt>12000){
+   _navLastRerouteAt=Date.now();
    setTimeout(()=>{if(_navActive&&!_navBusy)fetchInAppDirections();},250);
   }
  }
