@@ -21,10 +21,10 @@ assert(source.includes("Refresh live route (") && source.includes("No daily publ
 assert(source.includes("async function optimizeLiveRouteByRoadTime(stops)") && source.includes("/table/v1/driving/") && source.includes("road_network_travel_time"),"Live route must optimize eligible GPS stops using road-network travel times");
 assert(source.includes("rows.filter(stop=>!!getCoords(stop)).forEach") && source.includes("GPS is captured automatically when you mark delivery done"),"Route stop list must hide missing-GPS bookings while preserving them in assigned bookings");
 assert(source.includes("Live route · assigned pending bookings") && source.includes("CAPTURED · REVIEW PAUSED"),"Route UI must distinguish live assigned route and captured GPS while office verification is paused");
-assert(source.includes("const APP_BUILD='20261205-v60'") && source.includes("Build '+APP_BUILD+' loaded."),"Force-update banner must expose the currently loaded build");
-assert(source.includes("const APP_BUILD='20261205-v60'") && html.includes("app.js?v=20261205-navigation-v60"),"Release build and script cache-buster must match v60");
+assert(source.includes("const APP_BUILD='20270101-v61'") && source.includes("Build '+APP_BUILD+' loaded."),"Force-update banner must expose the currently loaded build");
+assert(source.includes("const APP_BUILD='20270101-v61'") && html.includes("app.js?v=20270101-navigation-v61"),"Release build and script cache-buster must match v61");
 const sw=fs.readFileSync(path.join(__dirname,"..","deliveryapp","sw.js"),"utf8");
-assert(sw.includes("samruddhi-delivery-v60-navigation") && !sw.includes("samruddhi-delivery-v55-navigation"),"Service worker must use a fresh v60 navigation cache namespace");
+assert(sw.includes("samruddhi-delivery-v61-navigation") && !sw.includes("samruddhi-delivery-v55-navigation"),"Service worker must use a fresh v61 navigation cache namespace");
 assert(source.includes("streetFallback") && source.includes("maxNativeZoom:19"),"Location pin map must have a road fallback and usable satellite zoom");
 assert(source.includes("if(layer==='street'&&map)") && source.includes("if(layer==='satellite')$('pinPickerCoords').textContent='Satellite imagery could not load"),"Late road errors must not overlay active satellite imagery; satellite errors must be reported only while satellite is active");
 assert(source.includes("MapLibre road tiles unavailable. OpenStreetMap road fallback is active.") && source.includes("touchZoom:true") && source.includes("doubleClickZoom:true"),"In-app navigation map must fall back to Esri and retain touch zoom");
@@ -88,6 +88,9 @@ assert.strictEqual(f.navInstruction({maneuver:{type:"turn",modifier:"left"},name
 assert.strictEqual(f.navInstruction({maneuver:{type:"arrive"}}),"Continue to the customer","An OSRM arrival maneuver must not claim arrival before GPS confirms the customer is within 35 m");
 assert(source.includes("TURN NOW") && source.includes("Prepare to turn") && source.includes("500 m") && source.includes("speechSynthesis.speak"),"Navigation must provide early distance-based spoken turn alerts and a turn-now state");
 assert(source.includes("function distanceAlongRouteToManeuver") && source.includes("distanceAlongRouteToManeuver(_navFix"),"Upcoming turn distance must follow road geometry rather than straight-line distance");
+assert(source.includes("const markerBearing=_navFollow?0") && source.includes("const mapBearing=Number(_navMapLibre.getBearing?.()||0)"),"Heading-up vehicle marker must not rotate twice with the map camera");
+assert(source.includes("_navBusy=true;") && source.includes("const stopKey=String(stop.booking_key),origin={lat:_navFix.lat") && source.includes("distance(_navRouteOrigin,_navFix)>100"),"Turn-by-turn route requests must be locked, stop-bound and refreshed after significant movement");
+assert(source.includes("_navMapLibre.getSource('samruddhi-nav-route').setData({type:'FeatureCollection',features:[]})") && source.includes("if(_publishedMap&&_navRouteLine)"),"Changing or clearing a navigation stop must safely clear the old route on both map renderers");
 assert(source.includes("!['continue','new name','depart'].includes(type)"),"Voice guidance must not announce every straight-road continuation as a turn");
 assert(html.includes("routeNavManeuverIcon") && html.includes("type=\"checkbox\" checked> Voice guidance"),"Navigation must show a prominent maneuver arrow and enable voice guidance by default");
 assert.strictEqual(f.inAppNavDistance(1250),"1.3 km");
