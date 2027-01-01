@@ -100,7 +100,11 @@ class MainActivity : Activity() {
         fun setNavigationMode(enabled: Boolean) {
             runOnUiThread {
                 if (ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) return@runOnUiThread
-                startService(Intent(this@MainActivity, ShiftLocationService::class.java).putExtra("navigation_mode", enabled))
+                val intent = Intent(this@MainActivity, ShiftLocationService::class.java).putExtra("navigation_mode", enabled)
+                // Navigation mode is requested from the visible DeliveryApp activity. Use the
+                // foreground-service start path on Android 8+ so a service restart cannot fail
+                // with BackgroundServiceStartNotAllowedException.
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent) else startService(intent)
             }
         }
 

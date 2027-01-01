@@ -2433,3 +2433,43 @@ The driver reported that the app announced instructions such as "Turn left at 8 
 - MapLibre no longer abandons the 3D map for every early tile/network error. Only an initial map/style error without tile/source context triggers the Leaflet fallback; individual tile errors are reported while navigation remains active.
 - Build and cache namespace advanced to `20261205-v60`. No Supabase project, database, Edge Function, booking allocation, route ownership, or delivery business rule was changed.
 - Static source inspection confirms the false-arrival string is gated by the GPS threshold and tile errors no longer automatically force the fallback. Actual Android map rendering, moving camera, voice, rerouting and arrival still require physical-device acceptance; do not call the full navigation system complete until those tests pass.
+
+
+---
+
+## Navigation audit and v61 engineering changes (1 January 2027)
+
+### Verified source findings
+- DeliveryApp navigation is currently a web/PWA experience hosted inside the Android WebView; it is not yet a native MapLibre Navigation SDK implementation.
+- The active renderer is MapLibre GL JS with OpenFreeMap vector tiles; Leaflet/OpenStreetMap is a fallback. Turn instructions are currently fetched from the public routing.openstreetmap.de OSRM-compatible endpoint with the public OSRM demo endpoint as fallback. These public services have no production SLA and must not be treated as guaranteed/offline routing.
+- The navigation marker was being rotated by absolute compass heading while the MapLibre camera was also rotated to the same heading. This produced a double-rotation visual error in heading-up mode.
+- Route requests acquired their busy lock only after an asynchronous delay, allowing multiple GPS callbacks to queue duplicate routing requests.
+- A routing response could be based on an old GPS fix while the rider continued moving; route refresh after a significant location change was not guaranteed.
+- Changing a stop removed a route line through the Leaflet overview-map reference without checking whether that map existed; the separate MapLibre navigation route source could retain stale geometry.
+- Android navigation-mode changes used `startService` on all Android versions. On Android 8+, the foreground-service start API is the correct path when a service must be created/restarted from the visible activity.
+
+### v61 changes on isolated branch
+Branch: `fix/navigation-live-camera-v61`
+
+- Corrected MapLibre heading-up vehicle orientation: the map rotates to the travel bearing and the vehicle arrow remains screen-upright while follow mode is active; when follow mode is off, marker orientation is relative to the current map bearing.
+- Moved route-request locking before the rate-limit delay to prevent duplicate concurrent requests.
+- Bound each route request to the selected booking and a captured origin fix; stale responses for a changed stop are ignored.
+- Automatically schedules a refresh when the current GPS fix has moved materially from the origin used for the route response.
+- Safely clears route geometry on both MapLibre navigation and Leaflet overview renderers when changing or clearing navigation.
+- Uses Android's foreground-service start API for navigation-mode changes on Android 8+.
+- Bumped standalone DeliveryApp assets and service-worker cache to build `20270101-v61`.
+- Added source-contract regression checks for the above changes.
+
+### Verification status and remaining work
+- These are source-level corrections only. They do not prove that tiles load reliably on the delivery phones, that GPS follows smoothly in motion, or that turn instructions match local roads.
+- The v61 branch must pass GitHub Actions before merge. A successful static test is not a substitute for Android Gradle build, APK installation, or field testing.
+- The current routing provider remains a public OSRM-compatible service. For reliable agency-wide use, evaluate a self-hosted Valhalla/OSRM service and India regional map data; do not silently add paid API keys or enable billing.
+- A full native navigation migration to MapLibre Navigation Android is a separate architecture phase. Verify the SDK's current API and routing adapter against its released version before adding dependencies; do not mix untested native SDK code into production.
+- Required field acceptance: test heading-up camera in forward/reverse turns, GPS jitter/stationary state, off-route reroute, missed/duplicate maneuvers, weak network, tile failure, arrival false positives, app background/foreground, screen lock, and delivery completion GPS gate.
+- No Supabase schema, production data, delivery ownership/allocation, or completion verification rules were changed by v61.
+
+
+### CI result update — 1 January 2027
+- GitHub Actions run 781 for PR #5 completed successfully. The job `static-validation` passed: generated DeliveryApp template checks (42 IDs / 1 inline script), Dashboard UI contracts (7/7), GPS source contracts (66/66), in-app navigation regression tests, API contract tests, synthetic route optimizer test, and 3 HTML pages / 3 inline scripts.
+- This is static validation only. No Android Gradle build, APK generation, device installation, live GPS drive test, or production Pages deployment was performed by this run.
+- Reviewed the current official MapLibre Navigation Android release: 5.0.1 is published, and the project release notes document the optional Google Play Services location add-on. This SDK is a viable candidate for the native-navigation phase, but integration still requires source/API compatibility review and an Android build before adoption. Do not add dependencies or replace the existing navigation path until that validation is complete.
