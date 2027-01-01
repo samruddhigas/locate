@@ -2467,3 +2467,9 @@ Branch: `fix/navigation-live-camera-v61`
 - A full native navigation migration to MapLibre Navigation Android is a separate architecture phase. Verify the SDK's current API and routing adapter against its released version before adding dependencies; do not mix untested native SDK code into production.
 - Required field acceptance: test heading-up camera in forward/reverse turns, GPS jitter/stationary state, off-route reroute, missed/duplicate maneuvers, weak network, tile failure, arrival false positives, app background/foreground, screen lock, and delivery completion GPS gate.
 - No Supabase schema, production data, delivery ownership/allocation, or completion verification rules were changed by v61.
+
+
+### CI result update — 1 January 2027
+- GitHub Actions run 781 for PR #5 completed successfully. The job `static-validation` passed: generated DeliveryApp template checks (42 IDs / 1 inline script), Dashboard UI contracts (7/7), GPS source contracts (66/66), in-app navigation regression tests, API contract tests, synthetic route optimizer test, and 3 HTML pages / 3 inline scripts.
+- This is static validation only. No Android Gradle build, APK generation, device installation, live GPS drive test, or production Pages deployment was performed by this run.
+- Reviewed the current official MapLibre Navigation Android release: 5.0.1 is published, and the project release notes document the optional Google Play Services location add-on. This SDK is a viable candidate for the native-navigation phase, but integration still requires source/API compatibility review and an Android build before adoption. Do not add dependencies or replace the existing navigation path until that validation is complete.
