@@ -21,7 +21,7 @@ assert(source.includes("Refresh live route (") && source.includes("No daily publ
 assert(source.includes("async function optimizeLiveRouteByRoadTime(stops)") && source.includes("/table/v1/driving/") && source.includes("road_network_travel_time"),"Live route must optimize eligible GPS stops using road-network travel times");
 assert(source.includes("rows.filter(stop=>!!getCoords(stop)).forEach") && source.includes("GPS is captured automatically when you mark delivery done"),"Route stop list must hide missing-GPS bookings while preserving them in assigned bookings");
 assert(source.includes("Live route · assigned pending bookings") && source.includes("CAPTURED · REVIEW PAUSED"),"Route UI must distinguish live assigned route and captured GPS while office verification is paused");
-assert(/const APP_BUILD='20261204-v\d+'/.test(source) && source.includes("Build '+APP_BUILD+' loaded."),"Force-update banner must expose the currently loaded build");
+assert(source.includes("const APP_BUILD='20261205-v60'") && source.includes("Build '+APP_BUILD+' loaded."),"Force-update banner must expose the currently loaded build");
 assert(source.includes("const APP_BUILD='20261205-v60'") && html.includes("app.js?v=20261205-navigation-v60"),"Release build and script cache-buster must match v60");
 const sw=fs.readFileSync(path.join(__dirname,"..","deliveryapp","sw.js"),"utf8");
 assert(sw.includes("samruddhi-delivery-v60-navigation") && !sw.includes("samruddhi-delivery-v55-navigation"),"Service worker must use a fresh v60 navigation cache namespace");
