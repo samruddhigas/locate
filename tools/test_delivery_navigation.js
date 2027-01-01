@@ -90,6 +90,7 @@ assert(source.includes("TURN NOW") && source.includes("Prepare to turn") && sour
 assert(source.includes("function distanceAlongRouteToManeuver") && source.includes("distanceAlongRouteToManeuver(_navFix"),"Upcoming turn distance must follow road geometry rather than straight-line distance");
 assert(source.includes("const markerBearing=_navFollow?0") && source.includes("const mapBearing=Number(_navMapLibre.getBearing?.()||0)"),"Heading-up vehicle marker must not rotate twice with the map camera");
 assert(source.includes("_navBusy=true;") && source.includes("const stopKey=String(stop.booking_key),origin={lat:_navFix.lat") && source.includes("distance(_navRouteOrigin,_navFix)>100"),"Turn-by-turn route requests must be locked, stop-bound and refreshed after significant movement");
+assert(source.includes("Date.now()-_navLastRerouteAt>12000"),"Failed routing requests must not create an unthrottled retry loop");
 assert(source.includes("_navMapLibre.getSource('samruddhi-nav-route').setData({type:'FeatureCollection',features:[]})") && source.includes("if(_publishedMap&&_navRouteLine)"),"Changing or clearing a navigation stop must safely clear the old route on both map renderers");
 assert(source.includes("!['continue','new name','depart'].includes(type)"),"Voice guidance must not announce every straight-road continuation as a turn");
 assert(html.includes("routeNavManeuverIcon") && html.includes("type=\"checkbox\" checked> Voice guidance"),"Navigation must show a prominent maneuver arrow and enable voice guidance by default");
